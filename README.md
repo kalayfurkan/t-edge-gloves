@@ -1,6 +1,6 @@
 # T-Edge sensörlü eldiven
 
-İşaret dili tanıma için sensörlü eldiven: 5 parmakta iletken iplik bükülme sensörü (ADS1015 + ADS1115) ve el
+İşaret dili tanıma için sensörlü eldiven: 5 parmakta iletken iplik bükülme sensörü (2× ADS1115) ve el
 yönelimi için BNO055, ESP32-S3 üzerinden 125 Hz ham veri akışı.
 
 - **Firmware:** `firmware/GloveStream/` — derle ve yükle: `firmware\flash.bat` (COM6)

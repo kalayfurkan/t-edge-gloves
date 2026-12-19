@@ -11,9 +11,9 @@ Bu dosya projede bilinen tüm donanım bilgisini toplar. Kaynaklar: firmware kod
   - Flash: **8 MB** gömülü quad flash (GigaDevice, `c8/4017`, 3,3 V). PSRAM: **yok** (ESP32-S3FN8 profili;
     firmware'de PSRAM kapalı). SRAM: 512 KB dahili.
   - USB: yerel USB-Serial/JTAG (CDC). Kaynak: yükleme sırasında esptool çıktısı + eski oturum notu.
-- ADC (veriyle doğrulandı, aşağıya bak):
-  - **0x48 = ADS1015 (12 bit)**: işaret, orta, yüzük, serçe.
-  - **0x49 = ADS1115 (16 bit)**: başparmak.
+- ADC: **2× ADS1115 (16 bit)**
+  - **0x48**: işaret, orta, yüzük, serçe.
+  - **0x49**: başparmak.
 - IMU: **BNO055** (mavi breakout), adres **0x29** (firmware önce 0x28'i dener).
 - I2C: SDA = **GPIO7**, SCL = **GPIO6**. Açılış testlerinde 100 kHz, akışta 400 kHz, zaman aşımı 50 ms.
 - Eldiven kabloları kartın kenarındaki **6'lı dişi konnektöre** takılır: 5 parmak sinyali + 1 ortak 3V3.
@@ -42,32 +42,28 @@ Bu dosya projede bilinen tüm donanım bilgisini toplar. Kaynaklar: firmware kod
 | Parmak | Giriş | Çip | Çözünürlük (±2,048 V) | Okuma |
 |---|---|---|---|---|
 | Başparmak | B0 | 0x49 AIN0, ADS1115 | 62,5 µV | sürekli mod, 860 SPS, her karede en yeni örnek |
-| İşaret | A1 | 0x48 AIN1, ADS1015 | **1 mV** | tek çekim, sırayla |
-| Orta | A0 | 0x48 AIN0, ADS1015 | **1 mV** | tek çekim, sırayla |
-| Yüzük | A2 | 0x48 AIN2, ADS1015 | **1 mV** | tek çekim, sırayla |
-| Serçe | A3 | 0x48 AIN3, ADS1015 | **1 mV** | tek çekim, sırayla |
+| İşaret | A1 | 0x48 AIN1, ADS1115 | 62,5 µV | tek çekim, 860 SPS, sırayla |
+| Orta | A0 | 0x48 AIN0, ADS1115 | 62,5 µV | tek çekim, 860 SPS, sırayla |
+| Yüzük | A2 | 0x48 AIN2, ADS1115 | 62,5 µV | tek çekim, 860 SPS, sırayla |
+| Serçe | A3 | 0x48 AIN3, ADS1115 | 62,5 µV | tek çekim, 860 SPS, sırayla |
 
 Kodda `glove_io.DEFAULT_MAP = [4, 1, 0, 2, 3]`. 0x49'un B1–B3 girişleri okunmaz (boşta).
 Yeni eldivende aynı eşleme kullanıldı ve test sonuçları parmaklarla tutarlıydı.
 
-### 0x48'in ADS1015 olduğunun kanıtı
+**Orta parmak sensörü güvenilir değil.** Tüm işaretlerde orta ve yüzük parmağı aynı şeyi yaptığı için
+**orta değeri olarak orta + yüzük ortalaması kullanılır** (proje kararı). Ham orta kanalı kayda yine girer;
+ortalama ham değerlerden hesaplanır.
 
-18 Aralık kaydında (`data/diagnostics/20261218_154407/raw.csv`, 11.174 kare) 0x48'in dört kanalındaki
-değerlerin **%100'ü tam milivolt**, en küçük değişim 1 mV. ±2,048 V'ta 12 bitlik ADS1015 tam olarak 1 mV
-adım verir. 0x49'daki başparmak 62,5 µV adımla değişiyor (16 bit ADS1115). Eski bir oturumun notu da
-0x48 = ADS1015, 0x49 = ADS1115 diyordu.
+## Kare içeriği
 
-**Firmware bunu yanlış etiketliyor:** `GloveStream.ino`'da `ADC_A_TYPE = 2` (ADS1115) zorlanmış ve yorum
-"iki ADS1115" diyor; bu yüzden `INFO` satırı `adcA=0x48:ADS1115` yazar. Açılıştaki çip ölçümü `CHIP`
-satırında ayrıca basılır (henüz okunmadı). Okunan değerler yine doğru: ADS1015 sonucu sola yaslı olduğu için
-aynı ölçek geçerli. Etkisi: dört parmakta çözünürlük 1 mV (parmak farkları 100–260 mV, gürültü ~2 mV:
-yeterli); 0x48 aslında 3300 SPS'te çalışıyor ve kanal başına gereğinden uzun (1350 µs) bekleniyor.
+Kare başına 12 kanal: 5 flex + BNO055'ten 3× doğrusal ivme (`m/s²`, sensör ekseni) ve 4× birim kuaterniyon
+(`w, x, y, z`).
 
 ## Firmware (GloveStream v3)
 
-- ADC aralığı **±2,048 V** (ADS1115: 62,5 µV/adım, ADS1015: 1 mV/adım). Tam skalaya ulaşınca `flags` bit5.
+- ADC aralığı **±2,048 V** (ADS1115: 62,5 µV/adım). Tam skalaya ulaşınca `flags` bit5.
 - Kare süresi **8 ms → 125 Hz**. 0x48'in 4 kanalı sırayla, kanal başına ~1350 µs dönüşüm beklemesi
-  (ADS1115 varsayımıyla; gerçek çip ADS1015, yukarıya bak).
+  (ADS1115 @ 860 SPS). Açılışta her ADC adresine yanıt vermeli; yanıt yoksa `flags` bit0/bit1.
 - BNO055: Adafruit kütüphanesi, varsayılan füzyon modu, harici kristal açık. Her 10 ms'de bir küçük okuma:
   quaternion ve lineer ivme sırayla (her biri 50 Hz), kalibrasyon durumu saniyede bir.
 - Filtre / normalizasyon yok: ham mikrovolt akar. Satır formatı ve flags: [AGENTS.md](../AGENTS.md).
@@ -111,7 +107,7 @@ R_alt'ını küçültmek ya da firmware'de PGA'yı ±4,096 V'a almak (çözünü
 ## Eski / kullanılmayan
 
 - `bitirme/GloveScope`: farklı bir eski firmware (`G,...` satır formatı, 50/100/200 Hz) ve görselleştirici.
-  0x48'i ADS1015 (3300 SPS) olarak okuyordu, bu doğru. Repoya alınmadı.
-- Eski oturum notundaki ilk firmware: Adafruit ADS1X15 kütüphanesi, iki ADC de `GAIN_ONE` (±4,096 V),
-  ADS1015 490 SPS, ADS1115 250 SPS; kare başına 12 kanal (5 flex + 3 lineer ivme + 4 quaternion) ve
-  flex değerleri kartta [0, 1]'e kalibre ediliyordu. Şimdiki GloveStream v3 ham mikrovolt gönderir, ±2,048 V.
+  Repoya alınmadı.
+- Eski oturum notundaki ilk firmware: Adafruit ADS1X15 kütüphanesi, `GAIN_ONE` (±4,096 V); kare başına
+  12 kanal ve flex değerleri kartta [0, 1]'e kalibre ediliyordu. Şimdiki GloveStream v3 ham mikrovolt
+  gönderir, ±2,048 V.

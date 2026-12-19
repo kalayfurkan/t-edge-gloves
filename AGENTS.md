@@ -13,8 +13,8 @@ uygulama aşaması: veri toplama ve model eğitimi.** Ayrıntılı bulgular: [do
   modu: "Elini AÇ" → "Açtım" butonu → 3 s kayıt → "Elini KAPAT").
 - **Görselleştirmenin amacı sensörün gerçekte ne ölçtüğünü görmek.** Ekrana ham davranışı gizleyen düzeltme
   (eşikleme, "kesin aç/kapa", kendi kendine kayan kalibrasyon) koyma. Kullanıcı açıkça isterse yalnızca
-  gösterim olarak ekle ve kayda giden veriye karışmasın (örnek: hand_twin'deki "Orta = orta + yüzük
-  ortalaması" sadece ekrandaki eli değiştirir).
+  gösterim olarak ekle ve kayda giden veriye karışmasın. (İstisna: "orta = orta + yüzük ortalaması"
+  artık proje kararı, bkz. Donanım; yine de ham kanallar kayda olduğu gibi girer.)
 - **Model ham voltajla (ya da kırpılmamış u ile) eğitilir**, ekrandaki 0–1 gösterim değerleriyle değil.
 - `data/diagnostics/` içindeki kayıtlar ham ölçümdür: değiştirme, üzerine yazma. Yeni ölçüm yeni dosya olur.
 - COM6'yı aynı anda tek program tutabilir (flex_diag / noise_probe / glove_recorder / hand_twin / Serial
@@ -28,11 +28,14 @@ uygulama aşaması: veri toplama ve model eğitimi.** Ayrıntılı bulgular: [do
 Tam ayrıntı (devre, direnç numaraları, ADC okuma düzeni, derleme ortamı, eldivenlerin yapısı ve bilinmeyenler):
 [docs/HARDWARE.md](docs/HARDWARE.md). Özet:
 
-- Kart: ESP32-S3-MINI-1 (240 MHz, 8 MB flash, PSRAM yok). ADC: **ADS1015 @0x48 (12 bit: işaret, orta,
-  yüzük, serçe; 1 mV/adım)** + **ADS1115 @0x49 (16 bit: başparmak; 62,5 µV/adım)**. BNO055 @0x29.
-  I2C SDA=7, SCL=6. USB-C → **COM6**.
-- Firmware'in `INFO` satırı 0x48 için "ADS1115" yazar: kodda `ADC_A_TYPE = 2` zorlanmış. Gerçek çip ADS1015
-  (kayıtlarda değerlerin tamamı tam milivolt). Değerler doğru, sadece etiket yanlış.
+- Kart: ESP32-S3-MINI-1 (240 MHz, 8 MB flash, PSRAM yok, 512 KB SRAM, Arduino core `3.3.12`).
+  ADC: **2× ADS1115 (16 bit, 62,5 µV/adım)**: 0x48 işaret, orta, yüzük, serçe; 0x49 başparmak.
+  BNO055 @0x29. I2C SDA=7, SCL=6 (`Wire.begin(7, 6)`). USB-C → **COM6**.
+- Kare başına 12 kanal: 5 flex + BNO055'ten 3× doğrusal ivme (`m/s²`, sensör ekseni) ve 4× birim
+  kuaterniyon (`w, x, y, z`).
+- **Orta parmak sensörü güvenilir değil.** Tüm işaretlerde orta ve yüzük parmağı aynı şeyi yaptığı için
+  **orta değeri olarak orta + yüzük ortalaması kullanılır** (proje kararı). Ham orta kanalı kayda yine
+  girer; ortalama ham değerlerden hesaplanır.
 - Parmak başına devre: `3V3 ── iplik sensör ──┬── R_alt ── GND`, düğüm → ADS1115 girişi. Bükülünce iplik
   gerilir, direnç artar, **gerilim düşer**.
 - Parmak → ADC girişi: başparmak **B0** (0x49 AIN0), işaret **A1**, orta **A0**, yüzük **A2**, serçe **A3**
@@ -94,8 +97,6 @@ Her takışta kalibrasyon yenilenir; parmak seviyeleri takıştan takışa kayab
 ## Açık konular
 
 - Yeni eldivenin fiziksel yapısı (kumaş, sensör dikişi, bağlantılar) belgelenmedi; şema/PCB dosyaları repoda yok.
-- Firmware 0x48'i ADS1115 sanıyor (`ADC_A_TYPE = 2`). `1` yapmak etiketi düzeltir ama kare süresini 4 ms'ye
-  (250 Hz) indirir: veri hızı değişir, kullanıcıya sormadan değiştirme.
 - Başparmak ADC sınırına yakın (yukarıda).
 - Yüzüğün ayrım payı tam eşikte (%50); orta parmağın yumruk seviyesi tekrardan tekrara ~127 mV oynuyor.
 - hand_twin'de "Uyarlamalı aralık" varsayılan kapalı (açılırsa uçlar yalnızca parmak sabitken kayar).

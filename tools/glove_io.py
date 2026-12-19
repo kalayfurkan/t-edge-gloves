@@ -22,7 +22,7 @@ FINGER_COLORS = ["#ef4444", "#f59e0b", "#10b981", "#3b82f6", "#a855f7"]
 # Finger -> input index (0..7). Thumb=B0, Index=A1, Middle=A0, Ring=A2, Pinky=A3.
 DEFAULT_MAP = [4, 1, 0, 2, 3]
 
-LSB_UV = {"ADS1015": 2000, "ADS1115": 125}   # microvolts per count at +/-4.096 V; scaled by fsV from INFO
+LSB_UV = 125                                  # ADS1115: microvolts per count at +/-4.096 V; scaled by fsV from INFO
 RAIL_LO_V, RAIL_HI_V = 0.10, 2.04            # GloveStream v3 runs the ADCs at +/-2.048 V
 FRAME_RE_FAIL = -999999
 
@@ -203,7 +203,7 @@ class GloveLink:
         self.connected = False
         self.error = ""
         self.chips = {"A": "?", "B": "?"}      # from INFO line
-        self.chip_evidence = []                # CHIP lines (probe measurements)
+        self.chip_evidence = []                # CHIP lines (boot check)
         self.info = ""
         self.bno_ok = None
         self.nominal_hz = 50               # updated from the INFO line
@@ -251,8 +251,7 @@ class GloveLink:
         return (len(t) - 1) / (t[-1] - t[0]) if len(t) >= 2 and t[-1] > t[0] else 0.0  # board-clock rate
 
     def lsb_v(self, ch: int) -> float:
-        chip = self.chips["A" if ch < 4 else "B"]
-        return LSB_UV.get(chip, 125) / 1e6 * self.fs_v / 4.096
+        return LSB_UV / 1e6 * self.fs_v / 4.096
 
     def chip_summary(self) -> str:
         return f"0x48={self.chips['A']}  0x49={self.chips['B']}"

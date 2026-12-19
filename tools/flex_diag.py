@@ -301,7 +301,7 @@ def analyze(rows, fmap, lsb_mv, prev=None):
                 F["issues"].insert(0, ("WEAK", f"small swing: {abs(swing):.0f} mV between open and bent"))
             if abs(swing) / lsb < 25 and abs(swing) >= 30:
                 F["issues"].append(("WEAK", f"only {abs(swing) / lsb:.0f} ADC steps over the full bend "
-                                            "(12-bit ADC resolution is limiting)"))
+                                            "(ADC resolution is limiting)"))
 
         # PER-TRY LEVELS: did each open->bent try clearly move the usual way?
         # Direction = the one most tries agree on (not the slow bend: straightening a finger
