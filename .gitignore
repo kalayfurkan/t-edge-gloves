@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+# generated / runtime files
+data/report/
+firmware/flash_log.txt
+tools/last_calibration.json
