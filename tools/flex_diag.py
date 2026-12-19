@@ -18,6 +18,8 @@ Tests (each can be run alone, or all in a row):
   WIGGLE  hand still, wiggle cables  -> intermittent connections
   OPEN/FIST BY BUTTON  open -> press, 3 s recorded; fist -> press, 3 s recorded; ... Stop to finish
                                -> per-cycle levels, open drift, margin, wrong-way jumps
+  5 FISTS (FREE)       press once, hand open 2 s, then open/close the fist 5x at your own pace;
+                       the cycles are found automatically and the test ends by itself -> same report
 
 Output: <repo>/data/diagnostics/<timestamp>/raw.csv, report.txt, report.json.
 The report compares the open-hand level with the previous run, so running it
@@ -621,6 +623,217 @@ def format_manual(res, meta):
 
 
 # ---------------------------------------------------------------------------
+# Free 5x open / fist test ("5 yumruk, serbest"): no timer, no button per pose.
+# Space starts it: the hand stays open FREE_BASE_S (baseline), then the user opens and closes the fist
+# FREE_TARGET times at their own pace. The cycles are found in the raw data (detect_free), live and again
+# for the report. Detection is analysis only: raw.csv keeps every sample as measured.
+# ---------------------------------------------------------------------------
+FREE_TARGET = 5          # fist cycles asked for
+FREE_BASE_S = 2.0        # open-hand baseline at the start
+FREE_END_OPEN_S = 1.0    # after the last cycle, the hand stays open this long, then the test ends by itself
+FREE_MAX_S = 120.0       # safety stop
+FREE_ENTER, FREE_EXIT = 0.5, 0.25   # bend score thresholds (0 = open baseline, 1 = deepest bend), hysteresis
+FREE_MIN_S = 0.15        # a fist or an open gap shorter than this is not counted (jitter)
+FREE_MIN_RANGE_MV = 30.0 # a finger moving less than this over the whole test does not vote
+
+
+def _plateau(seg, frac=0.5):
+    """Middle part of a segment (drops the moving edges); whole segment if that leaves under 3 samples."""
+    n = len(seg)
+    a, b = int(n * (1 - frac) / 2), int(n * (1 + frac) / 2)
+    return seg[a:b] if b - a >= 3 else seg
+
+
+def detect_free(rows, fmap):
+    """Find fist intervals in a free open/fist recording.
+
+    Each finger is put on a common scale: 0 = its open baseline (median of the first FREE_BASE_S),
+    1 = its deepest bend (3rd percentile of the deviation, in the direction it moves). The bend score is
+    the mean over fingers that moved at least FREE_MIN_RANGE_MV, smoothed over 100 ms. A fist starts when
+    the score rises above FREE_ENTER and ends when it drops below FREE_EXIT.
+    """
+    rs = [r for r in rows if r["test"] == "free5"]
+    if len(rs) < 20:
+        return None
+    t = [r["host_t"] for r in rs]
+    fs = (len(t) - 1) / (t[-1] - t[0]) if t[-1] > t[0] else 125.0
+    w = max(1, round(fs * 0.1))
+    base = [r for r in rs if r["step_t"] <= FREE_BASE_S] or rs[: max(5, w)]
+    fingers = []
+    for i in range(5):
+        ch = fmap[i]
+        b = [r["mv"][ch] for r in base if r["mv"][ch] is not None]
+        x = [r["mv"][ch] for r in rs]
+        if not b or any(v is None for v in x):
+            fingers.append(None)
+            continue
+        o = st.median(b)
+        dev = sorted(v - o for v in x)
+        lo, hi = dev[int(0.03 * (len(dev) - 1))], dev[int(0.97 * (len(dev) - 1))]
+        sgn = -1 if abs(lo) >= abs(hi) else 1          # bending normally LOWERS the voltage
+        rng = abs(lo) if sgn < 0 else abs(hi)
+        fingers.append({"open": o, "sgn": sgn, "range": rng, "used": rng >= FREE_MIN_RANGE_MV})
+    used = [i for i, F in enumerate(fingers) if F and F["used"]]
+    res = {"fs": fs, "n": len(rs), "fingers": fingers, "used": used, "fists": [], "cycles": 0,
+           "state": "open", "open_for_s": 0.0}
+    if not used:
+        return res
+    score = []
+    for r in rs:
+        s = [(r["mv"][fmap[i]] - fingers[i]["open"]) * fingers[i]["sgn"] / fingers[i]["range"] for i in used]
+        score.append(sum(s) / len(s))
+    # centered 100 ms moving average (same length as the data)
+    h = w // 2
+    pre = [0.0]
+    for v in score:
+        pre.append(pre[-1] + v)
+    sm = [(pre[min(len(score), k + h + 1)] - pre[max(0, k - h)]) / (min(len(score), k + h + 1) - max(0, k - h))
+          for k in range(len(score))]
+    res["score"] = sm
+    # hysteresis -> raw fist intervals
+    fists, inside, a = [], False, 0
+    for k, v in enumerate(sm):
+        if not inside and v > FREE_ENTER:
+            inside, a = True, k
+        elif inside and v < FREE_EXIT:
+            inside = False
+            fists.append([a, k])
+    if inside:
+        fists.append([a, None])                      # still closed at the end of the data
+    # merge fists split by a short open blip, drop too-short fists
+    merged = []
+    for f in fists:
+        if merged and merged[-1][1] is not None and t[f[0]] - t[merged[-1][1]] < FREE_MIN_S:
+            merged[-1][1] = f[1]
+        else:
+            merged.append(f)
+    merged = [f for f in merged if f[1] is None or t[f[1]] - t[f[0]] >= FREE_MIN_S]
+    res["fists"] = merged
+    res["cycles"] = sum(1 for f in merged if f[1] is not None)
+    if merged and merged[-1][1] is None:
+        res["state"] = "fist"
+    else:
+        last = merged[-1][1] if merged else 0
+        res["open_for_s"] = t[-1] - t[last]
+    res["t"] = t
+    return res
+
+
+def analyze_free(rows, fmap):
+    det = detect_free(rows, fmap)
+    if det is None:
+        return None
+    rs = [r for r in rows if r["test"] == "free5"]
+    t, fs = det.get("t", [r["host_t"] for r in rs]), det["fs"]
+    w = max(1, round(fs * 0.1))
+    fists = [f for f in det["fists"] if f[1] is not None]
+    n = len(fists)
+    out = {"cycles": n, "target": FREE_TARGET, "duration_s": round(t[-1] - t[0], 2), "rate_hz": round(fs, 1),
+           "voters": [NAMES[i] for i in det["used"]], "fingers": []}
+    if n == 0:
+        out["note"] = ("no open/fist cycle found" if det["used"] else
+                       f"no finger moved more than {FREE_MIN_RANGE_MV:g} mV")
+        return out
+    # open segments: before the first fist, between fists, after the last one
+    bounds = [0] + [x for f in fists for x in f] + [len(rs)]
+    open_seg = [(bounds[2 * k], bounds[2 * k + 1]) for k in range(n + 1)]
+    out["fist_s"] = [round(t[b - 1] - t[a], 2) for a, b in fists]
+    out["open_s"] = [round(t[min(b, len(t)) - 1] - t[a], 2) if b > a else 0.0 for a, b in open_seg]
+    out["cycle_s"] = [round(t[fists[k + 1][0]] - t[fists[k][0]], 2) for k in range(n - 1)]
+    for i in range(5):
+        ch = fmap[i]
+        F = {"name": NAMES[i], "input": gio.CHANNEL_NAMES[ch], "voted": i in det["used"]}
+        x = [r["mv"][ch] for r in rs]
+        if any(v is None for v in x):
+            F["verdict"] = "NO DATA (read failures)"
+            out["fingers"].append(F)
+            continue
+        o_pl = [_plateau(x[a:b]) for a, b in open_seg if b - a >= 3]
+        f_pl = [_plateau(x[a:b]) for a, b in fists]
+        ol = [st.median(p) for p in o_pl]
+        fl = [st.median(p) for p in f_pl]
+        o_before = [st.median(_plateau(x[a:b])) if b - a >= 3 else None for a, b in open_seg[:n]]
+        steps = [fl[k] - o_before[k] for k in range(n) if o_before[k] is not None]
+        F.update(open_levels=[round(v, 1) for v in ol], fist_levels=[round(v, 1) for v in fl],
+                 steps=[round(s, 1) for s in steps])
+        if not steps:
+            F["verdict"] = "NO DATA"
+            out["fingers"].append(F)
+            continue
+        step = st.fmean(steps)
+        o_all = sum((_ma(p, w) for p in o_pl), [])
+        f_all = sum((_ma(p, w) for p in f_pl), [])
+        gap = (min(o_all) - max(f_all)) if step < 0 else (min(f_all) - max(o_all))
+        margin = round(gap / abs(step) * 100) + 0 if step else -999
+        sgn = -1 if step < 0 else 1
+        thr = max(0.5 * abs(step), 50.0)
+        lim = (max(ol) if sgn < 0 else min(ol)) - sgn * thr
+        wrong = sum(1 for v in _ma(x, w) if (v - lim) * -sgn > 0)
+        weak = sum(1 for s in steps if abs(s) < 30)
+        verdict = "RELIABLE" if margin >= 50 else "BORDERLINE" if margin >= 0 else "OVERLAP"
+        if weak:
+            verdict += f" + {weak} WEAK"
+        if wrong:
+            verdict += " + WRONG-WAY JUMPS (short?)"
+        F.update(step_mv=round(step, 1), step_first_mv=round(steps[0], 1), step_last_mv=round(steps[-1], 1),
+                 open_drift_mv=round(ol[-1] - ol[0], 1), open_spread_mv=round(max(ol) - min(ol), 1),
+                 fist_spread_mv=round(max(fl) - min(fl), 1), margin_pct=margin, weak_cycles=weak,
+                 wrong_way_frames=wrong, verdict=verdict)
+        out["fingers"].append(F)
+    return out
+
+
+def format_free(res, meta):
+    L = [f"FREE OPEN / FIST TEST ({FREE_TARGET}x, self-paced, cycles found automatically)   {meta.get('run', '')}",
+         f"frames={meta.get('frames')}  dropped={meta.get('dropped')}  ADCs: {meta.get('chips', '?')}"]
+    if not res:
+        L.append("Nothing recorded.")
+        return "\n".join(L)
+    L.append(f"cycles found: {res['cycles']} (asked {res['target']})   duration {res['duration_s']:g} s   "
+             f"{res['rate_hz']:g} Hz   fingers used to find them: {', '.join(res['voters']) or '-'}")
+    if res.get("note"):
+        L.append("  " + res["note"])
+        return "\n".join(L)
+    if res["cycles"] != res["target"]:
+        L.append(f"  NOTE: {res['cycles']} cycles found, not {res['target']}. Check the timing lines below.")
+    L.append("fist hold (s):  " + "  ".join(f"{v:g}" for v in res["fist_s"]))
+    L.append("open hold (s):  " + "  ".join(f"{v:g}" for v in res["open_s"]) + "   (first = before cycle 1, last = after)")
+    if res["cycle_s"]:
+        L.append("cycle (s):      " + "  ".join(f"{v:g}" for v in res["cycle_s"]))
+    L.append("")
+    L.append("PER CYCLE (mV, median of the middle half of each hold; edges = movement, left out)")
+
+    def row(vals):
+        return " ".join("     --" if v is None else f"{v:7.0f}" for v in vals)
+    for F in res["fingers"]:
+        if "open_levels" not in F:
+            L.append(f"  {F['name']:<10} [{F['input']}]  {F['verdict']}")
+            continue
+        L.append(f"  {F['name']:<10} [{F['input']}]  open : {row(F['open_levels'])}")
+        L.append(f"  {'':<10}       fist : {row(F['fist_levels'])}")
+        L.append(f"  {'':<10}       step : {row(F['steps'])}")
+    L.append("")
+    L.append("SUMMARY")
+    L.append(f"  {'Finger':<10}{'step avg':>9}{'first->last':>15}{'open drift':>12}{'open spread':>13}"
+             f"{'fist spread':>13}{'margin':>8}   verdict")
+    for F in res["fingers"]:
+        if "step_mv" not in F:
+            L.append(f"  {F['name']:<10}   {F['verdict']}")
+            continue
+        L.append(f"  {F['name']:<10}{F['step_mv']:9.0f}{F['step_first_mv']:8.0f} ->{F['step_last_mv']:5.0f}"
+                 f"{F['open_drift_mv']:+12.0f}{F['open_spread_mv']:13.0f}{F['fist_spread_mv']:13.0f}"
+                 f"{F['margin_pct']:7.0f}%   {F['verdict']}" + ("" if F["voted"] else "   (did not vote)"))
+    L.append("")
+    L.append("  Cycles are found from the mean bend of the fingers that moved (each finger scaled 0 = its open")
+    L.append(f"  baseline, 1 = its deepest bend): fist above {FREE_ENTER:g}, open again below {FREE_EXIT:g}.")
+    L.append("  step = fist minus the open hold before it.  open drift = last open - first open.")
+    L.append("  spread = largest difference between repeats.  WEAK = a cycle where the finger moved < 30 mV.")
+    L.append("  margin = gap between the worst open and the worst fist (100 ms averages, middle half) / step.")
+    L.append("           50%+ RELIABLE, 0-50% BORDERLINE, below 0 open and fist OVERLAP.")
+    return "\n".join(L)
+
+
+# ---------------------------------------------------------------------------
 # Raw CSV I/O
 # ---------------------------------------------------------------------------
 CSV_HEAD = ["host_t", "seq", "t_ms", "test", "phase", "cycle", "step_t"] + \
@@ -735,6 +948,9 @@ class DiagApp:
                   bg="#b91c1c", fg="white", font=("Segoe UI", 10, "bold"), relief="flat", padx=12, pady=5,
                   takefocus=0).pack(side="left", padx=(10, 0))
         tk.Button(btns, text="Open/Fist by button (no timer)", command=self.start_manual, bg="#7c3aed", fg="white",
+                  font=("Segoe UI", 10, "bold"), relief="flat", padx=12, pady=5,
+                  takefocus=0).pack(side="left", padx=(10, 0))
+        tk.Button(btns, text="5 yumruk (serbest)", command=self.start_free, bg="#0d9488", fg="white",
                   font=("Segoe UI", 10, "bold"), relief="flat", padx=12, pady=5,
                   takefocus=0).pack(side="left", padx=(10, 0))
         tk.Button(btns, text="Stop", command=self.stop, bg="#7f1d1d", fg="#fecaca", relief="flat",
@@ -962,7 +1178,75 @@ class DiagApp:
             self.manual_phase, self.manual_k = "open", self.manual_k + 1
         self._manual_ask()
 
+    # ---- free 5x open / fist: one press, then the user moves freely; cycles are detected ----
+    def start_free(self):
+        if self.state != "idle":
+            return
+        with self.rows_lock:
+            self.rows = []
+        self.run_tests = ["free5"]
+        self.focus = None
+        self.run_dir = self.out_root / datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        self.state = "free_wait"
+        self.label = None
+        self.free_found = 0
+        self.free_last_check = 0.0
+        self.instr.config(text="✋  Elini AÇ, masaya düz koy.\nHazır olunca Space.", fg="#86efac")
+        self.count.config(text=f"Sonra kendi hızında {FREE_TARGET} kez yumruk yapıp açacaksın. Süre yok.")
+        self.next_btn.config(state="normal", text="Başla  (Space)", bg="#0d9488")
+        self.prog["value"] = 0
+
+    def _free_begin(self):
+        self.state = "free"
+        self.step_t0 = time.monotonic()
+        self.label = ("free5", "free", 0)
+        self.instr.config(text="Elini AÇIK tut...", fg="#fde047")
+        self.next_btn.config(state="normal", text="Bitir  (Space)", bg="#7f1d1d")
+        self.root.bell()
+
+    def _free_tick(self):
+        el = time.monotonic() - self.step_t0
+        if el < FREE_BASE_S:
+            self.count.config(text=f"açık el ölçülüyor  {FREE_BASE_S - el:3.1f} s")
+            return
+        now = time.monotonic()
+        if now - self.free_last_check >= 0.25:
+            self.free_last_check = now
+            with self.rows_lock:
+                rows = list(self.rows)
+            det = detect_free(rows, self.fmap)
+            if det:
+                self.free_found = det["cycles"]
+                if (self.free_found >= FREE_TARGET and det["state"] == "open"
+                        and det["open_for_s"] >= FREE_END_OPEN_S):
+                    self._free_end()
+                    return
+        n = self.free_found
+        if n >= FREE_TARGET:
+            self.instr.config(text="✋  Tamam! Elini AÇIK bırak...", fg="#86efac")
+        else:
+            self.instr.config(text=f"✊ ✋  Şimdi {FREE_TARGET} kez yumruk yap ve aç\n(kendi hızında)", fg="#fdba74")
+        self.count.config(text=f"algılanan: {n}/{FREE_TARGET}     ·     {el:4.0f} s     ·     "
+                               "erken bitirmek için Space")
+        self.prog["value"] = 100 * min(n, FREE_TARGET) / FREE_TARGET
+        if el >= FREE_MAX_S:
+            self._free_end()
+
+    def _free_end(self):
+        self.state = "idle"
+        self.label = None
+        self.next_btn.config(state="disabled", text="NEXT  (Space)", bg="#16a34a")
+        self.instr.config(text="Bitti. Değerlendiriliyor...", fg="#f8fafc")
+        self._finish()
+
     def next_pressed(self):
+        if self.state == "free_wait":
+            self._free_begin()
+            return
+        if self.state == "free":
+            if time.monotonic() - self.step_t0 >= FREE_BASE_S:
+                self._free_end()
+            return
         if self.state in ("manual_wait", "manual"):
             self._manual_next()
             return
@@ -1007,7 +1291,11 @@ class DiagApp:
         focus = getattr(self, "focus", None)
         meta = {"run": self.run_dir.name, "chips": self.link.chip_summary(), "frames": len(rows),
                 "dropped": self.link.dropped, "tests": sorted({r["test"] for r in rows}), "focus": focus}
-        if meta["tests"] == ["manual"]:
+        if meta["tests"] == ["free5"]:
+            fr = analyze_free(rows, self.fmap)
+            text = format_free(fr, meta)
+            res = {"free5": fr}
+        elif meta["tests"] == ["manual"]:
             man = analyze_manual(rows, self.fmap)
             text = format_manual(man, meta)
             res = {"manual": man}
@@ -1035,6 +1323,8 @@ class DiagApp:
             self.status.config(text=f"display error (test continues): {exc!r}", fg="#fca5a5")
 
     def _tick_body(self):
+        if self.state == "free":
+            self._free_tick()
         if self.state == "manual":
             el = time.monotonic() - self.step_t0
             if el >= MANUAL_HOLD_S:
@@ -1078,6 +1368,9 @@ def main():
     if args.analyze:
         p = pathlib.Path(args.analyze)
         rows = load_raw(p)
+        if {r["test"] for r in rows} == {"free5"}:
+            print(format_free(analyze_free(rows, fmap), {"run": p.parent.name, "frames": len(rows)}))
+            return
         if {r["test"] for r in rows} == {"manual"}:
             print(format_manual(analyze_manual(rows, fmap), {"run": p.parent.name, "frames": len(rows)}))
             return
