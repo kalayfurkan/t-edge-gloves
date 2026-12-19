@@ -11,9 +11,10 @@ Bu dosya projede bilinen tüm donanım bilgisini toplar. Kaynaklar: firmware kod
   - Flash: **8 MB** gömülü quad flash (GigaDevice, `c8/4017`, 3,3 V). PSRAM: **yok** (ESP32-S3FN8 profili;
     firmware'de PSRAM kapalı). SRAM: 512 KB dahili.
   - USB: yerel USB-Serial/JTAG (CDC). Kaynak: yükleme sırasında esptool çıktısı + eski oturum notu.
-- ADC: **2× ADS1115 (16 bit)**
-  - **0x48**: işaret, orta, yüzük, serçe.
-  - **0x49**: başparmak.
+- ADC:
+  - **0x48 = ADS1015 (12 bit)**: işaret, orta, yüzük, serçe.
+  - **0x49 = ADS1115 (16 bit)**: başparmak.
+  - Ölçümle doğrulandı (19 Aralık, ayrı bir çip testi): 0x48 dönüşüm süresi 8,3 ms @DR=000, alt 4 bit hep 0 → ADS1015; 0x49 123,8 ms, alt bitler dolu → ADS1115. 1 mV adım gürültüden (~2 mV) küçük, parmak farkları 100–260 mV: yeniden lehimlemeye gerek yok.
 - IMU: **BNO055** (mavi breakout), adres **0x29** (firmware önce 0x28'i dener).
 - I2C: SDA = **GPIO7**, SCL = **GPIO6**. Açılış testlerinde 100 kHz, akışta 400 kHz, zaman aşımı 50 ms.
 - Eldiven kabloları kartın kenarındaki **6'lı dişi konnektöre** takılır: 5 parmak sinyali + 1 ortak 3V3.
@@ -25,7 +26,7 @@ Bu dosya projede bilinen tüm donanım bilgisini toplar. Kaynaklar: firmware kod
 ```
 +3V3 ──[ R_flex (iplik sensör) ]──┬──[ R_alt: R9 / R11 / R13 / R15 / R17 ]── GND
                          (INx-1)  │
-                                  └──[ R_seri: R8 / R10 / R12 / R14 / R16 ]──┬── ADS1115 girişi (INx)
+                                  └──[ R_seri: R8 / R10 / R12 / R14 / R16 ]──┬── ADC girişi (INx)  
                                                                              └──[ 1 µF ]── GND
 ```
 
@@ -42,10 +43,10 @@ Bu dosya projede bilinen tüm donanım bilgisini toplar. Kaynaklar: firmware kod
 | Parmak | Giriş | Çip | Çözünürlük (±2,048 V) | Okuma |
 |---|---|---|---|---|
 | Başparmak | B0 | 0x49 AIN0, ADS1115 | 62,5 µV | sürekli mod, 860 SPS, her karede en yeni örnek |
-| İşaret | A1 | 0x48 AIN1, ADS1115 | 62,5 µV | tek çekim, 860 SPS, sırayla |
-| Orta | A0 | 0x48 AIN0, ADS1115 | 62,5 µV | tek çekim, 860 SPS, sırayla |
-| Yüzük | A2 | 0x48 AIN2, ADS1115 | 62,5 µV | tek çekim, 860 SPS, sırayla |
-| Serçe | A3 | 0x48 AIN3, ADS1115 | 62,5 µV | tek çekim, 860 SPS, sırayla |
+| İşaret | A1 | 0x48 AIN1, ADS1015 | 1 mV | tek çekim, sırayla |
+| Orta | A0 | 0x48 AIN0, ADS1015 | 1 mV | tek çekim, sırayla |
+| Yüzük | A2 | 0x48 AIN2, ADS1015 | 1 mV | tek çekim, sırayla |
+| Serçe | A3 | 0x48 AIN3, ADS1015 | 1 mV | tek çekim, sırayla |
 
 Kodda `glove_io.DEFAULT_MAP = [4, 1, 0, 2, 3]`. 0x49'un B1–B3 girişleri okunmaz (boşta).
 Yeni eldivende aynı eşleme kullanıldı ve test sonuçları parmaklarla tutarlıydı.
@@ -61,9 +62,9 @@ Kare başına 12 kanal: 5 flex + BNO055'ten 3× doğrusal ivme (`m/s²`, sensör
 
 ## Firmware (GloveStream v3)
 
-- ADC aralığı **±2,048 V** (ADS1115: 62,5 µV/adım). Tam skalaya ulaşınca `flags` bit5.
+- ADC aralığı **±2,048 V** (ADS1015: 1 mV/adım, ADS1115: 62,5 µV/adım). Tam skalaya ulaşınca `flags` bit5.
 - Kare süresi **8 ms → 125 Hz**. 0x48'in 4 kanalı sırayla, kanal başına ~1350 µs dönüşüm beklemesi
-  (ADS1115 @ 860 SPS). Açılışta her ADC adresine yanıt vermeli; yanıt yoksa `flags` bit0/bit1.
+  (ADS1015 için gereğinden uzun ama zararsız; hız 125 Hz kalır). Açılışta her ADC adresine yanıt vermeli; yanıt yoksa `flags` bit0/bit1.
 - BNO055: Adafruit kütüphanesi, varsayılan füzyon modu, harici kristal açık. Her 10 ms'de bir küçük okuma:
   quaternion ve lineer ivme sırayla (her biri 50 Hz), kalibrasyon durumu saniyede bir.
 - Filtre / normalizasyon yok: ham mikrovolt akar. Satır formatı ve flags: [AGENTS.md](../AGENTS.md).

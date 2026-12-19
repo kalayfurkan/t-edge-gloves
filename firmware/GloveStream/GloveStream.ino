@@ -2,9 +2,9 @@
 //
 // v3 changes (vs v2):
 //   * ADC range +/-2.048 V (was +/-4.096 V): twice the counts per mV (flex nodes stay below ~1.5 V).
-//   * The glove board has TWO 16-bit ADS1115 (schematic ADC1 @0x48, ADC2 @0x49).
-//   * An ADS1115 needs ~1.2 ms per channel at 860 SPS, so the conversion wait is 1.35 ms and the
-//     frame rate 125 Hz. v2 waited 0.38 ms, which reads an unfinished conversion (previous / mixed channel).
+//   * ADCs (measured 19 Dec 2026): 0x48 = 12-bit ADS1015, 0x49 = 16-bit ADS1115. Both read on the same
+//     16-bit scale (ADS1015 is left-justified). The 1.35 ms per-channel wait suits an ADS1115 and is
+//     merely longer than an ADS1015 needs; frame rate 125 Hz.
 //   * flags bit5 = an ADC input hit full scale.
 //
 // The firmware does no filtering or normalization: it reads the 5 used ADC inputs
@@ -15,8 +15,8 @@
 // At boot each ADC must ACK its address; one test conversion is timed and printed on its CHIP line.
 //
 // Serial lines (115200 baud):
-//   INFO,fw=3,adcA=0x48:<ADS1115|NONE>,adcB=0x49:<ADS1115|NONE>,bno=<0|1>,bnoAddr=0x..,rateHz=<n>,fsV=2.048
-//   CHIP,<0xAddr>,<ADS1115|NONE>,conv_us=<us>,err=<code>
+//   INFO,fw=3,adcA=0x48:<ADS1015|NONE>,adcB=0x49:<ADS1115|NONE>,bno=<0|1>,bnoAddr=0x..,rateHz=<n>,fsV=2.048
+//   CHIP,<0xAddr>,<ADS1015|ADS1115|NONE>,conv_us=<us>,err=<code>
 //   D,seq,t_ms,a0,a1,a2,a3,b0,b1,b2,b3,ax,ay,az,qw,qx,qy,qz,SGAM,flags,busy_us
 //     a* = 0x48 AIN0..3, b* = 0x49 AIN0..3, integer microvolts, range +/-2.048 V (-999999 = read failed
 //     or not read: only B0 is read on 0x49, B1..B3 are always -999999)
@@ -39,8 +39,8 @@ constexpr int kSclPin = 6;
 constexpr uint32_t kFramePeriodUs = FRAME_US ? FRAME_US : 8000;
 // Fixed conversion wait instead of polling (polling costs an I2C read each time).
 // Measured from the END of the config write, with ~15% margin for the chip's +/-10% clock.
-constexpr uint32_t kConvWaitAUs = 1350;   // ADS1115 @ 860 SPS: 1163 us nominal
-constexpr uint8_t kStreamDr = 0x7;        // ADS1115 data-rate code 0x7 = 860 SPS
+constexpr uint32_t kConvWaitAUs = 1350;   // ADS1115 @ 860 SPS: 1163 us nominal (ADS1015 @ 3300 SPS: 303 us)
+constexpr uint8_t kStreamDr = 0x7;        // data-rate code 0x7 = 860 SPS (ADS1115) / 3300 SPS (ADS1015)
 // 0x49 runs in CONTINUOUS mode on B0 at 860 SPS: it converts nonstop on its own,
 // and each frame simply reads the newest result (no waiting).
 constexpr uint32_t kImuPeriodUs = 10000;  // BNO055 fusion output is 100 Hz
@@ -64,7 +64,7 @@ uint32_t seq = 0;
 uint32_t nextFrameUs = 0;
 
 // ---------------------------------------------------------------------------
-// Minimal ADS1115 register access
+// Minimal ADS1x15 register access
 // ---------------------------------------------------------------------------
 static bool writeReg(uint8_t addr, uint8_t reg, uint16_t v) {
   Wire.beginTransmission(addr);
@@ -133,7 +133,7 @@ static void probeAdc(Adc& a) {
   a.probeConvUs = micros() - t0;
 }
 
-static const char* chipName(const Adc& a) { return a.present ? "ADS1115" : "NONE"; }
+static const char* chipName(const Adc& a) { return a.present ? (a.addr == 0x48 ? "ADS1015" : "ADS1115") : "NONE"; }
 
 static bool initBno(uint8_t addr) {
   bno = Adafruit_BNO055(55, addr, &Wire);

@@ -29,14 +29,15 @@ Tam ayrıntı (devre, direnç numaraları, ADC okuma düzeni, derleme ortamı, e
 [docs/HARDWARE.md](docs/HARDWARE.md). Özet:
 
 - Kart: ESP32-S3-MINI-1 (240 MHz, 8 MB flash, PSRAM yok, 512 KB SRAM, Arduino core `3.3.12`).
-  ADC: **2× ADS1115 (16 bit, 62,5 µV/adım)**: 0x48 işaret, orta, yüzük, serçe; 0x49 başparmak.
+  ADC: **0x48 = ADS1015 (12 bit, 1 mV/adım)**: işaret, orta, yüzük, serçe; **0x49 = ADS1115 (16 bit,
+  62,5 µV/adım)**: başparmak. Ölçümle doğrulandı (19 Aralık, ayrı bir çip testi): 0x48 dönüşüm süresi 8,3 ms @DR=000, alt 4 bit hep 0 → ADS1015; 0x49 123,8 ms, alt bitler dolu → ADS1115. 1 mV adım gürültüden (~2 mV) küçük, parmak farkları 100–260 mV: yeniden lehimlemeye gerek yok.
   BNO055 @0x29. I2C SDA=7, SCL=6 (`Wire.begin(7, 6)`). USB-C → **COM6**.
 - Kare başına 12 kanal: 5 flex + BNO055'ten 3× doğrusal ivme (`m/s²`, sensör ekseni) ve 4× birim
   kuaterniyon (`w, x, y, z`).
 - **Orta parmak sensörü güvenilir değil.** Tüm işaretlerde orta ve yüzük parmağı aynı şeyi yaptığı için
   **orta değeri olarak orta + yüzük ortalaması kullanılır** (proje kararı). Ham orta kanalı kayda yine
   girer; ortalama ham değerlerden hesaplanır.
-- Parmak başına devre: `3V3 ── iplik sensör ──┬── R_alt ── GND`, düğüm → ADS1115 girişi. Bükülünce iplik
+- Parmak başına devre: `3V3 ── iplik sensör ──┬── R_alt ── GND`, düğüm → ADC girişi. Bükülünce iplik
   gerilir, direnç artar, **gerilim düşer**.
 - Parmak → ADC girişi: başparmak **B0** (0x49 AIN0), işaret **A1**, orta **A0**, yüzük **A2**, serçe **A3**
   (0x48). Kodda `glove_io.DEFAULT_MAP = [4, 1, 0, 2, 3]`; araçlarda `--map B0,A1,A0,A2,A3` ile değişir.
