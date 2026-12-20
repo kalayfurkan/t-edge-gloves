@@ -1,0 +1,38 @@
+FREE OPEN / FIST TEST (5x, self-paced, cycles found automatically)   20261219_164822
+frames=2935  dropped=0  ADCs: 0x48=ADS1015  0x49=ADS1115
+cycles found: 5 (asked 5)   duration 24.06 s   121.9 Hz   fingers used to find them: f0 Thumb, f1 Index, f2 Middle, f3 Ring, f4 Pinky
+fist hold (s):  8.47  2.17  2.09  1.97  1.9
+open hold (s):  3.55  0.59  0.52  0.84  0.72  1.15   (first = before cycle 1, last = after)
+cycle (s):      9.08  2.71  2.95  2.71
+
+PER CYCLE (mV, median of the middle half of each hold; edges = movement, left out)
+  f0 Thumb   [B0]  open :    1951    1936    1924    1936    1929    1929
+                   fist :    1826    1810    1822    1808    1811
+                   step :    -124    -126    -102    -127    -119
+  f1 Index   [A1]  open :    1501    1392    1393    1406    1399    1397
+                   fist :    1290    1280    1292    1283    1280
+                   step :    -211    -112    -101    -123    -119
+  f2 Middle  [A0]  open :    1294    1236    1274    1228    1249    1249
+                   fist :    1158    1123    1161    1126    1099
+                   step :    -136    -113    -112    -102    -150
+  f3 Ring    [A2]  open :    1601    1537    1514    1538    1540    1524
+                   fist :    1348    1352    1350    1351    1318
+                   step :    -253    -185    -164    -188    -222
+  f4 Pinky   [A3]  open :    1749    1701    1701    1708    1716    1702
+                   fist :    1532    1521    1532    1526    1522
+                   step :    -217    -180    -169    -182    -194
+
+SUMMARY
+  Finger     step avg    first->last  open drift  open spread  fist spread  margin   verdict
+  f0 Thumb       -120    -124 -> -119         -22           26           18    -27%   OVERLAP
+  f1 Index       -133    -211 -> -119        -104          109           12    -37%   OVERLAP
+  f2 Middle      -123    -136 -> -150         -45           66           62    -51%   OVERLAP
+  f3 Ring        -202    -253 -> -222         -77           87           34    -57%   OVERLAP
+  f4 Pinky       -188    -217 -> -194         -48           48           11    -23%   OVERLAP
+
+  Cycles are found from the mean bend of the fingers that moved (each finger scaled 0 = its open
+  baseline, 1 = its deepest bend): fist above 0.5, open again below 0.25.
+  step = fist minus the open hold before it.  open drift = last open - first open.
+  spread = largest difference between repeats.  WEAK = a cycle where the finger moved < 30 mV.
+  margin = gap between the worst open and the worst fist (100 ms averages, middle half) / step.
+           50%+ RELIABLE, 0-50% BORDERLINE, below 0 open and fist OVERLAP.

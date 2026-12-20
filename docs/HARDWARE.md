@@ -40,10 +40,10 @@ Bu dosya projede bilinen tüm donanım bilgisini toplar. Kaynaklar: firmware kod
 
 ## Parmak → ADC girişi
 
-| Parmak | Giriş | Çip | Çözünürlük (±2,048 V) | Okuma |
+| Parmak | Giriş | Çip | Çözünürlük | Okuma |
 |---|---|---|---|---|
-| Başparmak | B0 | 0x49 AIN0, ADS1115 | 62,5 µV | sürekli mod, 860 SPS, her karede en yeni örnek |
-| İşaret | A1 | 0x48 AIN1, ADS1015 | 1 mV | tek çekim, sırayla |
+| Başparmak | B0 | 0x49 AIN0, ADS1115 | 125 µV (±4,096 V, v4) | sürekli mod, 860 SPS, her karede en yeni örnek |
+| İşaret | A1 | 0x48 AIN1, ADS1015 | 1 mV (±2,048 V) | tek çekim, sırayla |
 | Orta | A0 | 0x48 AIN0, ADS1015 | 1 mV | tek çekim, sırayla |
 | Yüzük | A2 | 0x48 AIN2, ADS1015 | 1 mV | tek çekim, sırayla |
 | Serçe | A3 | 0x48 AIN3, ADS1015 | 1 mV | tek çekim, sırayla |
@@ -51,6 +51,8 @@ Bu dosya projede bilinen tüm donanım bilgisini toplar. Kaynaklar: firmware kod
 Kodda `glove_io.DEFAULT_MAP = [4, 1, 0, 2, 3]`. 0x49'un B1–B3 girişleri okunmaz (boşta).
 Yeni eldivende aynı eşleme kullanıldı ve test sonuçları parmaklarla tutarlıydı.
 
+**Orta parmak: eldiven tarafında temas arızası** (20 Aralık takas testi: orta kablosu başparmak girişinde de aynı
+sıçramaları verdi; kart sağlam). Şüpheliler: jumper kablosu ucu, jumper–kumaş bağlantısı, kumaş. Ayrıntı FINDINGS.md.
 **Orta parmak sensörü güvenilir değil.** Tüm işaretlerde orta ve yüzük parmağı aynı şeyi yaptığı için
 **orta değeri olarak orta + yüzük ortalaması kullanılır** (proje kararı). Ham orta kanalı kayda yine girer;
 ortalama ham değerlerden hesaplanır.
@@ -60,9 +62,10 @@ ortalama ham değerlerden hesaplanır.
 Kare başına 12 kanal: 5 flex + BNO055'ten 3× doğrusal ivme (`m/s²`, sensör ekseni) ve 4× birim kuaterniyon
 (`w, x, y, z`).
 
-## Firmware (GloveStream v3)
+## Firmware (GloveStream v4)
 
-- ADC aralığı **±2,048 V** (ADS1015: 1 mV/adım, ADS1115: 62,5 µV/adım). Tam skalaya ulaşınca `flags` bit5.
+- ADC aralığı: **0x48 ±2,048 V** (ADS1015, 1 mV/adım), **0x49 ±4,096 V** (ADS1115, 125 µV/adım; v3'te
+  ±2,048 V / 62,5 µV idi). `INFO` satırında `fsV` (0x48) ve `fsVB` (0x49). Tam skalaya ulaşınca `flags` bit5.
 - Kare süresi **8 ms → 125 Hz**. 0x48'in 4 kanalı sırayla, kanal başına ~1350 µs dönüşüm beklemesi
   (ADS1015 için gereğinden uzun ama zararsız; hız 125 Hz kalır). Açılışta her ADC adresine yanıt vermeli; yanıt yoksa `flags` bit0/bit1.
 - BNO055: Adafruit kütüphanesi, varsayılan füzyon modu, harici kristal açık. Her 10 ms'de bir küçük okuma:
@@ -86,8 +89,9 @@ Kare başına 12 kanal: 5 flex + BNO055'ten 3× doğrusal ivme (`m/s²`, sensör
 | Eski eldiven | ~0,85–1,3 V (başparmak ~1,25 V) | ~0,75–1,15 V |
 | **Yeni eldiven** | 1,53–2,01 V | 1,39–1,86 V |
 
-Yeni eldivende başparmak açık elde **2,014 V**'a çıktı; ADC sınırı 2,048 V. Doyum riski: başparmağın
-R_alt'ını küçültmek ya da firmware'de PGA'yı ±4,096 V'a almak (çözünürlük 125 µV/adım olur).
+Yeni eldivende başparmak açık elde **2,014 V**'a çıktı; o zamanki ADC sınırı 2,048 V idi. Çözüm (v4):
+başparmağın çipi (0x49) ±4,096 V'a alındı, adım 125 µV (gürültü ~2 mV, fark ~106 mV: yeterli). Diğer dört
+parmak ~1,70 V'u geçmediği için ±2,048 V'ta kaldı. v4 eldivenle henüz denenmedi.
 
 ## Yeni eldiven (18 Aralık'tan itibaren kullanılan)
 
@@ -110,5 +114,5 @@ R_alt'ını küçültmek ya da firmware'de PGA'yı ±4,096 V'a almak (çözünü
 - `bitirme/GloveScope`: farklı bir eski firmware (`G,...` satır formatı, 50/100/200 Hz) ve görselleştirici.
   Repoya alınmadı.
 - Eski oturum notundaki ilk firmware: Adafruit ADS1X15 kütüphanesi, `GAIN_ONE` (±4,096 V); kare başına
-  12 kanal ve flex değerleri kartta [0, 1]'e kalibre ediliyordu. Şimdiki GloveStream v3 ham mikrovolt
-  gönderir, ±2,048 V.
+  12 kanal ve flex değerleri kartta [0, 1]'e kalibre ediliyordu. Şimdiki GloveStream v4 ham mikrovolt
+  gönderir.

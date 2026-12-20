@@ -1,5 +1,5 @@
 """
-Shared serial link + line parser for GloveStream v2 firmware.
+Shared serial link + line parser for GloveStream firmware (v3/v4).
 
 Firmware streams all 8 ADC inputs raw (microvolts):
     A0..A3 = chip at 0x48, B0..B3 = chip at 0x49
@@ -23,7 +23,8 @@ FINGER_COLORS = ["#ef4444", "#f59e0b", "#10b981", "#3b82f6", "#a855f7"]
 DEFAULT_MAP = [4, 1, 0, 2, 3]
 
 LSB_UV = {"ADS1015": 2000, "ADS1115": 125}   # microvolts per count at +/-4.096 V; scaled by fsV from INFO
-RAIL_LO_V, RAIL_HI_V = 0.10, 2.04            # GloveStream v3 runs the ADCs at +/-2.048 V
+RAIL_LO_V, RAIL_HI_V = 0.10, 2.04            # 0x48 at +/-2.048 V (fw3/fw4); use GloveLink.rail_hi_v(ch) per input
+RAIL_MARGIN_V = 0.008                        # an input this close to its full scale counts as at the rail
 FRAME_RE_FAIL = -999999
 
 
@@ -207,7 +208,9 @@ class GloveLink:
         self.info = ""
         self.bno_ok = None
         self.nominal_hz = 50               # updated from the INFO line
-        self.fs_v = 4.096                  # ADC full scale, updated from the INFO line (fw3: 2.048)
+        self.fs_v = 4.096                  # 0x48 full scale, updated from the INFO line (fw3/fw4: 2.048)
+        self.fs_v_b = None                 # 0x49 full scale (fw4 INFO fsVB=4.096); None = same as fs_v (fw3)
+        self.fw = None                     # firmware version from INFO
         self.last = None
         self.frames = 0
         self.dropped = 0
@@ -252,7 +255,17 @@ class GloveLink:
 
     def lsb_v(self, ch: int) -> float:
         chip = self.chips["A" if ch < 4 else "B"]
-        return LSB_UV.get(chip, 125) / 1e6 * self.fs_v / 4.096
+        return LSB_UV.get(chip, 125) / 1e6 * self.full_scale_v(ch) / 4.096
+
+    def full_scale_v(self, ch: int) -> float:
+        """ADC full scale for input ch (0..3 = 0x48, 4..7 = 0x49)."""
+        if ch >= 4 and self.fs_v_b is not None:
+            return self.fs_v_b
+        return self.fs_v
+
+    def rail_hi_v(self, ch: int) -> float:
+        """Above this the input is at (or next to) its ADC limit."""
+        return self.full_scale_v(ch) - RAIL_MARGIN_V
 
     def chip_summary(self) -> str:
         return f"0x48={self.chips['A']}  0x49={self.chips['B']}"
@@ -303,8 +316,10 @@ class GloveLink:
                     self.nominal_hz = int(kv["rateHz"])
                 try:
                     self.fs_v = float(kv.get("fsV", self.fs_v))
+                    self.fs_v_b = float(kv["fsVB"]) if "fsVB" in kv else None
                 except ValueError:
                     pass
+                self.fw = kv.get("fw")
                 self.chip_evidence = []
         elif line.startswith("CHIP,"):
             with self.lock:

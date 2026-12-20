@@ -1,0 +1,149 @@
+{
+  "word": "thank_you",
+  "who": "furkan",
+  "timestamp": "2026-12-20T16:27:12.852Z",
+  "local_time": "2026-12-20 19:27:12",
+  "frames": 223,
+  "duration_s": 1.773,
+  "rate_hz": 125.2,
+  "median_ms": 170,
+  "median_samples": 21,
+  "path_len_m": 0.469,
+  "map": [
+    "B0",
+    "A1",
+    "A0",
+    "A2",
+    "A3"
+  ],
+  "v_open": [
+    1.926354,
+    1.3522666666666667,
+    1.2886666666666668,
+    1.4874666666666667,
+    1.691
+  ],
+  "v_closed": [
+    1.7733583333333334,
+    1.2234,
+    1.1207333333333334,
+    1.2868666666666664,
+    1.4306666666666665
+  ],
+  "cal_source": "5-round calibration (weighted)",
+  "cal_rounds": {
+    "open": [
+      [
+        1.950375,
+        1.913875,
+        1.927625,
+        1.92475,
+        1.927062
+      ],
+      [
+        1.407,
+        1.329,
+        1.333,
+        1.36,
+        1.356
+      ],
+      [
+        1.346,
+        1.275,
+        1.291,
+        1.284,
+        1.285
+      ],
+      [
+        1.546,
+        1.482,
+        1.467,
+        1.484,
+        1.493
+      ],
+      [
+        1.739,
+        1.687,
+        1.676,
+        1.701,
+        1.684
+      ]
+    ],
+    "closed": [
+      [
+        1.792875,
+        1.782375,
+        1.7785,
+        1.764625,
+        1.76975
+      ],
+      [
+        1.225,
+        1.21,
+        1.224,
+        1.221,
+        1.23
+      ],
+      [
+        1.108,
+        1.12,
+        1.132,
+        1.118,
+        1.119
+      ],
+      [
+        1.275,
+        1.269,
+        1.288,
+        1.279,
+        1.302
+      ],
+      [
+        1.45,
+        1.432,
+        1.432,
+        1.43,
+        1.426
+      ]
+    ],
+    "weights": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ]
+  },
+  "mount_B": [
+    1,
+    0,
+    0,
+    0
+  ],
+  "head_q": [
+    0.8521169406239698,
+    0,
+    0,
+    -0.5233514302088471
+  ],
+  "firmware_info": "INFO,fw=3,adcA=0x48:ADS1015,adcB=0x49:ADS1115,bno=1,bnoAddr=0x29,rateHz=125,fsV=2.048",
+  "source": "web/sign_recorder.html",
+  "shown_mr_variant": "five",
+  "finger_mode": "5 fingers",
+  "columns": {
+    "t_ms": "board time (ms)",
+    "f0..f4": "0-1 display value per sensor (depends on calibration, not for the model)",
+    "uv0..uv4": "raw ADC, microvolts",
+    "v0..v4": "raw volts",
+    "m0..m4": "centred 170 ms median of v",
+    "mr_avg": "middle+ring finger = (m2 + m3) / 2",
+    "mr_ring": "middle+ring finger = m3 (ring only)",
+    "mr_mid": "middle+ring finger = m2 (middle only)",
+    "ax..az": "BNO055 linear acceleration, m/s², sensor frame",
+    "qw..qz": "BNO055 unit quaternion (sensor -> world)",
+    "sgam": "BNO055 calibration",
+    "flags": "firmware flags"
+  },
+  "sensor_order": "0 thumb, 1 index, 2 middle, 3 ring, 4 pinky",
+  "model_fingers": "thumb (m0), index (m1), middle (m2), ring (m3), pinky (m4)"
+}

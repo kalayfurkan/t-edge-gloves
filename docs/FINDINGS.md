@@ -85,6 +85,46 @@
   değme (sensörün bir kısmı by-pass). 7 Aralık testinde görülmedi: aralıklı.
 - Kablo–iplik bağlantıları boğum hizasındaydı (yumrukta bükülüyor), serbest kablolar bağlantıyı çekiyordu.
 
+## Orta parmak arızası (19–20 Aralık)
+
+**Belirti:** el tamamen hareketsizken orta parmak kanalı 20–100 mV aşağı sıçrıyor; her sıçrama ~0,2–0,3 s
+içinde eğriyle eski seviyeye dönüyor (karttaki RC filtrenin kısa bir temas kesintisine tepkisi). Arada
+kendiliğinden +50 mV basamak atıp bir süre sakin kalıyor. Diğer parmaklar aynı anda ±2 mV bile oynamıyor.
+Lateksli testte (`20261219_171619`) hareketsiz tutuşlarda 38 sıçrama, diğer parmaklarda 0 (yüzükte 8 basamak).
+Dinlenme seviyesi 18 Aralık'ta 1525 mV, 19 Aralık'tan beri ~1250–1320 mV (direnç ~250 → ~320–350 Ω, lateksle de
+aynı): bağlantı günden güne kötüleşiyor. Bu devrede 1 Ω ≈ 2–2,5 mV, yani 50 mV'luk çukur anlık ~20 Ω.
+
+**Yorum:** aşağı yön = iplik tarafında seri direnç artıyor (gevşek / aralıklı temas). Ortak 3V3 ya da toprak
+olsaydı tüm parmaklar birlikte oynardı; R_alt'ın toprak lehimi olsaydı sıçramalar yukarı olurdu.
+
+**Takas testi (20 Aralık):** orta parmağın jumper kablosu başparmak girişine (B0, 0x49) takıldı; ekranda
+"Thumb" etiketinde aynı sıçramalar görüldü. Başparmak kendi parmağına takılıyken bu girişte düzgün
+çalışıyordu. **Sonuç: kart, lehimler ve ADC kanalı sağlam; arıza eldiven tarafında.** Kalan şüpheliler:
+(1) orta parmağın jumper kablosu / ucu, (2) jumper ile iletken kumaş arasındaki bağlantı, (3) kumaş/iplik.
+
+**Yer tespiti (20 Aralık):** sinyal tarafı timsah klipsle doğrudan kumaştan alındığında da sıçramalar sürdü
+(sinyal jumper'ı ve sinyal bağlantısı elendi). Orta parmağın **3V3 tarafındaki bağlantısı** (ortak 3V3'ün bu
+parmağın kumaşına bağlandığı nokta) elle oynatılınca sıçramalar doğrudan tepki verdi: arıza o bölgede —
+bağlantının kendisi **ya da hemen yanındaki kumaş** (oynatınca ikisi birlikte hareket ediyor). Klipsle 3V3 bağlantısının
+hemen ucundan denendiğinde de sıçramalar sürdü; klips kumaşa bağlantının ötesinden takıldıysa bu, bağlantıyı
+eler ve arızayı kumaşa koyar. Klipsin hangi tarafta olduğu netleşmedi.
+Bu bağlantı parmağa özel olduğu için diğer parmaklar etkilenmiyor. Teyit: 3V3'ü de klipsle doğrudan kumaştan vermek.
+
+## Lateks iç eldiven denemesi (19 Aralık, `data/diagnostics/20261219_171619`)
+
+Amaç: eldivenin elde her takışta aynı yere oturması. Altına 2 kat lateks eldiven giyildi; butonla aç-kapa,
+10 tekrar, tek takış (takışlar arası tekrarlanabilirlik henüz ölçülmedi).
+
+| Parmak | Ort. fark | Ayrım payı | Açık / yumruk oynaması | 18 Aralık'a göre |
+|---|---|---|---|---|
+| Başparmak | −40 mV | %27 | 16 / 17 mV | fark üçte bire düştü; tutuşta 15–20 mV kayıyor |
+| İşaret | −179 mV | %78 | 27 / 30 mV | daha güçlü |
+| Orta | −218 mV | %15 | 92 / 125 mV | temas arızası (yukarıda) |
+| Yüzük | −190 mV | %30 | 102 / 123 mV | basamak kaymaları (lateks üstünde yapış-kay?) |
+| Serçe | −196 mV | %88 | 14 / 16 mV | en iyi sonuç |
+
+Bu kayıtlar firmware v3 ile alındı (başparmak verisi 62,5 µV adımlı); v4 yüklemesi COM6 bulunamadığı için düşmüştü.
+
 ## Takma ve kalibrasyon
 
 - Eldiven her seferinde aynı şekilde, parmak uçları sonuna kadar oturacak şekilde takılır.
@@ -102,6 +142,8 @@
 | `noise_20261207_155941.csv` | eski | stres testi (yeni takış, el masada, 4 tekrar) |
 | `20261209_143748/` | eski | flex_diag butonla aç-kapa, 15 tekrar (raw.csv + report) |
 | `20261218_154407/` | **yeni** | flex_diag butonla aç-kapa, 15 tekrar (raw.csv + report) |
+| `20261219_164822/` | yeni | flex_diag serbest 5× aç-kapa ("OVERLAP" sonucu kısa açık tutuşlardan; tutuş ortalarında ayrım net) |
+| `20261219_171619/` | yeni + 2 kat lateks | flex_diag butonla aç-kapa, 10 tekrar; orta parmak temas sıçramaları |
 
 CSV'ler mV/µV cinsinden ham değerdir; `python tools\flex_diag.py --analyze <raw.csv>` ve
 `python tools\noise_probe.py --analyze <csv>` analizleri yeniden üretir.

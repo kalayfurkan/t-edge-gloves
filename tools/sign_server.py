@@ -1,4 +1,4 @@
-"""Local server for web/sign_recorder.html: serves the page and saves takes into data/recordings.
+"""Local server for web/sign_recorder.html: serves the page and saves takes into recordings/ (repo root).
 
     python tools\\sign_server.py              # opens http://127.0.0.1:8770/sign_recorder.html
     python tools\\sign_server.py --no-browser
@@ -6,7 +6,8 @@
 Only listens on 127.0.0.1. Endpoints:
     GET  /api/list                    -> {"words": {word: [file.csv, ...newest first]}}
     GET  /rec/<word>/<file>           -> a saved .csv / .json
-    POST /api/save  {word, name, csv, meta}  -> writes data/recordings/<word>/<name> (+ .json)
+    POST /api/save  {word, name, csv, meta}  -> writes recordings/<word>/<name> (+ .json)
+    POST /api/delete {word, name}            -> removes recordings/<word>/<name> (+ .json)
 Everything else is served from web/.
 """
 import argparse
@@ -19,7 +20,7 @@ from urllib.parse import unquote, urlparse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
-REC = ROOT / "data" / "recordings"
+REC = ROOT / "recordings"
 WORD_RE = re.compile(r"^[\w-]{1,64}$")                 # letters (any language), digits, _ and -
 NAME_RE = re.compile(r"^[\w-]{1,64}_\d{8}_\d{6}\.(csv|json)$")
 
@@ -69,7 +70,10 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
-        if urlparse(self.path).path != "/api/save":
+        path = urlparse(self.path).path
+        if path == "/api/delete":
+            return self._delete()
+        if path != "/api/save":
             return self._json(404, {"error": "not found"})
         try:
             n = int(self.headers.get("Content-Length", "0"))
@@ -90,8 +94,26 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(500, {"error": str(e)})
 
 
+    def _delete(self):
+        try:
+            n = int(self.headers.get("Content-Length", "0"))
+            req = json.loads(self.rfile.read(n).decode("utf-8"))
+            word, name = req["word"], req["name"]
+            if not WORD_RE.match(word) or not NAME_RE.match(name) or not name.endswith(".csv"):
+                return self._json(400, {"error": "bad word or file name"})
+            csv_path = REC / word / name
+            if not csv_path.is_file():
+                return self._json(404, {"error": "not found"})
+            csv_path.unlink()
+            csv_path.with_suffix(".json").unlink(missing_ok=True)
+            print(f"deleted {csv_path.relative_to(ROOT)}", flush=True)
+            return self._json(200, {"ok": True})
+        except Exception as e:
+            return self._json(500, {"error": str(e)})
+
+
 def main():
-    ap = argparse.ArgumentParser(description="Serve the sign recorder and save takes to data/recordings")
+    ap = argparse.ArgumentParser(description="Serve the sign recorder and save takes to recordings/")
     ap.add_argument("--port", type=int, default=8770)
     ap.add_argument("--no-browser", action="store_true")
     a = ap.parse_args()

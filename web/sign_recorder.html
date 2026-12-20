@@ -21,14 +21,21 @@
   button:disabled { opacity: .45; cursor: default; }
   #status { margin-left: auto; color: var(--muted); }
   main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; min-height: 0; }
+  #left { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+  #chartBox { border-top: 1px solid var(--line); padding: 6px 10px 8px; }
+  #chartBox .row { font-size: 12px; }
+  #fingerCv { width: 100%; height: 210px; display: block; background: #12161b; border-radius: 4px; margin-top: 4px; cursor: crosshair; }
   #view { position: relative; min-height: 0; }
   #view canvas { display: block; width: 100%; height: 100%; cursor: grab; }
   #hud { position: absolute; left: 12px; bottom: 10px; color: var(--muted); font-size: 12px; pointer-events: none; }
-  #banner { display: none; position: absolute; left: 50%; top: 18px; transform: translateX(-50%); background: rgba(15,18,22,.93);
-    border: 1px solid var(--line); border-radius: 10px; padding: 12px 22px; text-align: center; min-width: 380px; }
+  #banner { display: none; position: absolute; left: 12px; top: 12px; background: rgba(15,18,22,.93); z-index: 2;
+    border: 1px solid var(--line); border-radius: 10px; padding: 12px 22px; text-align: left; min-width: 380px; max-width: calc(100% - 24px); }
   #bannerTitle { font-size: 20px; font-weight: 700; }
   #bannerText { color: #c7cdd6; margin-top: 4px; white-space: pre-line; }
-  #bannerBtns { margin-top: 10px; display: flex; gap: 8px; justify-content: center; }
+  .imucal { display: flex; gap: 6px; margin-top: 4px; }
+  .imucal span { flex: 1; text-align: center; border-radius: 5px; padding: 3px 0; font-size: 12px; font-weight: 600; background: #232a33; }
+  #bannerPre { display: none; text-align: left; margin: 8px 0 0; font: 12px/1.45 ui-monospace, Consolas, monospace; color: #e2e8f0; }
+  #bannerBtns { margin-top: 10px; display: flex; gap: 8px; justify-content: flex-start; flex-wrap: wrap; }
   #bannerBtns button { font-size: 16px; padding: 8px 18px; }
   aside { border-left: 1px solid var(--line); overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
@@ -61,19 +68,22 @@
   <button id="btnConnect" class="primary">Connect</button>
   <button id="btnDisconnect" disabled>Disconnect</button>
   <button id="btnDemo">Demo (no glove)</button>
-  <button id="btnFolder" title="Pick the data\recordings folder">Pick recordings folder</button>
-  <button id="btnGuided" class="green" title="3 rounds of open hand + fist: calibrates the fingers and the sensor axes together">Calibrate (3 rounds)</button>
+  <button id="btnFolder" title="Pick the tedge-glove\recordings folder">Pick recordings folder</button>
+  <button id="btnGuided" class="green" title="5 rounds of open hand + fist: calibrates the fingers and the sensor axes together. Later rounds weigh more.">Calibrate (5 rounds)</button>
   <button id="btnOpen" title="Fingers only: open hand, fingers straight, hold still 1.5 s">Open hand</button>
   <button id="btnClosed" title="Tight fist, hold still 2 s">Fist</button>
-  <button id="btnHead" title="Press while the fingers point forward">Reset heading</button>
+  <button id="btnGraph" title="Show or hide the finger graph under the 3D hand">Hide finger graph</button>
+  <button id="btnHead" title="Press while the fingers point forward: sets forward and puts the hand back in the centre">Reset heading</button>
   <span id="status">Not connected</span>
 </header>
 <main>
+  <div id="left">
   <div id="view">
     <div id="hud">Drag: rotate · Wheel: zoom · Double-click: reset camera · Space: start / stop recording</div>
     <div id="banner">
       <div id="bannerTitle"></div>
       <div id="bannerText"></div>
+      <pre id="bannerPre"></pre>
       <div id="bannerBtns"></div>
     </div>
     <div style="position:absolute; right:12px; bottom:8px; display:flex; gap:6px">
@@ -83,12 +93,28 @@
       <button onclick="viewPreset(Math.PI / 2, 0.05)">Side</button>
     </div>
   </div>
+  <div id="chartBox">
+    <div class="row">
+      <b style="font-size:12px; color:var(--muted)">FINGERS (mV)</b>
+      <select id="chKind"><option value="med">170 ms median (drives the hand)</option><option value="raw">raw</option></select>
+      <select id="chScale"><option value="auto">auto scale</option><option value="100">100 mV</option><option value="200">200 mV</option><option value="400">400 mV</option><option value="800">800 mV</option></select>
+      <label class="chk"><input type="checkbox" id="chCal" checked> calibration open/fist lines</label>
+      <span class="hint" style="margin:0">Live: last 6 s. Recording: whole take, click to seek. Click a finger name to hide it.</span>
+    </div>
+    <canvas id="fingerCv"></canvas>
+  </div>
+  </div>
   <aside>
     <section class="panel">
       <h2>Record</h2>
       <div class="row">
         <select id="wordSel" style="flex:1"><option value="">— pick a word —</option></select>
         <input type="text" id="wordNew" placeholder="or type a new word" style="flex:1">
+      </div>
+      <div class="row" style="margin-top:8px">
+        <span class="hint" style="margin:0; width:40px">Who</span>
+        <input type="text" id="who" list="whoList" placeholder="who is wearing the glove (e.g. furkan)" style="flex:1">
+        <datalist id="whoList"></datalist>
       </div>
       <div class="row" style="margin-top:8px">
         <button id="btnRec" class="green" style="flex:1; font-size:16px; padding:9px">● Start recording</button>
@@ -100,8 +126,9 @@
       <h2>Playback</h2>
       <div class="row">
         <button id="btnPlay" disabled>▶ Play</button>
+        <button id="btnReplay" disabled title="Play the take again from the start">↻ Replay</button>
         <select id="rate"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option></select>
-        <label class="chk"><input type="checkbox" id="optLoop" checked> Loop</label>
+        <label class="chk"><input type="checkbox" id="optLoop"> Loop</label>
         <button id="btnLive" disabled>Back to live</button>
       </div>
       <input type="range" id="seek" min="0" max="1000" value="0" disabled>
@@ -114,11 +141,12 @@
     <section class="panel">
       <h2>Fingers (0 open, 1 closed) · median 170 ms</h2>
       <div class="row" style="margin-bottom:6px">
-        <span class="hint" style="margin:0">Middle+ring finger uses:</span>
+        <span class="hint" style="margin:0">Fingers:</span>
         <select id="mrSel">
-          <option value="avg">average of middle and ring</option>
-          <option value="ring">ring only</option>
-          <option value="mid">middle only</option>
+          <option value="five">5 fingers, each its own sensor</option>
+          <option value="avg">4 fingers: middle+ring = average</option>
+          <option value="ring">4 fingers: middle+ring = ring only</option>
+          <option value="mid">4 fingers: middle+ring = middle only</option>
         </select>
       </div>
       <div id="fingers"></div>
@@ -127,20 +155,35 @@
     </section>
 
     <section class="panel">
+      <h2>Voltages (mV)</h2>
+      <table id="voltTbl">
+        <tr><th style="text-align:left">Finger</th><th class="num">Live</th><th class="num">Open</th><th class="num">Fist</th><th class="num">Range</th></tr>
+      </table>
+      <div class="hint">Live = 170 ms median of the sensor. Open / Fist = calibration values, Range = open − fist.</div>
+    </section>
+
+    <section class="panel">
       <h2>Motion</h2>
       <table>
         <tr><td>Speed</td><td class="num" id="speed">–</td></tr>
         <tr><td>Path length (recording)</td><td class="num" id="pathLen">–</td></tr>
         <tr><td>BNO055 calibration (SGAM)</td><td class="num" id="sgam">–</td></tr>
+      </table>
+      <div class="imucal"><span id="calS">Sys –</span><span id="calG">Gyro –</span><span id="calA">Accel –</span><span id="calM">Mag –</span></div>
+      <div class="hint" id="imuHint"></div>
+      <table style="margin-top:6px">
         <tr><td>Data rate</td><td class="num" id="rateHz">–</td></tr>
+        <tr><td title="How far the page is behind the board: grows if frames pile up unprocessed">Data delay (page behind board)</td><td class="num" id="lagMs">–</td></tr>
+        <tr><td>3D drawing rate</td><td class="num" id="fps">–</td></tr>
       </table>
       <div class="row" style="margin-top:6px">
         <label class="chk"><input type="checkbox" id="optTrail" checked> Show path</label>
         <label class="chk"><input type="checkbox" id="optMove" checked> Move the hand</label>
       </div>
       <div class="hint">The hand follows the path computed from the acceleration (1 grid square = 10 cm). Live, the hand
-        drifts slowly back to the centre; in a recording the path is corrected by assuming the hand is still at the start
-        and at the end. Hold the hand still for a moment when you start and stop a recording.</div>
+        drifts slowly back to the centre (<b>Reset heading</b> puts it there at once). A replay shows the recorded path
+        as it was, without centring; it is corrected only by assuming the hand is still at the start and at the end,
+        so hold still for a moment when you start and stop a recording.</div>
     </section>
 
     <section class="panel">
@@ -161,11 +204,13 @@ const MAX_REC_S = 10;           // a take stops on its own after this
 const TOL_OPEN = 0.05;          // same open-end tolerance as hand_twin
 const SC = 10;                  // 1 m = 10 units (1 unit = 10 cm)
 // Sensor order in data: 0 thumb, 1 index, 2 middle, 3 ring, 4 pinky.
-// The model sees ONE middle+ring finger. Three variants are kept in every file (mr_avg, mr_ring, mr_mid)
-// so they can be compared later; mrSel only picks which one drives the hand on screen.
-const MR = { avg: "average of middle and ring", ring: "ring only", mid: "middle only" };
-const ROWS = [["Thumb", "#ef4444"], ["Index", "#f59e0b"], ["Middle+ring", "#10b981"], ["Pinky", "#a855f7"]];
-let mrMode = "avg";
+// mrSel picks how the fingers drive the hand on screen: "five" = every finger its own sensor (m0..m4),
+// otherwise ONE middle+ring finger. Every file keeps m0..m4 and the three variants (mr_avg, mr_ring, mr_mid),
+// so any mode can be rebuilt from any take later.
+const MR = { five: "5 fingers, each its own sensor", avg: "average of middle and ring", ring: "ring only", mid: "middle only" };
+const ROWS4 = [["Thumb", "#ef4444"], ["Index", "#f59e0b"], ["Middle+ring", "#10b981"], ["Pinky", "#a855f7"]];
+const ROWS5 = [["Thumb", "#ef4444"], ["Index", "#f59e0b"], ["Middle", "#10b981"], ["Ring", "#06b6d4"], ["Pinky", "#a855f7"]];
+let mrMode = "five";
 try { const m = localStorage.getItem("tedge_mr_mode"); if (MR[m]) mrMode = m; } catch (e) {}
 
 function logLine(s) {
@@ -193,13 +238,14 @@ function qrot(q, v) {
 // ======================================================================== calibration (shared with hand_twin)
 // If hand_twin was calibrated in the same browser (localStorage), it is used here too.
 let fmap = [4, 1, 0, 2, 3];
-const cal = { open: null, closed: null, source: "" };
+const cal = { open: null, closed: null, source: "", rounds: null };
 const mount = { B: [1, 0, 0, 0], source: "default" };
 let headQ = [1, 0, 0, 0];
 try {
   const o = JSON.parse(localStorage.getItem("tedge_cal") || "null");
   if (o && Array.isArray(o.v_open) && Array.isArray(o.v_closed)) {
     cal.open = o.v_open.map(Number); cal.closed = o.v_closed.map(Number); cal.source = "hand_twin / earlier session";
+    if (o.rounds) cal.rounds = o.rounds;
     if (o.map) fmap = o.map.split(",").map(t => CH_NAMES.indexOf(t.trim().toUpperCase()));
     if (fmap.length !== 5 || fmap.some(x => x < 0)) fmap = [4, 1, 0, 2, 3];
   }
@@ -214,11 +260,11 @@ function flexOf(c, i, v) {   // c: {open, closed}; v: median-filtered volts -> 0
   const u = (c.open[i] - v) / span;
   return Math.max(0, Math.min(1, (u - TOL_OPEN) / (1 - TOL_OPEN - 0.03)));
 }
-// f: 5 per-sensor values -> 4 model fingers [thumb, index, middle+ring, pinky]
+// f: 5 per-sensor values -> model fingers: 5 as they are ("five"), or 4 [thumb, index, middle+ring, pinky]
 function mrOf(f, mode) { return mode === "ring" ? f[3] : mode === "mid" ? f[2] : (f[2] + f[3]) / 2; }
-const fourFingers = f => [f[0], f[1], mrOf(f, mrMode), f[4]];
-// on the 3D hand the middle and ring fingers both show the middle+ring value
-const handPose = g => [g[0], g[1], g[2], g[2], g[3]];
+const modelFingers = f => mrMode === "five" ? [...f] : [f[0], f[1], mrOf(f, mrMode), f[4]];
+// with 4 fingers the middle and ring fingers of the 3D hand both show the middle+ring value
+const handPose = g => g.length === 5 ? g : [g[0], g[1], g[2], g[2], g[3]];
 
 const capt = { mode: null, t0: 0, samples: null };
 function startCapture(mode) {
@@ -236,7 +282,7 @@ function captureFrame() {
   const vals = capt.samples.map(a => a.length ? median(a) : null);
   const m = capt.mode; capt.mode = null;
   if (vals.some(v => v == null)) { logLine("Some fingers sent no data."); return; }
-  cal[m] = vals; cal.source = "this page";
+  cal[m] = vals; cal.source = "this page"; cal.rounds = null;
   if (m === "open") cal.closed = null;
   if (cal.open && cal.closed) {
     try { localStorage.setItem("tedge_cal", JSON.stringify({ v_open: cal.open, v_closed: cal.closed, map: fmap.map(i => CH_NAMES[i]).join(","), t: new Date().toISOString() })); } catch (e) {}
@@ -249,7 +295,13 @@ function captureFrame() {
 const S = { win: [[], [], [], [], []], raw: [null, null, null, null, null], med: [null, null, null, null, null], uv: [0, 0, 0, 0, 0],
             q: [1, 0, 0, 0], acc: [0, 0, 0], sgam: "----", flags: 0, tms: [], lastRx: 0, rateHz: 0, nominal: 125, info: "",
             lastT: null, vel: [0, 0, 0], pos: [0, 0, 0] };
-const LIVE = { tauV: 0.6, tauP: 1.2, dead: 0.06 };   // leaky integration for the live view (s, s, m/s²)
+const LAG = { min: null, lastT: 0, now: 0 };   // data delay meter
+const LV = { t: [], raw: [[], [], [], [], []], med: [[], [], [], [], []] };   // last 6 s for the live finger chart
+const FPS = { n: 0, t0: performance.now(), v: 0 };
+// LIVE view only: leaky integration, velocity and position are pulled slowly back to zero so drift cannot build up
+// (the hand drifts back to the centre). Reset heading also zeroes the position.
+// Replays do NOT use this: they show the path computed from the recorded acceleration (computePath), as recorded.
+const LIVE = { tauV: 0.6, tauP: 1.2, dead: 0.06 };   // s, s, m/s²
 
 function onFrame(p) {
   const tms = +p[2];
@@ -270,7 +322,7 @@ function onFrame(p) {
   if (q.every(Number.isFinite) && qn > 0.5) S.q = q.map(c => c / qn);
   S.sgam = p[18] || "----"; S.flags = +p[19] || 0;
 
-  // live motion: world accel -> velocity -> position, both pulled slowly back to zero so drift cannot build up
+  // live motion: world accel -> velocity -> position (see LIVE)
   const dt = S.lastT == null ? 0 : Math.min(0.05, Math.max(0, (tms - S.lastT) / 1000));
   S.lastT = tms;
   if (dt > 0) {
@@ -279,6 +331,14 @@ function onFrame(p) {
     const kv = Math.exp(-dt / LIVE.tauV), kp = Math.exp(-dt / LIVE.tauP);
     for (let k = 0; k < 3; k++) { S.vel[k] = (S.vel[k] + aw[k] * dt) * kv; S.pos[k] = (S.pos[k] + S.vel[k] * dt) * kp; }
   }
+  // delay: (arrival time - board time) minus its smallest value seen = how far behind the page is
+  const off = performance.now() - tms;
+  if (LAG.min == null || off < LAG.min || tms < LAG.lastT) LAG.min = off;   // reset after a board restart
+  LAG.lastT = tms; LAG.now = off - LAG.min;
+  // last 6 s for the live finger chart (same values that drive the hand)
+  const nowS = performance.now() / 1000;
+  LV.t.push(nowS); for (let i = 0; i < 5; i++) { LV.raw[i].push(S.raw[i]); LV.med[i].push(S.med[i]); }
+  while (LV.t.length && nowS - LV.t[0] > 6) { LV.t.shift(); for (let i = 0; i < 5; i++) { LV.raw[i].shift(); LV.med[i].shift(); } }
   captureFrame();
   if (R.on) {
     R.frames.push({ t_ms: tms, uv: [...S.uv], v: [...S.raw], acc: [...S.acc], q: [...S.q], sgam: S.sgam, flags: S.flags });
@@ -301,6 +361,7 @@ function handleLine(line) {
 let port = null, reader = null, pipeDone = null, keepReading = false;
 function setConnected(c) { $("btnConnect").disabled = c; $("btnDisconnect").disabled = !c; }
 async function connect() {
+  LAG.min = null;
   if (!("serial" in navigator)) { alert("This browser has no Web Serial. Open the page in Chrome or Edge."); return; }
   stopDemo();
   try {
@@ -447,15 +508,15 @@ let dirH = null;
 const idb = () => new Promise((res, rej) => { const r = indexedDB.open("tedge_rec", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 async function idbSet(k, v) { const db = await idb(); return new Promise(r => { const tx = db.transaction("kv", "readwrite"); tx.objectStore("kv").put(v, k); tx.oncomplete = r; }); }
 async function idbGet(k) { const db = await idb(); return new Promise(r => { const g = db.transaction("kv").objectStore("kv").get(k); g.onsuccess = () => r(g.result); g.onerror = () => r(null); }); }
-// Preferred: tools/sign_server.py serves this page and writes takes into data/recordings (no folder picking).
+// Preferred: tools/sign_server.py serves this page and writes takes into tedge-glove/recordings (no folder picking).
 // Fallback when the page is opened some other way: the browser's folder picker (Chrome/Edge, not inside embedded views).
 const SERVER = { on: false, folder: "" };
 const hasStore = () => SERVER.on || !!dirH;
-const folderLabel = () => SERVER.on ? "data\\recordings" : dirH ? dirH.name : "";
+const folderLabel = () => SERVER.on ? "recordings" : dirH ? dirH.name : "";
 async function pickFolder() {
   if (SERVER.on) { await refreshList(); return true; }
   if (!window.showDirectoryPicker) {
-    showBanner("Can't save from this window", "Start the recorder with:\n\npython tools\\sign_server.py\n\nIt opens the page and saves every take into data\\recordings.", [["OK", "", hideBanner]]);
+    showBanner("Can't save from this window", "Start the recorder with:\n\npython tools\\sign_server.py\n\nIt opens the page and saves every take into recordings.", [["OK", "", hideBanner]]);
     return false;
   }
   try {
@@ -468,7 +529,7 @@ async function pickFolder() {
   } catch (e) { if (e.name !== "AbortError") logLine("Could not open the folder: " + e.message); return false; }
 }
 async function afterFolder() {
-  if (dirH.name !== "recordings") logLine(`Warning: the picked folder is "${dirH.name}". Recordings belong in data\\recordings.`);
+  if (dirH.name !== "recordings") logLine(`Warning: the picked folder is "${dirH.name}". Recordings belong in tedge-glove\\recordings.`);
   $("btnFolder").textContent = "Folder: " + dirH.name;
   await refreshList();
 }
@@ -476,7 +537,7 @@ async function afterFolder() {
   try {
     const r = await fetch("/api/list", { cache: "no-store" });
     if (r.ok) { const j = await r.json(); SERVER.on = true; SERVER.folder = j.folder || "";
-                $("btnFolder").textContent = "Saving to data\\recordings"; $("btnFolder").disabled = true; await refreshList(); return; }
+                $("btnFolder").textContent = "Saving to recordings"; $("btnFolder").disabled = true; await refreshList(); return; }
   } catch (e) {}
   try { const saved = await idbGet("dir"); if (saved && (await saved.queryPermission({ mode: "readwrite" })) === "granted") { dirH = saved; await afterFolder(); }
         else if (saved) { $("btnFolder").textContent = "Allow folder (" + saved.name + ")"; } } catch (e) {}
@@ -501,6 +562,11 @@ async function refreshList() {
   if (cur && LIB.words[cur]) sel.value = cur;
   renderTakes(); updateRecHint();
 }
+// file name: <word>_<who>_<YYYYMMDD_HHMMSS>.csv (older takes: <word>_<YYYYMMDD_HHMMSS>.csv, no who)
+function whoOf(word, fn) {
+  const m = /^(.*)_\d{8}_\d{6}\.csv$/.exec(fn);
+  return m && m[1].length > word.length + 1 ? m[1].slice(word.length + 1) : "";
+}
 function renderTakes() {
   const box = $("takes"); box.innerHTML = "";
   const words = Object.keys(LIB.words).sort();
@@ -511,7 +577,8 @@ function renderTakes() {
     for (const fn of LIB.words[w]) {
       const r = document.createElement("div"); r.className = "take";
       if (P.take && P.take.word === w && P.take.name === fn) r.classList.add("sel");
-      r.innerHTML = `${stampNice(fn.slice(w.length + 1, -4))}<span>${fn}</span>`;
+      const who = whoOf(w, fn);
+      r.innerHTML = `${stampNice(fn)}${who ? " · " + who : ""}<span>${fn}</span>`;
       r.onclick = () => openTake(w, fn);
       d.appendChild(r);
     }
@@ -520,7 +587,7 @@ function renderTakes() {
 }
 async function openTake(word, fn) {
   if (R.on) return;
-  if (R.pending) { logLine("Approve or delete the new take first."); return; }
+  if (R.pending) { logLine("The new take is not saved yet: Save or Delete it first."); return; }
   try {
     let csv, meta = {};
     if (SERVER.on) {
@@ -536,7 +603,7 @@ async function openTake(word, fn) {
     }
     meta.cal = { open: meta.v_open || cal.open, closed: meta.v_closed || cal.closed };
     const take = buildTake(word, parseCsv(csv), meta);
-    take.name = fn;
+    take.name = fn; take.who = meta.who || whoOf(word, fn);
     startPlayer(take, "play");
     $("wordSel").value = word; $("wordNew").value = "";
     renderTakes(); updateRecHint();
@@ -544,23 +611,28 @@ async function openTake(word, fn) {
 }
 
 // ======================================================================== recording flow
-// Pick / type a word -> Start -> do the sign -> Stop -> the fresh take loops -> Approve (written to disk) or Delete.
+// Pick / type a word, fill in Who -> Start -> do the sign -> Stop -> the take is saved at once and played once.
+// ↻ Replay plays it again; "Delete this take" removes a bad one from disk.
 const R = { on: false, frames: [], word: "", startedAt: null, pending: null };
 function currentWord() { return cleanWord($("wordNew").value) || $("wordSel").value; }
+function currentWho() { return cleanWord($("who").value).toLowerCase(); }
 function updateRecHint() {
   const w = currentWord(), n = w && LIB.words[w] ? LIB.words[w].length : 0;
-  $("recHint").innerHTML = !hasStore() ? 'Not saving anywhere yet. Start the recorder with <b>python tools\\sign_server.py</b> (or pick the data\\recordings folder).'
+  $("recHint").innerHTML = !hasStore() ? 'Not saving anywhere yet. Start the recorder with <b>python tools\\sign_server.py</b> (or pick the tedge-glove\\recordings folder).'
     : !w ? `Saving to ${folderLabel()}. Pick a word or type a new one.`
-    : `Saving to ${folderLabel()}. "${w}" has ${n} take${n === 1 ? "" : "s"}. A take is at most ${MAX_REC_S} s.`;
+    : !currentWho() ? `Saving to ${folderLabel()}. Fill in <b>Who</b> before recording.`
+    : `Saving to ${folderLabel()} automatically. "${w}" has ${n} take${n === 1 ? "" : "s"}; recording as <b>${currentWho()}</b>. A take is at most ${MAX_REC_S} s.`;
 }
-function toggleRec() { if (G.active) return; if (R.on) stopRecording(); else if (!R.pending) startRecording(); }
+function toggleRec() { if (G.active) return; if (R.on) stopRecording(); else if (!R.pending) { hideBanner(); startRecording(); } }
 function startRecording() {
   const w = currentWord();
   if (!w) { logLine("Pick or type a word first."); $("wordNew").focus(); return; }
+  const who = currentWho();
+  if (!who) { logLine("Fill in Who first."); $("who").focus(); return; }
   if (performance.now() - S.lastRx > 1000) { logLine("No data coming in (Connect or Demo)."); return; }
   if (!cal.open || !cal.closed) logLine("Warning: no finger calibration; raw volts are still recorded.");
   stopPlayer();
-  Object.assign(R, { on: true, frames: [], word: w, startedAt: new Date() });
+  Object.assign(R, { on: true, frames: [], word: w, who, startedAt: new Date() });
   $("btnRec").textContent = "■ Stop"; $("btnRec").className = "red";
   showBanner("● RECORDING", "Do the sign, then press Stop (or Space).", []);
 }
@@ -570,23 +642,28 @@ function stopRecording() {
   $("btnRec").textContent = "● Start recording"; $("btnRec").className = "green";
   if (R.frames.length < 20) { logLine(`Take too short (${R.frames.length} frames), dropped.`); hideBanner(); return; }
   const take = buildTake(R.word, R.frames, { word: R.word, cal: { open: cal.open, closed: cal.closed } });
-  take.name = `${R.word}_${stamp(R.startedAt)}.csv`;
+  take.who = R.who; take.startedAt = R.startedAt;
+  take.name = `${R.word}_${R.who}_${stamp(R.startedAt)}.csv`;
   R.pending = take;
   startPlayer(take, "review");
-  showBanner(`New take: ${R.word}`, `${take.t[take.t.length - 1].toFixed(2)} s · ${take.frames.length} frames · path ${(take.len * 100).toFixed(0)} cm\nWatch it. Approve if it is right.`,
-    [["✓ Approve and save", "green", approvePending], ["✗ Delete", "red", discardPending]]);
+  savePending();   // automatic: no approval step
 }
-async function approvePending() {
+const takeSummary = take => `${take.t[take.t.length - 1].toFixed(2)} s · ${take.frames.length} frames · path ${(take.len * 100).toFixed(0)} cm`;
+async function savePending() {
   const take = R.pending; if (!take) return;
-  if (!hasStore() && !(await pickFolder())) { logLine("Nowhere to save yet; the take is still waiting."); return; }
+  if (!hasStore() && !(await pickFolder())) {
+    showBanner(`NOT saved: ${take.word}`, "Pick the recordings folder, then press Save.",
+      [["Save", "green", savePending], ["✗ Delete", "red", discardPending]]);
+    return;
+  }
   try {
     const meta = {
-      word: take.word, timestamp: R.startedAt.toISOString(), local_time: stampNice(take.name.slice(take.word.length + 1, -4)),
+      word: take.word, who: take.who, timestamp: take.startedAt.toISOString(), local_time: stampNice(take.name),
       frames: take.frames.length, duration_s: +take.t[take.t.length - 1].toFixed(3), rate_hz: +take.rate.toFixed(1),
       median_ms: MEDIAN_MS, median_samples: take.nMed, path_len_m: +take.len.toFixed(3),
-      map: fmap.map(i => CH_NAMES[i]), v_open: cal.open, v_closed: cal.closed, cal_source: cal.source,
+      map: fmap.map(i => CH_NAMES[i]), v_open: cal.open, v_closed: cal.closed, cal_source: cal.source, cal_rounds: cal.rounds,
       mount_B: mount.B, head_q: headQ, firmware_info: S.info || null, source: "web/sign_recorder.html",
-      shown_mr_variant: mrMode,
+      shown_mr_variant: mrMode, finger_mode: mrMode === "five" ? "5 fingers" : "4 fingers (middle+ring " + mrMode + ")",
       columns: {
         t_ms: "board time (ms)", "f0..f4": "0-1 display value per sensor (depends on calibration, not for the model)",
         "uv0..uv4": "raw ADC, microvolts", "v0..v4": "raw volts", "m0..m4": "centred 170 ms median of v",
@@ -594,7 +671,8 @@ async function approvePending() {
         "ax..az": "BNO055 linear acceleration, m/s², sensor frame", "qw..qz": "BNO055 unit quaternion (sensor -> world)",
         sgam: "BNO055 calibration", flags: "firmware flags" },
       sensor_order: "0 thumb, 1 index, 2 middle, 3 ring, 4 pinky",
-      model_fingers: "thumb (m0), index (m1), middle+ring (one of mr_avg / mr_ring / mr_mid), pinky (m4)",
+      model_fingers: mrMode === "five" ? "thumb (m0), index (m1), middle (m2), ring (m3), pinky (m4)"
+        : "thumb (m0), index (m1), middle+ring (one of mr_avg / mr_ring / mr_mid), pinky (m4)",
     };
     if (SERVER.on) {
       const r = await fetch("/api/save", { method: "POST", headers: { "Content-Type": "application/json" },
@@ -607,15 +685,48 @@ async function approvePending() {
       await write(take.name, takeCsv(take));
       await write(take.name.replace(/\.csv$/, ".json"), JSON.stringify(meta, null, 2));
     }
-    logLine(`Saved: data\\recordings\\${take.word}\\${take.name}`);
-    R.pending = null; hideBanner();
+    logLine(`Saved: recordings\\${take.word}\\${take.name}`);
+    R.pending = null;
+    rememberWho(take.who);
     $("wordNew").value = "";
     await refreshList();
     $("wordSel").value = take.word; updateRecHint();
-    P.mode = "play";   // keep playing the same take (now selected in the list)
+    P.mode = "play";   // the same take, now saved and selected in the list
     $("playInfo").textContent = playInfoText(take);
     renderTakes();
-  } catch (e) { logLine("Could not write: " + e.message); }
+    showBanner(`Saved ✓ ${take.word} · ${take.who}`, `${takeSummary(take)}\nrecordings\\${take.word}\\${take.name}\nSpace = next take.`,
+      [["↻ Replay", "", replay], ["✗ Delete this take", "red", () => deleteSaved(take)], ["OK", "green", hideBanner]]);
+  } catch (e) {
+    logLine("Could not write: " + e.message);
+    showBanner(`NOT saved: ${take.word}`, "Could not write: " + e.message, [["Try again", "green", savePending], ["✗ Delete", "red", discardPending]]);
+  }
+}
+async function deleteSaved(take) {   // removes a take that was just saved (CSV + JSON)
+  try {
+    if (SERVER.on) {
+      const r = await fetch("/api/delete", { method: "POST", headers: { "Content-Type": "application/json" },
+                                             body: JSON.stringify({ word: take.word, name: take.name }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+    } else {
+      const wd = await dirH.getDirectoryHandle(take.word);
+      await wd.removeEntry(take.name);
+      try { await wd.removeEntry(take.name.replace(/\.csv$/, ".json")); } catch (e) {}
+    }
+    logLine(`Deleted: recordings\\${take.word}\\${take.name}`);
+    hideBanner(); stopPlayer(); await refreshList();
+  } catch (e) { logLine("Could not delete: " + e.message); }
+}
+function rememberWho(who) {
+  try {
+    localStorage.setItem("tedge_who", who);
+    const all = new Set(JSON.parse(localStorage.getItem("tedge_who_all") || "[]")); all.add(who);
+    localStorage.setItem("tedge_who_all", JSON.stringify([...all]));
+    fillWhoList();
+  } catch (e) {}
+}
+function fillWhoList() {
+  try { $("whoList").innerHTML = JSON.parse(localStorage.getItem("tedge_who_all") || "[]").map(w => `<option value="${w}">`).join(""); } catch (e) {}
 }
 function discardPending() {
   if (!R.pending) return;
@@ -625,6 +736,7 @@ function discardPending() {
 function showBanner(title, text, btns) {
   $("banner").style.display = "block";
   $("bannerTitle").textContent = title; $("bannerText").textContent = text;
+  $("bannerPre").style.display = "none";
   $("bannerTitle").style.color = title.startsWith("●") ? "#f87171" : "";
   const b = $("bannerBtns"); b.innerHTML = "";
   btns.forEach(([label, cls, fn]) => { const e = document.createElement("button"); e.textContent = label; e.className = cls; e.onclick = fn; b.appendChild(e); });
@@ -633,10 +745,16 @@ function hideBanner() { $("banner").style.display = "none"; }
 
 // ======================================================================== player
 const P = { take: null, mode: "live", playing: false, t: 0, lastPerf: 0 };
-const playInfoText = take => `${take.word} · ${take.name}${P.mode === "review" ? " (waiting for approval)" : ""} · ${take.t[take.t.length - 1].toFixed(2)} s · path ${(take.len * 100).toFixed(0)} cm`;
+function replay() {   // play the current take once more from the start
+  if (!P.take) return;
+  Object.assign(P, { playing: true, t: 0, lastPerf: performance.now() });
+  $("btnPlay").textContent = "❚❚ Pause";
+}
+const playInfoText = take => `${take.word}${take.who ? " · " + take.who : ""} · ${take.name}${P.mode === "review" ? " (NOT saved)" : ""} · ${take.t[take.t.length - 1].toFixed(2)} s · path ${(take.len * 100).toFixed(0)} cm`;
 function startPlayer(take, mode) {
   Object.assign(P, { take, mode, playing: true, t: 0, lastPerf: performance.now() });
   $("btnPlay").disabled = false; $("btnPlay").textContent = "❚❚ Pause"; $("seek").disabled = false; $("btnLive").disabled = false;
+  $("btnReplay").disabled = false;
   $("playInfo").textContent = playInfoText(take);
   setTrail(take);
   drawSpeed();
@@ -644,6 +762,7 @@ function startPlayer(take, mode) {
 function stopPlayer() {
   Object.assign(P, { take: null, mode: "live", playing: false });
   $("btnPlay").disabled = true; $("btnPlay").textContent = "▶ Play"; $("seek").disabled = true; $("btnLive").disabled = true;
+  $("btnReplay").disabled = true;
   $("playInfo").textContent = "No recording selected. Showing live data."; setTrail(null); drawSpeed(); renderTakes();
 }
 function playerIndex() {
@@ -657,12 +776,13 @@ function stepPlayer() {
   if (P.playing) {
     P.t += (now - P.lastPerf) / 1000 * parseFloat($("rate").value);
     if (P.t > T) {
-      if ($("optLoop").checked || P.mode === "review") P.t = P.t - T > 0.6 ? 0 : P.t;   // short pause at the end, then restart
+      if ($("optLoop").checked) P.t = P.t - T > 0.6 ? 0 : P.t;   // Loop ticked: short pause at the end, then restart
       else { P.t = T; P.playing = false; $("btnPlay").textContent = "▶ Play"; }
     }
   }
   P.lastPerf = now;
   $("seek").value = Math.round(Math.min(1, P.t / (T || 1)) * 1000);
+  if (!P.playing && P.t >= T) return -1;   // played to the end: show live data again (↻ Replay still plays the take)
   return playerIndex();
 }
 
@@ -694,7 +814,10 @@ const handModel = new THREE.Group();
 handModel.scale.set(1, -1, 1);
 hand.add(handModel);
 
-const FCOL5 = ["#ef4444", "#f59e0b", "#10b981", "#10b981", "#a855f7"];   // middle and ring share a colour: one finger for the model
+const FCOL5 = ["#ef4444", "#f59e0b", "#10b981", "#06b6d4", "#a855f7"];
+const tipMats = [];
+// with 4 fingers the ring tip takes the middle's colour (one finger for the model)
+function colorTips() { tipMats.forEach((m, i) => m.color.set(mrMode !== "five" && i === 3 ? FCOL5[2] : FCOL5[i])); }
 const gloveM = new THREE.MeshStandardMaterial({ color: 0xaeb6c1, roughness: 0.9 });
 const cuffM = new THREE.MeshStandardMaterial({ color: 0x5b6472, roughness: 0.9 });
 function capsule(r, len, mat) {
@@ -716,7 +839,7 @@ function makeFinger(i, base, splayDeg, lens, r0, rootEuler) {
   const joints = []; let parent = root;
   lens.forEach((L, k) => {
     const j = new THREE.Group(); if (k > 0) j.position.x = lens[k - 1] * SC; parent.add(j);
-    const mat = k === lens.length - 1 ? new THREE.MeshStandardMaterial({ color: FCOL5[i], roughness: 0.6 }) : gloveM;
+    const mat = k === lens.length - 1 ? (tipMats[i] = new THREE.MeshStandardMaterial({ color: FCOL5[i], roughness: 0.6 })) : gloveM;
     j.add(capsule(r0 * (1 - 0.1 * k), L, mat)); joints.push(j); parent = j;
   });
   fingerJoints[i] = joints;
@@ -781,6 +904,104 @@ function drawSpeed(k) {
   g.fillStyle = "#8b94a3"; g.font = `${10 * dpr}px system-ui`; g.fillText(`peak ${Math.max(...take.speed).toFixed(2)} m/s`, 4 * dpr, 12 * dpr);
 }
 
+// Finger chart (like flex_diag): all five fingers on one shared mV axis. Live: last 6 s; recording: whole take with
+// a playhead. Optional dashed lines = calibration open (long dashes) and fist (short dashes) levels of each finger.
+const CH = { show: [true, true, true, true, true], legend: [] };
+const FNAMES = ["Thumb", "Index", "Middle", "Ring", "Pinky"];
+let graphOn = true;
+try { graphOn = localStorage.getItem("tedge_graph") !== "0"; } catch (e) {}
+function setGraph(on) {
+  graphOn = on;
+  $("chartBox").style.display = on ? "" : "none";
+  $("btnGraph").textContent = on ? "Hide finger graph" : "Show finger graph";
+  try { localStorage.setItem("tedge_graph", on ? "1" : "0"); } catch (e) {}
+}
+function drawFingerChart(k) {
+  if (!graphOn) return;
+  const cv = $("fingerCv"), r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+  const g = cv.getContext("2d"), W = cv.width / dpr, H = cv.height / dpr;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const kind = $("chKind").value, take = P.take;
+  let xs, ys, T, xLab, c, now;
+  if (take) {
+    xs = take.t; T = xs[xs.length - 1] || 1;
+    ys = [0, 1, 2, 3, 4].map(i => kind === "raw" ? take.frames.map(f => f.v[i]) : take.m[i]);
+    c = take.meta.cal || {}; now = k != null && k >= 0 ? k : null;
+  } else {
+    const t1 = performance.now() / 1000;
+    xs = LV.t.map(t => t - (t1 - 6)); T = 6; ys = kind === "raw" ? LV.raw : LV.med; c = cal; now = null;
+  }
+  const x0 = 52, x1 = W - 150, y0 = 8, y1 = H - 20;
+  const vis = [0, 1, 2, 3, 4].filter(i => CH.show[i]);
+  const all = [];
+  vis.forEach(i => ys[i].forEach(v => { if (v != null && Number.isFinite(v)) all.push(v * 1000); }));
+  if ($("chCal").checked) vis.forEach(i => { if (c.open) all.push(c.open[i] * 1000); if (c.closed) all.push(c.closed[i] * 1000); });
+  g.font = "11px ui-monospace, Consolas, monospace";
+  if (!all.length) { g.fillStyle = "#8b94a3"; g.fillText(vis.length ? "waiting for data…" : "no finger shown", x0 + 10, H / 2); CH.legend = []; drawLegend(g, x1, y0, ys, now, take); return; }
+  let lo = Math.min(...all), hi = Math.max(...all);
+  const sc = $("chScale").value;
+  if (sc === "auto") { const pad = Math.max(10, 0.08 * (hi - lo)); lo -= pad; hi += pad; if (hi - lo < 50) { const m = (hi + lo) / 2; lo = m - 25; hi = m + 25; } }
+  else { const m = (hi + lo) / 2, h = +sc / 2; lo = m - h; hi = m + h; }
+  const ym = v => y1 - (v - lo) / (hi - lo) * (y1 - y0), xm = t => x0 + t / T * (x1 - x0);
+  // grid
+  const raw = (hi - lo) / 5, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw);
+  g.strokeStyle = "#2a3039"; g.fillStyle = "#8b94a3"; g.lineWidth = 1; g.textAlign = "right"; g.textBaseline = "middle";
+  for (let v = Math.ceil(lo / step) * step; v < hi; v += step) { const y = ym(v); g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.fillText(v.toFixed(0), x0 - 6, y); }
+  g.textAlign = "center"; g.textBaseline = "top";
+  const tStep = T > 6 ? 2 : T > 3 ? 1 : 0.5;
+  for (let t = 0; t <= T + 1e-9; t += tStep) g.fillText(take ? `${t.toFixed(tStep < 1 ? 1 : 0)}s` : (t >= T - 1e-9 ? "now" : `-${(T - t).toFixed(0)}s`), xm(t), y1 + 4);
+  g.save(); g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); g.clip();
+  // calibration levels
+  if ($("chCal").checked && c.open && c.closed) vis.forEach(i => {
+    g.strokeStyle = FCOL5[i]; g.globalAlpha = 0.55; g.lineWidth = 1;
+    [[c.open[i], [8, 5]], [c.closed[i], [2, 4]]].forEach(([v, d]) => { g.setLineDash(d); g.beginPath(); g.moveTo(x0, ym(v * 1000)); g.lineTo(x1, ym(v * 1000)); g.stroke(); });
+  });
+  g.setLineDash([]); g.globalAlpha = 1; g.lineWidth = 1.6;
+  vis.forEach(i => {
+    const y = ys[i]; if (!y.length) return;
+    const stride = Math.max(1, Math.floor(y.length / 1200));
+    g.strokeStyle = FCOL5[i]; g.beginPath(); let pen = false;
+    for (let j = 0; j < y.length; j += stride) { const v = y[j]; if (v == null || !Number.isFinite(v)) { pen = false; continue; }
+      const X = xm(xs[j]), Y = ym(v * 1000); pen ? g.lineTo(X, Y) : g.moveTo(X, Y); pen = true; }
+    g.stroke();
+  });
+  if (now != null) { g.strokeStyle = "#fbbf24"; g.lineWidth = 1; g.beginPath(); g.moveTo(xm(xs[now]), y0); g.lineTo(xm(xs[now]), y1); g.stroke(); }
+  g.restore();
+  CH.plot = take ? { x0, x1, T } : null;
+  drawLegend(g, x1, y0, ys, now, take);
+}
+function drawLegend(g, x1, y0, ys, now, take) {
+  CH.legend = [];
+  g.textAlign = "left"; g.textBaseline = "middle"; g.font = "11px ui-monospace, Consolas, monospace";
+  for (let i = 0; i < 5; i++) {
+    const y = y0 + 8 + i * 20, on = CH.show[i], v = ys[i];
+    g.fillStyle = FCOL5[i]; g.strokeStyle = FCOL5[i];
+    if (on) g.fillRect(x1 + 12, y - 5, 10, 10); else g.strokeRect(x1 + 12.5, y - 4.5, 9, 9);
+    const fin = v.filter(x => x != null && Number.isFinite(x));
+    const cur = !fin.length ? null : now != null ? v[now] : fin[fin.length - 1];
+    const rng = fin.length ? (Math.max(...fin) - Math.min(...fin)) * 1000 : 0;
+    g.fillStyle = on ? "#e6e9ee" : "#8b94a3";
+    g.fillText(on ? `${FNAMES[i].padEnd(6)} ${cur == null ? "  –" : (cur * 1000).toFixed(0).padStart(4)} [${rng.toFixed(0).padStart(3)}]` : `${FNAMES[i].padEnd(6)} hidden`, x1 + 28, y);
+    CH.legend.push({ x: x1 + 10, y: y - 9, w: 140, h: 18, i });
+  }
+  g.fillStyle = "#8b94a3"; g.fillText(take ? "[..] = range in take" : "[..] = range, 6 s", x1 + 12, y0 + 8 + 5 * 20);
+}
+(function chartEvents() {
+  const cv = $("fingerCv");
+  const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  let seeking = false;
+  const seek = x => { if (!P.take || !CH.plot) return; const { x0, x1, T } = CH.plot; P.t = Math.max(0, Math.min(1, (x - x0) / (x1 - x0))) * T; };
+  cv.addEventListener("pointerdown", e => {
+    const [x, y] = at(e);
+    const hit = CH.legend.find(L => x >= L.x && x <= L.x + L.w && y >= L.y && y <= L.y + L.h);
+    if (hit) { CH.show[hit.i] = !CH.show[hit.i]; return; }
+    if (P.take && CH.plot && x >= CH.plot.x0 && x <= CH.plot.x1) { seeking = true; cv.setPointerCapture(e.pointerId); seek(x); }
+  });
+  cv.addEventListener("pointermove", e => { if (seeking) seek(at(e)[0]); });
+  cv.addEventListener("pointerup", () => { seeking = false; });
+})();
+
 // camera
 const CAM0 = { az: 2.35, el: 0.45, dist: 7.5 };
 const camState = { ...CAM0, target: new THREE.Vector3(0, -0.2, 0) };
@@ -805,23 +1026,75 @@ function resize() {
 new ResizeObserver(resize).observe(view);
 
 // ======================================================================== panel + loop
-const fingerEls = ROWS.map(([name, col]) => {
-  const row = document.createElement("div"); row.className = "finger";
-  row.innerHTML = `<span style="color:${col}">${name}</span><div class="bar"><i style="background:${col}"></i></div><span class="v">0.00</span>`;
-  $("fingers").appendChild(row);
-  return { bar: row.querySelector("i"), v: row.querySelector(".v") };
+let fingerEls = [];
+function buildFingerRows() {
+  $("fingers").innerHTML = "";
+  fingerEls = (mrMode === "five" ? ROWS5 : ROWS4).map(([name, col]) => {
+    const row = document.createElement("div"); row.className = "finger";
+    row.innerHTML = `<span style="color:${col}">${name}</span><div class="bar"><i style="background:${col}"></i></div><span class="v">0.00</span>`;
+    $("fingers").appendChild(row);
+    return { bar: row.querySelector("i"), v: row.querySelector(".v") };
+  });
+  colorTips();
+}
+buildFingerRows();
+const voltEls = ["Thumb", "Index", "Middle", "Ring", "Pinky"].map((name, i) => {
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td style="color:${FCOL5[i]}">${name}</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td>`;
+  $("voltTbl").appendChild(tr);
+  return [...tr.querySelectorAll("td.num")];
 });
+function updateVolts() {
+  const mv = x => x == null || !Number.isFinite(x) ? "–" : (x * 1000).toFixed(0);
+  voltEls.forEach((td, i) => {
+    td[0].textContent = mv(S.med[i]);
+    td[1].textContent = cal.open ? mv(cal.open[i]) : "–";
+    td[2].textContent = cal.closed ? mv(cal.closed[i]) : "–";
+    td[3].textContent = cal.open && cal.closed ? mv(cal.open[i] - cal.closed[i]) : "–";
+  });
+}
+// BNO055 calibration: SGAM = system, gyro, accel, mag, each 0 (none) .. 3 (fully calibrated).
+const IMU_TIPS = { G: "Gyro: keep the hand still for a few seconds.", A: "Accel: hold the hand still in ~6 different orientations (palm up, down, sideways…).",
+                   M: "Mag: draw a slow figure 8 in the air.", S: "System: follows the others; wait until gyro, accel and mag are 3." };
+const imuQ = { last: null, since: 0 };
+function updateImuCal(live) {
+  const els = { S: $("calS"), G: $("calG"), A: $("calA"), M: $("calM") }, names = { S: "Sys", G: "Gyro", A: "Accel", M: "Mag" };
+  const d = /^\d{4}$/.test(S.sgam) ? S.sgam.split("").map(Number) : null;
+  "SGAM".split("").forEach((k, i) => {
+    const v = d ? d[i] : null;
+    els[k].textContent = `${names[k]} ${v ?? "–"}`;
+    els[k].style.background = v == null || !live ? "#232a33" : v === 3 ? "#166534" : v === 0 ? "#7f1d1d" : "#854d0e";
+  });
+  // a quaternion that never changes means the BNO055 is not sending (firmware sends 1,0,0,0 when it was not found)
+  const qs = S.q.map(x => x.toFixed(4)).join(",");
+  if (qs !== imuQ.last) { imuQ.last = qs; imuQ.since = performance.now(); }
+  const frozen = live && performance.now() - imuQ.since > 2000;
+  let msg = "";
+  if (!live) msg = "";
+  else if (S.flags & 4 || /bno=0/.test(S.info)) msg = "⚠ BNO055 NOT FOUND by the board: check its wires, then unplug and replug the USB.";
+  else if (frozen && qs === "1.0000,0.0000,0.0000,0.0000") msg = "⚠ Orientation is not changing (BNO055 sends nothing): check its wires, then replug the USB.";
+  else if (d && d.every(v => v === 3)) msg = "IMU fully calibrated ✓";
+  else if (d) msg = "Not calibrated yet. " + "GAMS".split("").filter(k => d["SGAM".indexOf(k)] < 3).map(k => IMU_TIPS[k]).join(" ");
+  const h = $("imuHint"); h.textContent = msg; h.style.color = msg.startsWith("⚠") ? "var(--warn)" : "";
+}
 function updatePanel(g, f5, speed) {
   const t = S.tms;
   if (t.length > 10) { const span = t[t.length - 1] - t[0]; S.rateHz = span > 0 ? (t.length - 1) * 1000 / span : 0; }
   const live = performance.now() - S.lastRx < 1000;
   $("rateHz").textContent = live ? `${S.rateHz.toFixed(0)} Hz` : "no data";
+  FPS.n++; if (performance.now() - FPS.t0 >= 1000) { FPS.v = FPS.n * 1000 / (performance.now() - FPS.t0); FPS.n = 0; FPS.t0 = performance.now(); }
+  $("fps").textContent = `${FPS.v.toFixed(0)} /s`;
+  const lagEl = $("lagMs"); lagEl.textContent = live ? `${LAG.now.toFixed(0)} ms` : "–";
+  lagEl.style.color = live && LAG.now > 150 ? "var(--warn)" : "";
   if (port) $("status").textContent = live ? `Live, ${S.rateHz.toFixed(0)} Hz` : "Connected, waiting for data…";
-  for (let i = 0; i < 4; i++) { fingerEls[i].bar.style.width = (g[i] * 100).toFixed(0) + "%"; fingerEls[i].v.textContent = g[i].toFixed(2); }
-  $("mrRaw").textContent = `Sensors: middle ${f5[2].toFixed(2)} · ring ${f5[3].toFixed(2)} · average ${((f5[2] + f5[3]) / 2).toFixed(2)}. All three are saved in every take.`;
+  for (let i = 0; i < fingerEls.length; i++) { fingerEls[i].bar.style.width = (g[i] * 100).toFixed(0) + "%"; fingerEls[i].v.textContent = g[i].toFixed(2); }
+  $("mrRaw").textContent = mrMode === "five" ? "Every finger uses its own sensor (m0..m4). The middle+ring variants are still saved in every take."
+    : `Sensors: middle ${f5[2].toFixed(2)} · ring ${f5[3].toFixed(2)} · average ${((f5[2] + f5[3]) / 2).toFixed(2)}. All three are saved in every take.`;
+  updateVolts();
   $("speed").textContent = `${speed.toFixed(2)} m/s`;
   $("pathLen").textContent = P.take ? `${(P.take.len * 100).toFixed(0)} cm` : "–";
   $("sgam").textContent = S.sgam;
+  updateImuCal(live);
   const cs = $("calState");
   cs.textContent = cal.open && cal.closed ? `Calibrated (${cal.source}). Axes: ${mount.source}.`
     : cal.open ? "Open hand captured, Fist still needed." : "Not calibrated: Open hand, then Fist (or the 3-round calibration in hand_twin).";
@@ -845,11 +1118,12 @@ function loop() {
     headDot.visible = false;
     speed = Math.hypot(...S.vel);
   }
-  const g = fourFingers(f5);
+  const g = modelFingers(f5);
   poseFingers(handPose(g), k < 0);
   if (trail) trail.visible = $("optTrail").checked;
   placeCamera();
   renderer.render(scene, camera);
+  drawFingerChart(k);
   updatePanel(g, f5, speed);
   requestAnimationFrame(loop);
 }
@@ -857,8 +1131,9 @@ function loop() {
 // ======================================================================== guided calibration (same as hand_twin)
 // Pose 1 (open hand): arm in front, palm down, hand level, fingers straight -> open volts, palm normal, heading.
 // Pose 2 (fist): arm hanging at the side, tight fist -> fist volts, finger axis (along gravity).
-// Each pose waits for Capture (or Enter), then records 2 s after a 0.5 s settle. ROUNDS pairs; each value is the
-// median over the rounds. Saved to the same localStorage keys as hand_twin, so both pages share it.
+// Each pose waits for Capture (or Enter), then records 2 s after a 0.5 s settle. ROUNDS pairs; each value is a
+// weighted mean over the rounds, later rounds weigh more (ROUND_W): the first open/fist poses sit further out,
+// the levels settle as the motion repeats. Saved to the same localStorage keys as hand_twin, so both pages share it.
 const norm3 = v => { const n = Math.hypot(v[0], v[1], v[2]) || 1; return v.map(c => c / n); };
 const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -879,7 +1154,8 @@ const POSES = [
   { title: "OPEN HAND", key: "open", text: "Stretch your arm out in front of you.\nPalm facing the floor, hand level, fingers straight and together.\nThumb against the index finger.\nPress Capture (or Enter) when ready, then hold still for 2 s." },
   { title: "FIST", key: "closed", text: "Let your arm hang loosely at your side.\nMake a tight fist, thumb closed over the fingers.\nPress Capture (or Enter) when ready, then hold still for 2 s." },
 ];
-const HOLD_S = 2.0, SETTLE_S = 0.5, ROUNDS = 3;
+const HOLD_S = 2.0, SETTLE_S = 0.5, ROUNDS = 5;
+const ROUND_W = [1, 2, 3, 4, 5];   // weight of round 1..ROUNDS (last round 5x the first)
 const poseTitle = p => `Round ${G.round + 1} / ${ROUNDS} · ${p.title}`;
 function guidedStart() {   // always starts over
   clearInterval(G.timer);
@@ -918,19 +1194,27 @@ function guidedTick() {
     if (G.round < ROUNDS) guidedWait(); else guidedFinish();
   }
 }
-function combineRounds(rs) {   // per finger: median over rounds; gravity: sum over rounds; heading: last open-hand round
-  const v = [0, 1, 2, 3, 4].map(i => rs.some(r => r.v[i] == null) ? null : median(rs.map(r => r.v[i])));
+function wmean(vals) {   // weighted by round: ROUND_W[k] for round k
+  let s = 0, w = 0;
+  vals.forEach((x, k) => { const wk = ROUND_W[k] ?? ROUND_W[ROUND_W.length - 1]; s += wk * x; w += wk; });
+  return s / w;
+}
+function combineRounds(rs) {   // per finger: weighted mean over rounds; gravity: sum over rounds; heading: last open-hand round
+  const v = [0, 1, 2, 3, 4].map(i => rs.some(r => r.v[i] == null) ? null : wmean(rs.map(r => r.v[i])));
+  const late = rs.slice(-3);   // agreement is judged on the last 3 rounds (they carry most of the weight)
   return { v, down: norm3([0, 1, 2].map(k => rs.reduce((s, r) => s + r.down[k], 0))), q: rs[rs.length - 1].q,
            spread: [0, 1, 2, 3, 4].map(i => Math.max(...rs.map(r => r.spread[i]))),
-           rounds: [0, 1, 2, 3, 4].map(i => rs.some(r => r.v[i] == null) ? 0 : Math.max(...rs.map(r => r.v[i])) - Math.min(...rs.map(r => r.v[i]))) };
+           per: [0, 1, 2, 3, 4].map(i => rs.map(r => r.v[i])),
+           rounds: [0, 1, 2, 3, 4].map(i => late.some(r => r.v[i] == null) ? 0 : Math.max(...late.map(r => r.v[i])) - Math.min(...late.map(r => r.v[i]))) };
 }
 function guidedFinish() {
   clearInterval(G.timer); G.active = false; G.phase = "";
   const o = combineRounds(G.res.open), c = combineRounds(G.res.closed);
   const done = [["Close", "", hideBanner], ["Calibrate again", "green", guidedStart]];
   if (o.v.some(v => v == null) || c.v.some(v => v == null)) { showBanner("Calibration failed", "Some fingers sent no data.", done); return; }
-  cal.open = o.v; cal.closed = c.v; cal.source = "3-round calibration";
-  try { localStorage.setItem("tedge_cal", JSON.stringify({ v_open: cal.open, v_closed: cal.closed, map: fmap.map(i => CH_NAMES[i]).join(","), t: new Date().toISOString() })); } catch (e) {}
+  cal.open = o.v; cal.closed = c.v; cal.source = `${ROUNDS}-round calibration (weighted)`;
+  cal.rounds = { open: o.per, closed: c.per, weights: ROUND_W.slice(0, ROUNDS) };
+  try { localStorage.setItem("tedge_cal", JSON.stringify({ v_open: cal.open, v_closed: cal.closed, rounds: cal.rounds, map: fmap.map(i => CH_NAMES[i]).join(","), t: new Date().toISOString() })); } catch (e) {}
   const NAMES = ["Thumb", "Index", "Middle", "Ring", "Pinky"];
   const spans = o.v.map((v, i) => v - c.v[i]);
   const major = Math.sign(spans.filter(s => Math.abs(s) >= 0.02).reduce((a, s) => a + Math.sign(s), 0)) || 1;
@@ -943,23 +1227,39 @@ function guidedFinish() {
   const shaky = o.spread.map((s, i) => Math.max(s, c.spread[i]) > Math.abs(spans[i]) * 0.5 ? NAMES[i] : null).filter(Boolean);
   const uneven = o.rounds.map((r, i) => Math.max(r, c.rounds[i]) > Math.abs(spans[i]) * 0.3 ? NAMES[i] : null).filter(Boolean);
   const mv = a => a.map(x => (x * 1000).toFixed(0)).join(" / ");
-  const lines = [`Open - fist (mV): ${mv(spans)}`, `Between rounds (mV): ${mv(o.rounds.map((r, i) => Math.max(r, c.rounds[i])))}`, axisMsg];
+  const lines = [`Open - fist (mV): ${mv(spans)}`, `Between last 3 rounds (mV): ${mv(o.rounds.map((r, i) => Math.max(r, c.rounds[i])))}`, axisMsg];
   if (bad.length) lines.push("⚠ " + bad.join(", "));
   if (shaky.length) lines.push("⚠ Moved while capturing: " + shaky.join(", "));
   if (uneven.length) lines.push("⚠ Rounds did not agree: " + uneven.join(", "));
-  logLine(`3-round calibration: ${lines.join("; ")}`);
+  const table = calTable(o, c);
+  logLine(`${ROUNDS}-round calibration: ${lines.join("; ")}\n${table}`);
   showBanner(bad.length || shaky.length || uneven.length || !axisOk ? "Calibration done, with warnings" : "Calibration done ✓", lines.join("\n"), done);
+  $("bannerPre").textContent = table; $("bannerPre").style.display = "block";
+}
+// per finger: every round and the weighted result, open and fist, in mV
+function calTable(o, c) {
+  const NAMES = ["Thumb", "Index", "Middle", "Ring", "Pinky"];
+  const f = x => x == null ? "    –" : (x * 1000).toFixed(0).padStart(5);
+  const head = "Finger  pose" + o.per[0].map((_, k) => `R${k + 1}`.padStart(5)).join("") + "  =  result";
+  const L = [`Weights R1..R${ROUNDS}: ${ROUND_W.slice(0, ROUNDS).join(", ")}`, head];
+  for (let i = 0; i < 5; i++) {
+    L.push(`${NAMES[i].padEnd(7)} open${o.per[i].map(f).join("")}  = ${f(o.v[i])}`);
+    L.push(`${"".padEnd(7)} fist${c.per[i].map(f).join("")}  = ${f(c.v[i])}   range ${f(o.v[i] - c.v[i])}`);
+  }
+  return L.join("\n");
 }
 function guidedCancel() { clearInterval(G.timer); G.active = false; G.phase = ""; hideBanner(); }
 
 // ======================================================================== buttons
+function resetPosition() { S.vel = [0, 0, 0]; S.pos = [0, 0, 0]; }
 function resetHeading(qAt) {   // the fingers' horizontal direction becomes "forward" (qAt: pose to use, default now)
   const f = qrot(qmul(qAt || S.q, mount.B), [1, 0, 0]);
-  if (Math.hypot(f[0], f[1]) < 0.3) { logLine("Could not reset the heading: the fingers are not horizontal."); return; }
+  if (Math.hypot(f[0], f[1]) < 0.3) { resetPosition(); logLine("Position back to the centre. Heading NOT reset: the fingers are not horizontal."); return; }
   const psi = Math.atan2(f[1], f[0]);
   headQ = [Math.cos(psi / 2), 0, 0, Math.sin(psi / 2)];
   try { localStorage.setItem("tedge_rec_head", JSON.stringify(headQ)); } catch (e) {}
-  logLine(`Heading reset (${(psi * 180 / Math.PI).toFixed(0)}°).`);
+  resetPosition();
+  logLine(`Heading reset (${(psi * 180 / Math.PI).toFixed(0)}°), position back to the centre.`);
 }
 $("btnConnect").onclick = connect;
 $("btnDisconnect").onclick = disconnect;
@@ -971,7 +1271,7 @@ $("btnHead").onclick = () => resetHeading();
 $("btnGuided").onclick = guidedStart;
 $("btnRec").onclick = toggleRec;
 $("mrSel").value = mrMode;
-$("mrSel").onchange = () => { mrMode = $("mrSel").value; try { localStorage.setItem("tedge_mr_mode", mrMode); } catch (e) {} };
+$("mrSel").onchange = () => { mrMode = $("mrSel").value; buildFingerRows(); try { localStorage.setItem("tedge_mr_mode", mrMode); } catch (e) {} };
 $("wordSel").onchange = () => { $("wordNew").value = ""; updateRecHint(); };
 $("wordNew").oninput = updateRecHint;
 $("btnPlay").onclick = () => {
@@ -981,13 +1281,20 @@ $("btnPlay").onclick = () => {
   $("btnPlay").textContent = P.playing ? "❚❚ Pause" : "▶ Play";
 };
 $("seek").oninput = () => { if (!P.take) return; P.t = $("seek").value / 1000 * P.take.t[P.take.t.length - 1]; };
-$("btnLive").onclick = () => { if (R.pending) { logLine("Approve or delete the new take first."); return; } stopPlayer(); };
+$("btnLive").onclick = () => { if (R.pending) { logLine("The new take is not saved yet: Save or Delete it first."); return; } stopPlayer(); hideBanner(); };
+$("btnReplay").onclick = replay;
+$("btnGraph").onclick = () => setGraph(!graphOn);
+setGraph(graphOn);
+$("who").oninput = updateRecHint;
+try { $("who").value = localStorage.getItem("tedge_who") || ""; } catch (e) {}
+fillWhoList();
 document.addEventListener("keydown", e => {
   if (e.target.tagName === "INPUT" && e.target.type === "text") { if (e.key === "Enter") e.target.blur(); return; }
   if (e.target.tagName === "SELECT") return;
   if (e.key === "Enter" && G.active && G.phase === "wait") { e.preventDefault(); guidedGo(); return; }
   if (e.code === "Space") { e.preventDefault(); toggleRec(); }
-  else if (e.key === "Enter" && R.pending) { e.preventDefault(); approvePending(); }
+  else if (e.key === "Enter" && R.pending) { e.preventDefault(); savePending(); }
+  else if (e.key === "r" || e.key === "R") { e.preventDefault(); replay(); }
   else if (e.key === "Escape" && R.pending) { e.preventDefault(); discardPending(); }
 });
 if (!("serial" in navigator)) logLine("Warning: this browser has no Web Serial. Use Chrome or Edge (the demo still works).");

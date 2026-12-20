@@ -1,4 +1,9 @@
-// GloveStream v3 — raw sensor stream for diagnostics and recording.
+// GloveStream v4 — raw sensor stream for diagnostics and recording.
+//
+// v4 changes (vs v3):
+//   * 0x49 (thumb, ADS1115) range +/-4.096 V (was +/-2.048 V): the thumb reached 2.014 V with the hand open,
+//     34 mV below the old limit. Step 125 uV (was 62.5 uV). 0x48 stays at +/-2.048 V (1 mV/step).
+//     Values are still integer microvolts, so recordings stay comparable; rate unchanged (125 Hz).
 //
 // v3 changes (vs v2):
 //   * ADC range +/-2.048 V (was +/-4.096 V): twice the counts per mV (flex nodes stay below ~1.5 V).
@@ -15,10 +20,11 @@
 // At boot each ADC must ACK its address; one test conversion is timed and printed on its CHIP line.
 //
 // Serial lines (115200 baud):
-//   INFO,fw=3,adcA=0x48:<ADS1015|NONE>,adcB=0x49:<ADS1115|NONE>,bno=<0|1>,bnoAddr=0x..,rateHz=<n>,fsV=2.048
+//   INFO,fw=4,adcA=0x48:<ADS1015|NONE>,adcB=0x49:<ADS1115|NONE>,bno=<0|1>,bnoAddr=0x..,rateHz=<n>,fsV=2.048,fsVB=4.096
+//     (fsV = 0x48 full scale, fsVB = 0x49 full scale)
 //   CHIP,<0xAddr>,<ADS1015|ADS1115|NONE>,conv_us=<us>,err=<code>
 //   D,seq,t_ms,a0,a1,a2,a3,b0,b1,b2,b3,ax,ay,az,qw,qx,qy,qz,SGAM,flags,busy_us
-//     a* = 0x48 AIN0..3, b* = 0x49 AIN0..3, integer microvolts, range +/-2.048 V (-999999 = read failed
+//     a* = 0x48 AIN0..3 (+/-2.048 V), b* = 0x49 AIN0..3 (+/-4.096 V), integer microvolts (-999999 = read failed
 //     or not read: only B0 is read on 0x49, B1..B3 are always -999999)
 //     IMU: quaternion and linear accel each refresh at 50 Hz, repeated in between.
 //     flags: bit0 adcA missing, bit1 adcB missing, bit2 BNO missing,
@@ -48,13 +54,15 @@ constexpr int32_t kReadFailUv = -999999;
 
 struct Adc {
   uint8_t addr;
+  uint8_t pga;           // PGA code: 1 = +/-4.096 V, 2 = +/-2.048 V
+  int32_t uvPer16;       // microvolts per 16 counts of the 16-bit register (2.048 V: 1000, 4.096 V: 2000)
   bool present;
   uint32_t probeConvUs;
   uint8_t probeErr;  // 0 ok, 1..5 Wire error on address ACK, 100 config write failed, 101 no conversion
 };
 
-Adc adcA = {0x48, false, 0, 0};
-Adc adcB = {0x49, false, 0, 0};
+Adc adcA = {0x48, 2, 1000, false, 0, 0};   // fingers 2-5: +/-2.048 V, 1 mV/step (12-bit)
+Adc adcB = {0x49, 1, 2000, false, 0, 0};   // thumb: +/-4.096 V, 125 uV/step (16-bit)
 
 Adafruit_BNO055 bno(55, 0x28, &Wire);
 bool bnoReady = false;
@@ -85,14 +93,14 @@ static bool readReg(uint8_t addr, uint8_t reg, uint16_t& v) {
   return true;
 }
 
-// Config: start single-shot, AINch vs GND, PGA +/-2.048 V, single-shot mode, comparator off.
-static uint16_t configWord(uint8_t ch, uint8_t dr) {
-  return 0x8000 | (static_cast<uint16_t>(4 + ch) << 12) | (2u << 9) | (1u << 8) |
+// Config: start single-shot, AINch vs GND, PGA per chip, single-shot mode, comparator off.
+static uint16_t configWord(const Adc& a, uint8_t ch, uint8_t dr) {
+  return 0x8000 | (static_cast<uint16_t>(4 + ch) << 12) | (static_cast<uint16_t>(a.pga & 0x7) << 9) | (1u << 8) |
          (static_cast<uint16_t>(dr & 0x7) << 5) | 0x0003;
 }
 
 static bool startConv(const Adc& a, uint8_t ch, uint8_t dr) {
-  return writeReg(a.addr, 0x01, configWord(ch, dr));
+  return writeReg(a.addr, 0x01, configWord(a, ch, dr));
 }
 
 // Poll OS bit until the conversion is done.
@@ -106,10 +114,10 @@ static bool waitConv(const Adc& a, uint32_t timeoutUs) {
 }
 
 static bool g_saturated = false;
-static int32_t regToUv(uint16_t reg) {
+static int32_t regToUv(const Adc& a, uint16_t reg) {
   const int16_t s = static_cast<int16_t>(reg);
-  if (s >= 32752 || s <= -32768) g_saturated = true;      // within 16 counts (1 mV) of full scale
-  return static_cast<int32_t>(s) * 125 / 2;               // 62.5 uV / count at +/-2.048 V
+  if (s >= 32752 || s <= -32768) g_saturated = true;      // within 16 counts (one ADS1015 step) of full scale
+  return static_cast<int32_t>(s) * a.uvPer16 / 16;        // 62.5 uV/count at 2.048 V, 125 uV/count at 4.096 V
 }
 
 // ---------------------------------------------------------------------------
@@ -124,7 +132,7 @@ static void probeAdc(Adc& a) {
 
   // The chip keeps its settings across an ESP32 reset. If an earlier run left it in
   // continuous mode, stop it first (single-shot, no start) and let any conversion finish.
-  writeReg(a.addr, 0x01, configWord(0, kStreamDr) & ~0x8000);
+  writeReg(a.addr, 0x01, configWord(a, 0, kStreamDr) & ~0x8000);
   delay(5);
 
   const uint32_t t0 = micros();
@@ -145,7 +153,7 @@ static bool initBno(uint8_t addr) {
 }
 
 static void printInfo() {
-  Serial.printf("INFO,fw=3,adcA=0x%02X:%s,adcB=0x%02X:%s,bno=%d,bnoAddr=0x%02X,rateHz=%lu,fsV=2.048\n",
+  Serial.printf("INFO,fw=4,adcA=0x%02X:%s,adcB=0x%02X:%s,bno=%d,bnoAddr=0x%02X,rateHz=%lu,fsV=2.048,fsVB=4.096\n",
                 adcA.addr, chipName(adcA), adcB.addr, chipName(adcB),
                 bnoReady ? 1 : 0, bnoAddr, static_cast<unsigned long>(1000000 / kFramePeriodUs));
   const Adc* adcs[2] = {&adcA, &adcB};
@@ -158,7 +166,7 @@ static void printInfo() {
 static bool readConv(const Adc& a, int32_t& uv) {
   uint16_t reg = 0;
   if (!readReg(a.addr, 0x00, reg)) return false;
-  uv = regToUv(reg);
+  uv = regToUv(a, reg);
   return true;
 }
 
@@ -180,7 +188,7 @@ static bool readAllInputs(int32_t uvA[4], int32_t uvB[4]) {
       if (ptrOk && Wire.requestFrom(adcA.addr, static_cast<uint8_t>(2)) == 2) {
         reg = static_cast<uint16_t>(Wire.read() << 8);
         reg |= Wire.read();
-        uvA[ch] = regToUv(reg);
+        uvA[ch] = regToUv(adcA, reg);
       } else {
         ok = false;
       }
@@ -205,8 +213,8 @@ void setup() {
   // Stream at 400 kHz: 100 kHz is far too slow for 125 Hz frames.
   Wire.setClock(400000);
 
-  // B0 continuous at 860 SPS (MODE bit cleared).
-  if (adcB.present) writeReg(adcB.addr, 0x01, configWord(0, kStreamDr) & ~(1u << 8));
+  // B0 continuous at 860 SPS (MODE bit cleared), +/-4.096 V.
+  if (adcB.present) writeReg(adcB.addr, 0x01, configWord(adcB, 0, kStreamDr) & ~(1u << 8));
 
   printInfo();
   nextFrameUs = micros();

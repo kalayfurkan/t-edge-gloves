@@ -5,7 +5,7 @@ yönelimi için BNO055, ESP32-S3 üzerinden 125 Hz ham veri akışı.
 
 - **Firmware:** `firmware/GloveStream/` — derle ve yükle: `firmware\flash.bat` (COM6)
 - **Araçlar:** `tools/` — canlı grafik ve testler (`flex_diag.py`), stres testi (`noise_probe.py`),
-  işaret kaydı (`glove_recorder.py`)
+  model verisi için yönlendirmeli kelime kaydı (`sign_session.py`), serbest kayıt (`glove_recorder.py`)
 - **Dijital ikiz:** `web/hand_twin.html` (Chrome/Edge, Web Serial)
 - **Bulgular:** [docs/FINDINGS.md](docs/FINDINGS.md) — yeni eldivende 5/5 parmak güvenilir
 - **Donanım:** [docs/HARDWARE.md](docs/HARDWARE.md) — kart, devre, parmak eşlemesi, firmware ayrıntıları

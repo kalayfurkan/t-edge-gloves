@@ -210,7 +210,7 @@ class GloveEngine:
                 el = now - self.cal_start_t
                 if el >= self.cal_settle_s:
                     for i in range(5):
-                        if gio.RAIL_LO_V <= raw_v[i] <= gio.RAIL_HI_V:
+                        if gio.RAIL_LO_V <= raw_v[i] <= self.link.rail_hi_v(self.fmap[i]):
                             self.cal_samples[i].append(filt[i])
                 if el >= self.cal_duration:
                     self._finish_capture_locked()
@@ -218,7 +218,7 @@ class GloveEngine:
             faults = (fr.flags & 0x7) << 10
             flex, uncl = [], []
             for i in range(5):
-                if not gio.RAIL_LO_V <= raw_v[i] <= gio.RAIL_HI_V:
+                if not gio.RAIL_LO_V <= raw_v[i] <= self.link.rail_hi_v(self.fmap[i]):
                     faults |= 1 << i
                 n, u = self._normalize(i, filt[i])
                 if self.cal_state in ("ok", "stale") and (u < -0.25 or u > 1.25):

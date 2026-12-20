@@ -4,3 +4,4 @@ __pycache__/
 data/report/
 firmware/flash_log.txt
 tools/last_calibration.json
+data/sessions_demo/
