@@ -8,12 +8,15 @@ Only listens on 127.0.0.1. Endpoints:
     GET  /rec/<word>/<file>           -> a saved .csv / .json
     POST /api/save  {word, name, csv, meta}  -> writes recordings/<word>/<name> (+ .json)
     POST /api/delete {word, name}            -> removes recordings/<word>/<name> (+ .json)
+    POST /api/classify {word, name}          -> DTW guess for a saved take against every OTHER take
 Everything else is served from web/.
 """
 import argparse
 import json
 import pathlib
 import re
+import sys
+import threading
 import webbrowser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlparse
@@ -23,6 +26,43 @@ WEB = ROOT / "web"
 REC = ROOT / "recordings"
 WORD_RE = re.compile(r"^[\w-]{1,64}$")                 # letters (any language), digits, _ and -
 NAME_RE = re.compile(r"^[\w-]{1,64}_\d{8}_\d{6}\.(csv|json)$")
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import dtw_core as dc  # noqa: E402
+
+DTW_CFG = dc.Config()
+_dtw_lock = threading.Lock()
+_takes = {}                                            # path -> (mtime, Take); features stay cached per take
+
+
+def dtw_classify(word, name):
+    """The saved take recordings/<word>/<name> against every other take (the same as a held-out test)."""
+    with _dtw_lock:
+        files = sorted(REC.glob("*/*.csv"))
+        live, skipped = {}, []
+        for f in files:
+            key, mt = str(f.resolve()), f.stat().st_mtime
+            if key in _takes and _takes[key][0] == mt:
+                live[key] = _takes[key]
+                continue
+            try:
+                live[key] = (mt, dc.load_take(f, word=f.parent.name))
+            except Exception as e:                      # e.g. no calibration in the .json
+                skipped.append(f"{f.name}: {e}")
+        _takes.clear(); _takes.update(live)
+        qkey = str((REC / word / name).resolve())
+        if qkey not in _takes:
+            raise FileNotFoundError(f"{word}/{name} not found or not readable")
+        query = _takes[qkey][1]
+        templates = [tk for k, (_, tk) in _takes.items() if k != qkey]
+        if not templates:
+            raise ValueError("no other takes to compare with")
+        ranked, margin = dc.classify(query, templates, DTW_CFG)
+        own_rank = next((i + 1 for i, (w, _, _) in enumerate(ranked) if w == word), None)
+        return {"pred": ranked[0][0], "correct": ranked[0][0] == word, "margin": margin if margin != dc.INF else None,
+                "own_rank": own_rank, "ranked": [{"word": w, "score": round(sc, 4), "template": n} for w, sc, n in ranked[:5]],
+                "templates": len(templates), "words": len({t.word for t in templates}), "skipped": skipped,
+                "config": DTW_CFG.describe()}
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -73,6 +113,19 @@ class Handler(SimpleHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/api/delete":
             return self._delete()
+        if path == "/api/classify":
+            try:
+                n = int(self.headers.get("Content-Length", "0"))
+                req = json.loads(self.rfile.read(n).decode("utf-8"))
+                word, name = req["word"], req["name"]
+                if not WORD_RE.match(word) or not NAME_RE.match(name) or not name.endswith(".csv"):
+                    return self._json(400, {"error": "bad word or file name"})
+                r = dtw_classify(word, name)
+                print(f"dtw {word}/{name}: {r['pred']} ({'ok' if r['correct'] else 'MISS'}"
+                      f"{', margin %.2fx' % r['margin'] if r['margin'] else ''})", flush=True)
+                return self._json(200, r)
+            except Exception as e:
+                return self._json(500, {"error": str(e)})
         if path != "/api/save":
             return self._json(404, {"error": "not found"})
         try:

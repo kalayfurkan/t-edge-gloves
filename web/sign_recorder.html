@@ -133,6 +133,7 @@
       </div>
       <input type="range" id="seek" min="0" max="1000" value="0" disabled>
       <div class="hint" id="playInfo">No recording selected.</div>
+      <div class="hint" id="dtwInfo"></div>
       <canvas id="speedCv"></canvas>
       <div class="hint">Speed (m/s) over the recording. Vertical line = now.</div>
       <div id="takes"></div>
@@ -607,6 +608,7 @@ async function openTake(word, fn) {
     startPlayer(take, "play");
     $("wordSel").value = word; $("wordNew").value = "";
     renderTakes(); updateRecHint();
+    dtwGuess(word, fn);
   } catch (e) { logLine("Could not open the take: " + e.message); }
 }
 
@@ -696,9 +698,35 @@ async function savePending() {
     renderTakes();
     showBanner(`Saved ✓ ${take.word} · ${take.who}`, `${takeSummary(take)}\nrecordings\\${take.word}\\${take.name}\nSpace = next take.`,
       [["↻ Replay", "", replay], ["✗ Delete this take", "red", () => deleteSaved(take)], ["OK", "green", hideBanner]]);
+    const title = $("bannerTitle").textContent;
+    dtwGuess(take.word, take.name).then(line => {   // add the guess if the same banner is still up
+      if (line && $("banner").style.display !== "none" && $("bannerTitle").textContent === title) $("bannerText").textContent += "\n" + line;
+    });
   } catch (e) {
     logLine("Could not write: " + e.message);
     showBanner(`NOT saved: ${take.word}`, "Could not write: " + e.message, [["Try again", "green", savePending], ["✗ Delete", "red", discardPending]]);
+  }
+}
+// DTW guess from tools/sign_server.py: the saved take against every OTHER take (tools/dtw_core.py).
+let dtwSeq = 0;
+async function dtwGuess(word, name) {
+  const el = $("dtwInfo");
+  if (!SERVER.on) { el.textContent = ""; return null; }
+  const my = ++dtwSeq;
+  el.textContent = "DTW: comparing…"; el.style.color = "";
+  try {
+    const r = await fetch("/api/classify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ word, name }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+    const next = j.ranked.find(x => x.word !== j.pred);
+    const line = `DTW guess: ${j.pred} ${j.correct ? "✓" : "✗ (true: " + word + ", rank " + (j.own_rank || "-") + ")"}` +
+      (next ? ` · next ${next.word}, margin ${j.margin ? j.margin.toFixed(2) + "×" : "-"}` : "") + ` · ${j.templates} other takes`;
+    if (my === dtwSeq) { el.textContent = line; el.style.color = j.correct ? "var(--ok)" : "var(--bad)"; }
+    logLine(line);
+    return line;
+  } catch (e) {
+    if (my === dtwSeq) { el.textContent = "DTW: " + e.message; el.style.color = "var(--warn)"; }
+    return null;
   }
 }
 async function deleteSaved(take) {   // removes a take that was just saved (CSV + JSON)
@@ -762,7 +790,7 @@ function startPlayer(take, mode) {
 function stopPlayer() {
   Object.assign(P, { take: null, mode: "live", playing: false });
   $("btnPlay").disabled = true; $("btnPlay").textContent = "▶ Play"; $("seek").disabled = true; $("btnLive").disabled = true;
-  $("btnReplay").disabled = true;
+  $("btnReplay").disabled = true; $("dtwInfo").textContent = "";
   $("playInfo").textContent = "No recording selected. Showing live data."; setTrail(null); drawSpeed(); renderTakes();
 }
 function playerIndex() {
