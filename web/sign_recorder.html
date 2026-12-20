@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>T-Edge Sign Recorder</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0f1216; --panel:#171b21; --line:#2a3039; --text:#e6e9ee; --muted:#8b94a3; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, "Segoe UI", sans-serif; }
+  body { display: grid; grid-template-rows: auto 1fr; }
+  header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 16px; margin: 0 10px 0 0; font-weight: 600; }
+  button, input[type=text], select { background: #232a33; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit; }
+  button { cursor: pointer; }
+  button:hover { background: #2c3440; }
+  button.primary { background: #1e6fd9; border-color: #1e6fd9; }
+  button.green { background: #16a34a; border-color: #16a34a; }
+  button.red { background: #b91c1c; border-color: #b91c1c; }
+  button.on { background: #2e7d32; border-color: #2e7d32; }
+  button:disabled { opacity: .45; cursor: default; }
+  #status { margin-left: auto; color: var(--muted); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; min-height: 0; }
+  #view { position: relative; min-height: 0; }
+  #view canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  #hud { position: absolute; left: 12px; bottom: 10px; color: var(--muted); font-size: 12px; pointer-events: none; }
+  #banner { display: none; position: absolute; left: 50%; top: 18px; transform: translateX(-50%); background: rgba(15,18,22,.93);
+    border: 1px solid var(--line); border-radius: 10px; padding: 12px 22px; text-align: center; min-width: 380px; }
+  #bannerTitle { font-size: 20px; font-weight: 700; }
+  #bannerText { color: #c7cdd6; margin-top: 4px; white-space: pre-line; }
+  #bannerBtns { margin-top: 10px; display: flex; gap: 8px; justify-content: center; }
+  #bannerBtns button { font-size: 16px; padding: 8px 18px; }
+  aside { border-left: 1px solid var(--line); overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+  .panel h2 { font-size: 12px; font-weight: 600; margin: 0 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .finger { display: grid; grid-template-columns: 96px 1fr 40px; gap: 8px; align-items: center; margin: 4px 0; font-size: 13px; }
+  .bar { height: 12px; background: #232a33; border-radius: 4px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; }
+  #takes { max-height: 260px; overflow: auto; margin-top: 8px; }
+  .word { margin-top: 6px; }
+  .word > b { color: var(--muted); font-size: 12px; }
+  .take { display: flex; justify-content: space-between; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .take:hover { background: #232a33; }
+  .take.sel { background: #1e3a5f; }
+  .take span { color: var(--muted); }
+  #speedCv { width: 100%; height: 70px; display: block; background: #12161b; border-radius: 4px; margin-top: 6px; }
+  #seek { width: 100%; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  td { padding: 3px 4px; border-bottom: 1px solid var(--line); }
+  td:first-child { color: var(--muted); }
+  td.num { text-align: right; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  #log { height: 90px; overflow: auto; font: 12px ui-monospace, Consolas, monospace; color: var(--muted); white-space: pre-wrap; margin: 0; }
+  label.chk { display: flex; gap: 6px; align-items: center; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>T-Edge Sign Recorder</h1>
+  <button id="btnConnect" class="primary">Connect</button>
+  <button id="btnDisconnect" disabled>Disconnect</button>
+  <button id="btnDemo">Demo (no glove)</button>
+  <button id="btnFolder" title="Pick the data\recordings folder">Pick recordings folder</button>
+  <button id="btnGuided" class="green" title="3 rounds of open hand + fist: calibrates the fingers and the sensor axes together">Calibrate (3 rounds)</button>
+  <button id="btnOpen" title="Fingers only: open hand, fingers straight, hold still 1.5 s">Open hand</button>
+  <button id="btnClosed" title="Tight fist, hold still 2 s">Fist</button>
+  <button id="btnHead" title="Press while the fingers point forward">Reset heading</button>
+  <span id="status">Not connected</span>
+</header>
+<main>
+  <div id="view">
+    <div id="hud">Drag: rotate · Wheel: zoom · Double-click: reset camera · Space: start / stop recording</div>
+    <div id="banner">
+      <div id="bannerTitle"></div>
+      <div id="bannerText"></div>
+      <div id="bannerBtns"></div>
+    </div>
+    <div style="position:absolute; right:12px; bottom:8px; display:flex; gap:6px">
+      <button onclick="viewPreset(2.35, 0.45)">3/4</button>
+      <button onclick="viewPreset(0, 0.35)">Behind (your view)</button>
+      <button onclick="viewPreset(Math.PI, 0.15)">Front (mirror)</button>
+      <button onclick="viewPreset(Math.PI / 2, 0.05)">Side</button>
+    </div>
+  </div>
+  <aside>
+    <section class="panel">
+      <h2>Record</h2>
+      <div class="row">
+        <select id="wordSel" style="flex:1"><option value="">— pick a word —</option></select>
+        <input type="text" id="wordNew" placeholder="or type a new word" style="flex:1">
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="btnRec" class="green" style="flex:1; font-size:16px; padding:9px">● Start recording</button>
+      </div>
+      <div class="hint" id="recHint"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Playback</h2>
+      <div class="row">
+        <button id="btnPlay" disabled>▶ Play</button>
+        <select id="rate"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option></select>
+        <label class="chk"><input type="checkbox" id="optLoop" checked> Loop</label>
+        <button id="btnLive" disabled>Back to live</button>
+      </div>
+      <input type="range" id="seek" min="0" max="1000" value="0" disabled>
+      <div class="hint" id="playInfo">No recording selected.</div>
+      <canvas id="speedCv"></canvas>
+      <div class="hint">Speed (m/s) over the recording. Vertical line = now.</div>
+      <div id="takes"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Fingers (0 open, 1 closed) · median 170 ms</h2>
+      <div class="row" style="margin-bottom:6px">
+        <span class="hint" style="margin:0">Middle+ring finger uses:</span>
+        <select id="mrSel">
+          <option value="avg">average of middle and ring</option>
+          <option value="ring">ring only</option>
+          <option value="mid">middle only</option>
+        </select>
+      </div>
+      <div id="fingers"></div>
+      <div class="hint" id="mrRaw"></div>
+      <div class="hint" id="calState"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Motion</h2>
+      <table>
+        <tr><td>Speed</td><td class="num" id="speed">–</td></tr>
+        <tr><td>Path length (recording)</td><td class="num" id="pathLen">–</td></tr>
+        <tr><td>BNO055 calibration (SGAM)</td><td class="num" id="sgam">–</td></tr>
+        <tr><td>Data rate</td><td class="num" id="rateHz">–</td></tr>
+      </table>
+      <div class="row" style="margin-top:6px">
+        <label class="chk"><input type="checkbox" id="optTrail" checked> Show path</label>
+        <label class="chk"><input type="checkbox" id="optMove" checked> Move the hand</label>
+      </div>
+      <div class="hint">The hand follows the path computed from the acceleration (1 grid square = 10 cm). Live, the hand
+        drifts slowly back to the centre; in a recording the path is corrected by assuming the hand is still at the start
+        and at the end. Hold the hand still for a moment when you start and stop a recording.</div>
+    </section>
+
+    <section class="panel">
+      <h2>Log</h2>
+      <pre id="log"></pre>
+    </section>
+  </aside>
+</main>
+
+<script src="three.min.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const CH_NAMES = ["A0", "A1", "A2", "A3", "B0", "B1", "B2", "B3"];
+const READ_FAIL = -999999;
+const MEDIAN_MS = 170;          // median window from flex_diag (project decision)
+const MAX_REC_S = 10;           // a take stops on its own after this
+const TOL_OPEN = 0.05;          // same open-end tolerance as hand_twin
+const SC = 10;                  // 1 m = 10 units (1 unit = 10 cm)
+// Sensor order in data: 0 thumb, 1 index, 2 middle, 3 ring, 4 pinky.
+// The model sees ONE middle+ring finger. Three variants are kept in every file (mr_avg, mr_ring, mr_mid)
+// so they can be compared later; mrSel only picks which one drives the hand on screen.
+const MR = { avg: "average of middle and ring", ring: "ring only", mid: "middle only" };
+const ROWS = [["Thumb", "#ef4444"], ["Index", "#f59e0b"], ["Middle+ring", "#10b981"], ["Pinky", "#a855f7"]];
+let mrMode = "avg";
+try { const m = localStorage.getItem("tedge_mr_mode"); if (MR[m]) mrMode = m; } catch (e) {}
+
+function logLine(s) {
+  const el = $("log"); el.textContent += s + "\n";
+  if (el.textContent.length > 15000) el.textContent = el.textContent.slice(-10000);
+  el.scrollTop = el.scrollHeight;
+}
+const pad = (n, k = 2) => String(n).padStart(k, "0");
+function stamp(d) { return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`; }
+function stampNice(s) { const m = /(\d{4})(\d\d)(\d\d)_(\d\d)(\d\d)(\d\d)/.exec(s); return m ? `${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}:${m[6]}` : s; }
+const cleanWord = w => (w || "").trim().replace(/[^\p{L}\p{N}_-]+/gu, "_").replace(/^_+|_+$/g, "");
+function median(a) { const s = [...a].sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : 0.5 * (s[h - 1] + s[h]); }
+
+// ======================================================================== quaternion helpers
+const qmul = (a, b) => [
+  a[0]*b[0] - a[1]*b[1] - a[2]*b[2] - a[3]*b[3], a[0]*b[1] + a[1]*b[0] + a[2]*b[3] - a[3]*b[2],
+  a[0]*b[2] - a[1]*b[3] + a[2]*b[0] + a[3]*b[1], a[0]*b[3] + a[1]*b[2] - a[2]*b[1] + a[3]*b[0]];
+const qconj = q => [q[0], -q[1], -q[2], -q[3]];
+function qrot(q, v) {
+  const [w, x, y, z] = q;
+  const tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]);
+  return [v[0] + w * tx + (y * tz - z * ty), v[1] + w * ty + (z * tx - x * tz), v[2] + w * tz + (x * ty - y * tx)];
+}
+
+// ======================================================================== calibration (shared with hand_twin)
+// If hand_twin was calibrated in the same browser (localStorage), it is used here too.
+let fmap = [4, 1, 0, 2, 3];
+const cal = { open: null, closed: null, source: "" };
+const mount = { B: [1, 0, 0, 0], source: "default" };
+let headQ = [1, 0, 0, 0];
+try {
+  const o = JSON.parse(localStorage.getItem("tedge_cal") || "null");
+  if (o && Array.isArray(o.v_open) && Array.isArray(o.v_closed)) {
+    cal.open = o.v_open.map(Number); cal.closed = o.v_closed.map(Number); cal.source = "hand_twin / earlier session";
+    if (o.map) fmap = o.map.split(",").map(t => CH_NAMES.indexOf(t.trim().toUpperCase()));
+    if (fmap.length !== 5 || fmap.some(x => x < 0)) fmap = [4, 1, 0, 2, 3];
+  }
+} catch (e) {}
+try { const m = JSON.parse(localStorage.getItem("tedge_mount") || "null"); if (m && m.B) { mount.B = m.B; mount.source = "saved"; } } catch (e) {}
+try { const h = JSON.parse(localStorage.getItem("tedge_rec_head") || "null"); if (Array.isArray(h) && h.length === 4) headQ = h; } catch (e) {}
+
+function flexOf(c, i, v) {   // c: {open, closed}; v: median-filtered volts -> 0..1
+  if (!c.open || !c.closed || v == null) return 0;
+  const span = c.open[i] - c.closed[i];
+  if (Math.abs(span) < 0.02) return 0;
+  const u = (c.open[i] - v) / span;
+  return Math.max(0, Math.min(1, (u - TOL_OPEN) / (1 - TOL_OPEN - 0.03)));
+}
+// f: 5 per-sensor values -> 4 model fingers [thumb, index, middle+ring, pinky]
+function mrOf(f, mode) { return mode === "ring" ? f[3] : mode === "mid" ? f[2] : (f[2] + f[3]) / 2; }
+const fourFingers = f => [f[0], f[1], mrOf(f, mrMode), f[4]];
+// on the 3D hand the middle and ring fingers both show the middle+ring value
+const handPose = g => [g[0], g[1], g[2], g[2], g[3]];
+
+const capt = { mode: null, t0: 0, samples: null };
+function startCapture(mode) {
+  if (mode === "closed" && !cal.open) { logLine("Capture the open hand first."); return; }
+  if (performance.now() - S.lastRx > 1000) { logLine("No data coming in."); return; }
+  Object.assign(capt, { mode, t0: performance.now() / 1000, samples: [[], [], [], [], []] });
+  $(mode === "open" ? "btnOpen" : "btnClosed").classList.add("on");
+}
+function captureFrame() {
+  if (!capt.mode) return;
+  const el = performance.now() / 1000 - capt.t0, dur = capt.mode === "open" ? 1.5 : 2.0;
+  if (el > 0.3) for (let i = 0; i < 5; i++) if (S.med[i] != null) capt.samples[i].push(S.med[i]);
+  if (el < dur) return;
+  $(capt.mode === "open" ? "btnOpen" : "btnClosed").classList.remove("on");
+  const vals = capt.samples.map(a => a.length ? median(a) : null);
+  const m = capt.mode; capt.mode = null;
+  if (vals.some(v => v == null)) { logLine("Some fingers sent no data."); return; }
+  cal[m] = vals; cal.source = "this page";
+  if (m === "open") cal.closed = null;
+  if (cal.open && cal.closed) {
+    try { localStorage.setItem("tedge_cal", JSON.stringify({ v_open: cal.open, v_closed: cal.closed, map: fmap.map(i => CH_NAMES[i]).join(","), t: new Date().toISOString() })); } catch (e) {}
+    logLine("Calibration done. Open-fist difference (mV): " + cal.open.map((o, i) => ((o - cal.closed[i]) * 1000).toFixed(0)).join(" / "));
+  } else logLine("Open hand captured. Now Fist.");
+}
+
+// ======================================================================== live data
+// D,seq,t_ms,a0,a1,a2,a3,b0,b1,b2,b3,ax,ay,az,qw,qx,qy,qz,SGAM,flags,busy_us
+const S = { win: [[], [], [], [], []], raw: [null, null, null, null, null], med: [null, null, null, null, null], uv: [0, 0, 0, 0, 0],
+            q: [1, 0, 0, 0], acc: [0, 0, 0], sgam: "----", flags: 0, tms: [], lastRx: 0, rateHz: 0, nominal: 125, info: "",
+            lastT: null, vel: [0, 0, 0], pos: [0, 0, 0] };
+const LIVE = { tauV: 0.6, tauP: 1.2, dead: 0.06 };   // leaky integration for the live view (s, s, m/s²)
+
+function onFrame(p) {
+  const tms = +p[2];
+  S.tms.push(tms); if (S.tms.length > 300) S.tms.shift();
+  S.lastRx = performance.now();
+  const uv = p.slice(3, 11).map(Number);
+  const nMed = Math.max(1, Math.round(MEDIAN_MS / 1000 * (S.rateHz > 5 ? S.rateHz : S.nominal)));
+  for (let i = 0; i < 5; i++) {
+    const u = uv[fmap[i]];
+    if (!Number.isFinite(u) || u === READ_FAIL) continue;
+    S.uv[i] = u; S.raw[i] = u / 1e6;
+    const w = S.win[i]; w.push(S.raw[i]); while (w.length > nMed) w.shift();
+    S.med[i] = median(w);   // live: trailing 170 ms median; recordings get a centred median
+  }
+  const a = p.slice(11, 14).map(Number), q = p.slice(14, 18).map(Number);
+  if (a.every(Number.isFinite)) S.acc = a;
+  const qn = Math.hypot(...q);
+  if (q.every(Number.isFinite) && qn > 0.5) S.q = q.map(c => c / qn);
+  S.sgam = p[18] || "----"; S.flags = +p[19] || 0;
+
+  // live motion: world accel -> velocity -> position, both pulled slowly back to zero so drift cannot build up
+  const dt = S.lastT == null ? 0 : Math.min(0.05, Math.max(0, (tms - S.lastT) / 1000));
+  S.lastT = tms;
+  if (dt > 0) {
+    let aw = qrot(S.q, S.acc);
+    if (Math.hypot(...aw) < LIVE.dead) aw = [0, 0, 0];
+    const kv = Math.exp(-dt / LIVE.tauV), kp = Math.exp(-dt / LIVE.tauP);
+    for (let k = 0; k < 3; k++) { S.vel[k] = (S.vel[k] + aw[k] * dt) * kv; S.pos[k] = (S.pos[k] + S.vel[k] * dt) * kp; }
+  }
+  captureFrame();
+  if (R.on) {
+    R.frames.push({ t_ms: tms, uv: [...S.uv], v: [...S.raw], acc: [...S.acc], q: [...S.q], sgam: S.sgam, flags: S.flags });
+    if ((tms - R.frames[0].t_ms) / 1000 >= MAX_REC_S) stopRecording();
+  }
+}
+function handleLine(line) {
+  line = line.trim();
+  if (!line) return;
+  if (line.startsWith("D,")) { const p = line.split(","); if (p.length >= 21) onFrame(p); return; }
+  if (line.startsWith("INFO,")) {
+    S.info = line;
+    const kv = Object.fromEntries(line.split(",").slice(1).filter(x => x.includes("=")).map(x => x.split("=")));
+    if (/^\d+$/.test(kv.rateHz || "")) S.nominal = +kv.rateHz;
+  }
+  logLine(line);
+}
+
+// ======================================================================== serial port
+let port = null, reader = null, pipeDone = null, keepReading = false;
+function setConnected(c) { $("btnConnect").disabled = c; $("btnDisconnect").disabled = !c; }
+async function connect() {
+  if (!("serial" in navigator)) { alert("This browser has no Web Serial. Open the page in Chrome or Edge."); return; }
+  stopDemo();
+  try {
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200, bufferSize: 1 << 16 });
+    try { await port.setSignals({ dataTerminalReady: true, requestToSend: false }); } catch (e) {}
+  } catch (e) { logLine("Could not open the port: " + e.message + " (close hand_twin / glove_recorder / flex_diag if open)."); port = null; return; }
+  setConnected(true); $("status").textContent = "Connected, waiting for data…";
+  keepReading = true; readLoop();
+  setTimeout(async () => { try { const w = port.writable.getWriter(); await w.write(new TextEncoder().encode("i")); w.releaseLock(); } catch (e) {} }, 200);
+}
+async function readLoop() {
+  const dec = new TextDecoderStream();
+  pipeDone = port.readable.pipeTo(dec.writable).catch(() => {});
+  reader = dec.readable.getReader();
+  let b = "";
+  try {
+    while (keepReading) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      b += value;
+      let i;
+      while ((i = b.indexOf("\n")) >= 0) { handleLine(b.slice(0, i)); b = b.slice(i + 1); }
+      if (b.length > 8192) b = "";
+    }
+  } catch (e) { logLine("Read error: " + e.message); }
+  finally { try { reader.releaseLock(); } catch (e) {} }
+}
+async function disconnect() {
+  keepReading = false;
+  try { if (reader) await reader.cancel(); } catch (e) {}
+  try { if (pipeDone) await pipeDone; } catch (e) {}
+  try { if (port) await port.close(); } catch (e) {}
+  port = null; reader = null; setConnected(false); $("status").textContent = "Not connected";
+}
+
+// ======================================================================== demo (no glove)
+// 4 s cycle: 1.5 s still, 2.5 s horizontal figure-eight (y ±15 cm, z ±8 cm). Speed is 0 at both ends, like a real sign.
+// The acceleration is derived from that path and turned into the sensor frame, so the demo also tests the path maths.
+let demo = null;
+function demoPos(t) {
+  const c = ((t % 4) + 4) % 4, x = Math.min(1, Math.max(0, (c - 1.5) / 2.5));
+  const ph = x * x * x * (10 - 15 * x + 6 * x * x);   // smooth start / smooth stop
+  return [0, 0.15 * Math.sin(2 * Math.PI * ph), 0.08 * Math.sin(4 * Math.PI * ph)];
+}
+function startDemo() {
+  if (port) return;
+  if (demo) { stopDemo(); return; }
+  $("btnDemo").textContent = "Stop demo"; $("status").textContent = "Demo mode";
+  const vOpen = [1.86, 1.70, 1.62, 1.75, 1.80], vClosed = [1.75, 1.55, 1.36, 1.58, 1.67];
+  if (!cal.open || !cal.closed) { cal.open = vOpen; cal.closed = vClosed; cal.source = "demo"; }
+  let seq = 0, sent = 0; const t0 = performance.now();
+  demo = setInterval(() => {
+    const want = Math.floor((performance.now() - t0) / 8);   // 125 Hz
+    while (sent < want) {
+      sent++;
+      const t = sent * 0.008;
+      const fist = Math.max(0, Math.sin(t * 0.7)) ** 3;
+      const bend = [0, 1, 2, 3, 4].map(i => Math.min(1, fist + 0.5 * Math.max(0, Math.sin(t * 2.2 - i * 0.6)) ** 2));
+      const uv = new Array(8).fill(READ_FAIL);
+      for (let i = 0; i < 5; i++) uv[fmap[i]] = Math.round((vOpen[i] + (vClosed[i] - vOpen[i]) * bend[i] + (Math.random() - 0.5) * 0.002) * 1e6);
+      const yaw = 0.4 * Math.sin(t * 0.35), pitch = 0.25 * Math.sin(t * 0.5), roll = 0.6 * Math.sin(t * 0.42);
+      const cy = Math.cos(yaw / 2), sy = Math.sin(yaw / 2), cp = Math.cos(pitch / 2), sp = Math.sin(pitch / 2), cr = Math.cos(roll / 2), sr = Math.sin(roll / 2);
+      const q = [cr*cp*cy + sr*sp*sy, sr*cp*cy - cr*sp*sy, cr*sp*cy + sr*cp*sy, cr*cp*sy - sr*sp*cy];
+      const h = 0.004, pp = [t - h, t, t + h].map(demoPos);   // accel = second derivative of position
+      const aw = [0, 1, 2].map(j => (pp[0][j] - 2 * pp[1][j] + pp[2][j]) / (h * h));
+      const as = qrot(qconj(q), aw);
+      handleLine(["D", seq++, Math.round(t * 1000), ...uv, ...as.map(x => x.toFixed(3)), ...q.map(x => x.toFixed(4)), "3333", 0, 2600].join(","));
+    }
+  }, 10);
+}
+function stopDemo() {
+  if (!demo) return;
+  clearInterval(demo); demo = null; $("btnDemo").textContent = "Demo (no glove)";
+  if (!port) $("status").textContent = "Not connected";
+}
+
+// ======================================================================== take processing
+// Centred 170 ms median and the path from the acceleration. Used for fresh takes and for takes opened from file.
+function centeredMedian(xs, n) {
+  if (n <= 1) return xs.slice();
+  const h = n >> 1, out = new Array(xs.length);
+  for (let i = 0; i < xs.length; i++) out[i] = median(xs.slice(Math.max(0, i - h), i - h + n));
+  return out;
+}
+// Path: a_world = q * a_sensor; velocity = ∫a; the velocity drift is removed linearly by assuming the hand is still
+// (velocity 0) at the start and end of the take; position = ∫velocity. Result in BNO world axes (z up), metres.
+function computePath(t, acc, q) {
+  const n = t.length, v = [[0, 0, 0]], p = [[0, 0, 0]];
+  if (n < 2) return { pos: [[0, 0, 0]], speed: [0] };
+  const aw = acc.map((a, k) => qrot(q[k], a));
+  for (let k = 1; k < n; k++) {
+    const dt = t[k] - t[k - 1];
+    v.push([0, 1, 2].map(j => v[k - 1][j] + 0.5 * (aw[k][j] + aw[k - 1][j]) * dt));
+  }
+  const T = t[n - 1] - t[0] || 1, vEnd = v[n - 1];
+  const vc = v.map((vk, k) => vk.map((c, j) => c - vEnd[j] * (t[k] - t[0]) / T));
+  for (let k = 1; k < n; k++) {
+    const dt = t[k] - t[k - 1];
+    p.push([0, 1, 2].map(j => p[k - 1][j] + 0.5 * (vc[k][j] + vc[k - 1][j]) * dt));
+  }
+  return { pos: p, speed: vc.map(x => Math.hypot(...x)) };
+}
+// take: { word, name, t[s], frames, m[5][] (median volts), acc, q, pos, speed, flex[k][5], meta }
+function buildTake(word, frames, meta) {
+  const t = frames.map(f => (f.t_ms - frames[0].t_ms) / 1000);
+  const rate = t.length > 1 ? (t.length - 1) / (t[t.length - 1] || 1) : 125;
+  const nMed = Math.max(1, Math.round(MEDIAN_MS / 1000 * rate));
+  const m = [0, 1, 2, 3, 4].map(i => centeredMedian(frames.map(f => f.v[i]), nMed));
+  const take = { word, t, frames, m, acc: frames.map(f => f.acc), q: frames.map(f => f.q), meta };
+  Object.assign(take, computePath(t, take.acc, take.q));
+  take.len = take.pos.reduce((s, p, k) => k ? s + Math.hypot(p[0] - take.pos[k - 1][0], p[1] - take.pos[k - 1][1], p[2] - take.pos[k - 1][2]) : 0, 0);
+  take.flex = t.map((_, k) => [0, 1, 2, 3, 4].map(i => flexOf(meta.cal, i, m[i][k])));
+  take.rate = rate; take.nMed = nMed;
+  return take;
+}
+const COLS = ["t_ms", "f0", "f1", "f2", "f3", "f4", "uv0", "uv1", "uv2", "uv3", "uv4", "v0", "v1", "v2", "v3", "v4",
+              "m0", "m1", "m2", "m3", "m4", "mr_avg", "mr_ring", "mr_mid",
+              "ax", "ay", "az", "qw", "qx", "qy", "qz", "sgam", "flags"];
+function takeCsv(take) {
+  const L = [COLS.join(",")];
+  take.frames.forEach((f, k) => {
+    const mm = take.m.map(c => c[k]);
+    L.push([f.t_ms, ...take.flex[k].map(x => x.toFixed(4)), ...f.uv, ...f.v.map(x => x.toFixed(6)), ...mm.map(x => x.toFixed(6)),
+            ...["avg", "ring", "mid"].map(md => mrOf(mm, md).toFixed(6)),
+            ...f.acc.map(x => x.toFixed(3)), ...f.q.map(x => x.toFixed(5)), f.sgam, f.flags].join(","));
+  });
+  return L.join("\n") + "\n";
+}
+function parseCsv(text) {
+  const lines = text.trim().split(/\r?\n/), head = lines[0].split(","), ix = Object.fromEntries(head.map((h, i) => [h, i]));
+  const num = (r, k) => Number(r[ix[k]]);
+  return lines.slice(1).map(l => {
+    const r = l.split(",");
+    return { t_ms: num(r, "t_ms"), uv: [0, 1, 2, 3, 4].map(i => num(r, "uv" + i)), v: [0, 1, 2, 3, 4].map(i => num(r, "v" + i)),
+             acc: ["ax", "ay", "az"].map(k => num(r, k)), q: ["qw", "qx", "qy", "qz"].map(k => num(r, k)),
+             sgam: r[ix.sgam], flags: num(r, "flags") };
+  });
+}
+
+// ======================================================================== recordings folder (File System Access API)
+// The picked folder is kept in IndexedDB; after a reload one click grants access again.
+let dirH = null;
+const idb = () => new Promise((res, rej) => { const r = indexedDB.open("tedge_rec", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+async function idbSet(k, v) { const db = await idb(); return new Promise(r => { const tx = db.transaction("kv", "readwrite"); tx.objectStore("kv").put(v, k); tx.oncomplete = r; }); }
+async function idbGet(k) { const db = await idb(); return new Promise(r => { const g = db.transaction("kv").objectStore("kv").get(k); g.onsuccess = () => r(g.result); g.onerror = () => r(null); }); }
+// Preferred: tools/sign_server.py serves this page and writes takes into data/recordings (no folder picking).
+// Fallback when the page is opened some other way: the browser's folder picker (Chrome/Edge, not inside embedded views).
+const SERVER = { on: false, folder: "" };
+const hasStore = () => SERVER.on || !!dirH;
+const folderLabel = () => SERVER.on ? "data\\recordings" : dirH ? dirH.name : "";
+async function pickFolder() {
+  if (SERVER.on) { await refreshList(); return true; }
+  if (!window.showDirectoryPicker) {
+    showBanner("Can't save from this window", "Start the recorder with:\n\npython tools\\sign_server.py\n\nIt opens the page and saves every take into data\\recordings.", [["OK", "", hideBanner]]);
+    return false;
+  }
+  try {
+    const saved = await idbGet("dir");
+    if (saved && !dirH) {   // folder from before: only ask for permission
+      if ((await saved.requestPermission({ mode: "readwrite" })) === "granted") { dirH = saved; await afterFolder(); return true; }
+    }
+    dirH = await showDirectoryPicker({ id: "tedge-recordings", mode: "readwrite" });
+    await idbSet("dir", dirH); await afterFolder(); return true;
+  } catch (e) { if (e.name !== "AbortError") logLine("Could not open the folder: " + e.message); return false; }
+}
+async function afterFolder() {
+  if (dirH.name !== "recordings") logLine(`Warning: the picked folder is "${dirH.name}". Recordings belong in data\\recordings.`);
+  $("btnFolder").textContent = "Folder: " + dirH.name;
+  await refreshList();
+}
+(async () => {   // on page load: use the local server if it is there, else a folder kept from before
+  try {
+    const r = await fetch("/api/list", { cache: "no-store" });
+    if (r.ok) { const j = await r.json(); SERVER.on = true; SERVER.folder = j.folder || "";
+                $("btnFolder").textContent = "Saving to data\\recordings"; $("btnFolder").disabled = true; await refreshList(); return; }
+  } catch (e) {}
+  try { const saved = await idbGet("dir"); if (saved && (await saved.queryPermission({ mode: "readwrite" })) === "granted") { dirH = saved; await afterFolder(); }
+        else if (saved) { $("btnFolder").textContent = "Allow folder (" + saved.name + ")"; } } catch (e) {}
+})();
+
+const LIB = { words: {} };   // word -> [file names, newest first]
+async function refreshList() {
+  LIB.words = {};
+  if (SERVER.on) {
+    try { LIB.words = (await (await fetch("/api/list", { cache: "no-store" })).json()).words || {}; } catch (e) { logLine("Could not list recordings: " + e.message); }
+  } else if (dirH) {
+    for await (const [name, h] of dirH.entries()) {
+      if (h.kind !== "directory") continue;
+      const takes = [];
+      for await (const [fn, fh] of h.entries()) if (fh.kind === "file" && fn.endsWith(".csv")) takes.push(fn);
+      takes.sort().reverse();
+      LIB.words[name] = takes;
+    }
+  }
+  const sel = $("wordSel"), cur = sel.value;
+  sel.innerHTML = '<option value="">— pick a word —</option>' + Object.keys(LIB.words).sort().map(w => `<option value="${w}">${w} (${LIB.words[w].length})</option>`).join("");
+  if (cur && LIB.words[cur]) sel.value = cur;
+  renderTakes(); updateRecHint();
+}
+function renderTakes() {
+  const box = $("takes"); box.innerHTML = "";
+  const words = Object.keys(LIB.words).sort();
+  if (!words.length) { box.innerHTML = '<div class="hint">No recordings yet.</div>'; return; }
+  for (const w of words) {
+    const d = document.createElement("div"); d.className = "word";
+    d.innerHTML = `<b>${w} · ${LIB.words[w].length} take${LIB.words[w].length === 1 ? "" : "s"}</b>`;
+    for (const fn of LIB.words[w]) {
+      const r = document.createElement("div"); r.className = "take";
+      if (P.take && P.take.word === w && P.take.name === fn) r.classList.add("sel");
+      r.innerHTML = `${stampNice(fn.slice(w.length + 1, -4))}<span>${fn}</span>`;
+      r.onclick = () => openTake(w, fn);
+      d.appendChild(r);
+    }
+    box.appendChild(d);
+  }
+}
+async function openTake(word, fn) {
+  if (R.on) return;
+  if (R.pending) { logLine("Approve or delete the new take first."); return; }
+  try {
+    let csv, meta = {};
+    if (SERVER.on) {
+      const base = `/rec/${encodeURIComponent(word)}/`;
+      const r = await fetch(base + encodeURIComponent(fn), { cache: "no-store" });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      csv = await r.text();
+      try { meta = await (await fetch(base + encodeURIComponent(fn.replace(/\.csv$/, ".json")), { cache: "no-store" })).json(); } catch (e) {}
+    } else {
+      const wd = await dirH.getDirectoryHandle(word);
+      csv = await (await (await wd.getFileHandle(fn)).getFile()).text();
+      try { meta = JSON.parse(await (await (await wd.getFileHandle(fn.replace(/\.csv$/, ".json"))).getFile()).text()); } catch (e) {}
+    }
+    meta.cal = { open: meta.v_open || cal.open, closed: meta.v_closed || cal.closed };
+    const take = buildTake(word, parseCsv(csv), meta);
+    take.name = fn;
+    startPlayer(take, "play");
+    $("wordSel").value = word; $("wordNew").value = "";
+    renderTakes(); updateRecHint();
+  } catch (e) { logLine("Could not open the take: " + e.message); }
+}
+
+// ======================================================================== recording flow
+// Pick / type a word -> Start -> do the sign -> Stop -> the fresh take loops -> Approve (written to disk) or Delete.
+const R = { on: false, frames: [], word: "", startedAt: null, pending: null };
+function currentWord() { return cleanWord($("wordNew").value) || $("wordSel").value; }
+function updateRecHint() {
+  const w = currentWord(), n = w && LIB.words[w] ? LIB.words[w].length : 0;
+  $("recHint").innerHTML = !hasStore() ? 'Not saving anywhere yet. Start the recorder with <b>python tools\\sign_server.py</b> (or pick the data\\recordings folder).'
+    : !w ? `Saving to ${folderLabel()}. Pick a word or type a new one.`
+    : `Saving to ${folderLabel()}. "${w}" has ${n} take${n === 1 ? "" : "s"}. A take is at most ${MAX_REC_S} s.`;
+}
+function toggleRec() { if (G.active) return; if (R.on) stopRecording(); else if (!R.pending) startRecording(); }
+function startRecording() {
+  const w = currentWord();
+  if (!w) { logLine("Pick or type a word first."); $("wordNew").focus(); return; }
+  if (performance.now() - S.lastRx > 1000) { logLine("No data coming in (Connect or Demo)."); return; }
+  if (!cal.open || !cal.closed) logLine("Warning: no finger calibration; raw volts are still recorded.");
+  stopPlayer();
+  Object.assign(R, { on: true, frames: [], word: w, startedAt: new Date() });
+  $("btnRec").textContent = "■ Stop"; $("btnRec").className = "red";
+  showBanner("● RECORDING", "Do the sign, then press Stop (or Space).", []);
+}
+function stopRecording() {
+  if (!R.on) return;
+  R.on = false;
+  $("btnRec").textContent = "● Start recording"; $("btnRec").className = "green";
+  if (R.frames.length < 20) { logLine(`Take too short (${R.frames.length} frames), dropped.`); hideBanner(); return; }
+  const take = buildTake(R.word, R.frames, { word: R.word, cal: { open: cal.open, closed: cal.closed } });
+  take.name = `${R.word}_${stamp(R.startedAt)}.csv`;
+  R.pending = take;
+  startPlayer(take, "review");
+  showBanner(`New take: ${R.word}`, `${take.t[take.t.length - 1].toFixed(2)} s · ${take.frames.length} frames · path ${(take.len * 100).toFixed(0)} cm\nWatch it. Approve if it is right.`,
+    [["✓ Approve and save", "green", approvePending], ["✗ Delete", "red", discardPending]]);
+}
+async function approvePending() {
+  const take = R.pending; if (!take) return;
+  if (!hasStore() && !(await pickFolder())) { logLine("Nowhere to save yet; the take is still waiting."); return; }
+  try {
+    const meta = {
+      word: take.word, timestamp: R.startedAt.toISOString(), local_time: stampNice(take.name.slice(take.word.length + 1, -4)),
+      frames: take.frames.length, duration_s: +take.t[take.t.length - 1].toFixed(3), rate_hz: +take.rate.toFixed(1),
+      median_ms: MEDIAN_MS, median_samples: take.nMed, path_len_m: +take.len.toFixed(3),
+      map: fmap.map(i => CH_NAMES[i]), v_open: cal.open, v_closed: cal.closed, cal_source: cal.source,
+      mount_B: mount.B, head_q: headQ, firmware_info: S.info || null, source: "web/sign_recorder.html",
+      shown_mr_variant: mrMode,
+      columns: {
+        t_ms: "board time (ms)", "f0..f4": "0-1 display value per sensor (depends on calibration, not for the model)",
+        "uv0..uv4": "raw ADC, microvolts", "v0..v4": "raw volts", "m0..m4": "centred 170 ms median of v",
+        mr_avg: "middle+ring finger = (m2 + m3) / 2", mr_ring: "middle+ring finger = m3 (ring only)", mr_mid: "middle+ring finger = m2 (middle only)",
+        "ax..az": "BNO055 linear acceleration, m/s², sensor frame", "qw..qz": "BNO055 unit quaternion (sensor -> world)",
+        sgam: "BNO055 calibration", flags: "firmware flags" },
+      sensor_order: "0 thumb, 1 index, 2 middle, 3 ring, 4 pinky",
+      model_fingers: "thumb (m0), index (m1), middle+ring (one of mr_avg / mr_ring / mr_mid), pinky (m4)",
+    };
+    if (SERVER.on) {
+      const r = await fetch("/api/save", { method: "POST", headers: { "Content-Type": "application/json" },
+                                           body: JSON.stringify({ word: take.word, name: take.name, csv: takeCsv(take), meta }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+    } else {
+      const wd = await dirH.getDirectoryHandle(take.word, { create: true });
+      const write = async (name, text) => { const w = await (await wd.getFileHandle(name, { create: true })).createWritable(); await w.write(text); await w.close(); };
+      await write(take.name, takeCsv(take));
+      await write(take.name.replace(/\.csv$/, ".json"), JSON.stringify(meta, null, 2));
+    }
+    logLine(`Saved: data\\recordings\\${take.word}\\${take.name}`);
+    R.pending = null; hideBanner();
+    $("wordNew").value = "";
+    await refreshList();
+    $("wordSel").value = take.word; updateRecHint();
+    P.mode = "play";   // keep playing the same take (now selected in the list)
+    $("playInfo").textContent = playInfoText(take);
+    renderTakes();
+  } catch (e) { logLine("Could not write: " + e.message); }
+}
+function discardPending() {
+  if (!R.pending) return;
+  logLine(`Deleted (not saved): ${R.pending.name}`);
+  R.pending = null; hideBanner(); stopPlayer();
+}
+function showBanner(title, text, btns) {
+  $("banner").style.display = "block";
+  $("bannerTitle").textContent = title; $("bannerText").textContent = text;
+  $("bannerTitle").style.color = title.startsWith("●") ? "#f87171" : "";
+  const b = $("bannerBtns"); b.innerHTML = "";
+  btns.forEach(([label, cls, fn]) => { const e = document.createElement("button"); e.textContent = label; e.className = cls; e.onclick = fn; b.appendChild(e); });
+}
+function hideBanner() { $("banner").style.display = "none"; }
+
+// ======================================================================== player
+const P = { take: null, mode: "live", playing: false, t: 0, lastPerf: 0 };
+const playInfoText = take => `${take.word} · ${take.name}${P.mode === "review" ? " (waiting for approval)" : ""} · ${take.t[take.t.length - 1].toFixed(2)} s · path ${(take.len * 100).toFixed(0)} cm`;
+function startPlayer(take, mode) {
+  Object.assign(P, { take, mode, playing: true, t: 0, lastPerf: performance.now() });
+  $("btnPlay").disabled = false; $("btnPlay").textContent = "❚❚ Pause"; $("seek").disabled = false; $("btnLive").disabled = false;
+  $("playInfo").textContent = playInfoText(take);
+  setTrail(take);
+  drawSpeed();
+}
+function stopPlayer() {
+  Object.assign(P, { take: null, mode: "live", playing: false });
+  $("btnPlay").disabled = true; $("btnPlay").textContent = "▶ Play"; $("seek").disabled = true; $("btnLive").disabled = true;
+  $("playInfo").textContent = "No recording selected. Showing live data."; setTrail(null); drawSpeed(); renderTakes();
+}
+function playerIndex() {
+  const t = P.take.t; let lo = 0, hi = t.length - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (t[mid] <= P.t) lo = mid; else hi = mid - 1; }
+  return lo;
+}
+function stepPlayer() {
+  if (!P.take) return -1;
+  const now = performance.now(), T = P.take.t[P.take.t.length - 1];
+  if (P.playing) {
+    P.t += (now - P.lastPerf) / 1000 * parseFloat($("rate").value);
+    if (P.t > T) {
+      if ($("optLoop").checked || P.mode === "review") P.t = P.t - T > 0.6 ? 0 : P.t;   // short pause at the end, then restart
+      else { P.t = T; P.playing = false; $("btnPlay").textContent = "▶ Play"; }
+    }
+  }
+  P.lastPerf = now;
+  $("seek").value = Math.round(Math.min(1, P.t / (T || 1)) * 1000);
+  return playerIndex();
+}
+
+// ======================================================================== 3D scene (hand model as in hand_twin)
+const view = $("view");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio || 1);
+renderer.outputEncoding = THREE.sRGBEncoding;
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0f1216);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 200);
+scene.add(new THREE.HemisphereLight(0xdde6ff, 0x1a1e24, 0.55));
+const sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(3, 6, 2); scene.add(sun);
+const fill = new THREE.DirectionalLight(0x99aaff, 0.35); fill.position.set(-3, 1, -2); scene.add(fill);
+const grid = new THREE.GridHelper(12, 12, 0x2f3742, 0x222830); grid.position.y = -2.2; scene.add(grid);   // 1 square = 10 cm
+
+// world: BNO world axes (x forward, y left, z up; after heading reset) -> three.js (y up)
+const world = new THREE.Group();
+world.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 1, 0)));
+scene.add(world);
+const carrier = new THREE.Group();   // position (path)
+world.add(carrier);
+const hand = new THREE.Group();      // orientation
+carrier.add(hand);
+// LEFT hand: the model is built as a right hand and mirrored across the hand's y axis (thumb side).
+// The orientation maths (hand frame x fingers, y left, z back of hand) is the same for both hands.
+const handModel = new THREE.Group();
+handModel.scale.set(1, -1, 1);
+hand.add(handModel);
+
+const FCOL5 = ["#ef4444", "#f59e0b", "#10b981", "#10b981", "#a855f7"];   // middle and ring share a colour: one finger for the model
+const gloveM = new THREE.MeshStandardMaterial({ color: 0xaeb6c1, roughness: 0.9 });
+const cuffM = new THREE.MeshStandardMaterial({ color: 0x5b6472, roughness: 0.9 });
+function capsule(r, len, mat) {
+  const m = new THREE.Mesh(new THREE.CapsuleGeometry(r * SC, Math.max(0.001, (len - 2 * r) * SC), 6, 16), mat);
+  m.rotation.z = -Math.PI / 2; m.position.x = len * SC / 2; return m;
+}
+const palm = new THREE.Mesh(new THREE.BoxGeometry(0.095 * SC, 0.085 * SC, 0.026 * SC, 2, 2, 1), gloveM);
+palm.position.set(0.0475 * SC, 0.002 * SC, 0); handModel.add(palm);
+const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.036 * SC, 0.038 * SC, 0.028 * SC, 24), cuffM);
+wrist.rotation.z = Math.PI / 2; wrist.position.x = -0.012 * SC; wrist.scale.set(1, 1, 0.5); handModel.add(wrist);
+const board = new THREE.Mesh(new THREE.BoxGeometry(0.035 * SC, 0.028 * SC, 0.008 * SC), new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.5 }));
+board.position.set(0.035 * SC, 0, 0.018 * SC); handModel.add(board);
+const fingerJoints = [];
+function makeFinger(i, base, splayDeg, lens, r0, rootEuler) {
+  const root = new THREE.Group();
+  root.position.set(base[0] * SC, base[1] * SC, base[2] * SC);
+  if (rootEuler) root.rotation.copy(rootEuler); else root.rotation.z = THREE.MathUtils.degToRad(splayDeg);
+  handModel.add(root);
+  const joints = []; let parent = root;
+  lens.forEach((L, k) => {
+    const j = new THREE.Group(); if (k > 0) j.position.x = lens[k - 1] * SC; parent.add(j);
+    const mat = k === lens.length - 1 ? new THREE.MeshStandardMaterial({ color: FCOL5[i], roughness: 0.6 }) : gloveM;
+    j.add(capsule(r0 * (1 - 0.1 * k), L, mat)); joints.push(j); parent = j;
+  });
+  fingerJoints[i] = joints;
+}
+makeFinger(1, [0.093, 0.031, 0], 5, [0.046, 0.026, 0.020], 0.0095);
+makeFinger(2, [0.095, 0.010, 0], 0, [0.050, 0.030, 0.022], 0.0098);
+makeFinger(3, [0.093, -0.011, 0], -5, [0.047, 0.028, 0.020], 0.0092);
+makeFinger(4, [0.088, -0.031, 0], -11, [0.036, 0.021, 0.018], 0.0082);
+makeFinger(0, [0.022, 0.036, -0.006], 0, [0.042, 0.032, 0.026], 0.0115,
+  new THREE.Euler(THREE.MathUtils.degToRad(-50), THREE.MathUtils.degToRad(8), THREE.MathUtils.degToRad(50), "ZYX"));
+const FLEX_DEG = [[30, 45, 65], [80, 100, 65], [80, 100, 65], [80, 100, 65], [80, 100, 65]];
+const shown = [0, 0, 0, 0, 0];
+function poseFingers(f5, smooth) {
+  for (let i = 0; i < 5; i++) {
+    shown[i] = smooth ? shown[i] + (f5[i] - shown[i]) * 0.5 : f5[i];
+    fingerJoints[i].forEach((j, k) => { j.rotation.y = THREE.MathUtils.degToRad(FLEX_DEG[i][k] * shown[i]); });
+  }
+}
+const target = new THREE.Quaternion();
+function poseHand(q, B, H, pos, smooth) {
+  const d = qmul(qconj(H), qmul(q, B));
+  target.set(d[1], d[2], d[3], d[0]);
+  if (smooth) hand.quaternion.slerp(target, 0.35); else hand.quaternion.copy(target);
+  const pw = $("optMove").checked ? qrot(qconj(H), pos) : [0, 0, 0];
+  carrier.position.set(pw[0] * SC, pw[1] * SC, pw[2] * SC);
+}
+
+// Path line: colour = speed (blue slow -> yellow -> red fast, saturates at 1.5 m/s)
+let trail = null;
+const trailMat = new THREE.LineBasicMaterial({ vertexColors: true });
+const headDot = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+world.add(headDot);
+function speedColor(s) { const c = new THREE.Color(); c.setHSL(0.62 - 0.62 * Math.min(1, s / 1.5), 0.85, 0.55); return c; }
+function setTrail(take) {
+  if (trail) { world.remove(trail); trail.geometry.dispose(); trail = null; }
+  if (!take) return;
+  const H = take.meta.head_q || headQ, pts = [], cols = [];
+  take.pos.forEach((p, k) => {
+    const w = qrot(qconj(H), p); pts.push(w[0] * SC, w[1] * SC, w[2] * SC);
+    const c = speedColor(take.speed[k]); cols.push(c.r, c.g, c.b);
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
+  trail = new THREE.Line(g, trailMat); world.add(trail);
+}
+
+// Speed graph
+function drawSpeed(k) {
+  const cv = $("speedCv"), r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  cv.width = Math.max(1, r.width * dpr); cv.height = Math.max(1, r.height * dpr);
+  const g = cv.getContext("2d"), W = cv.width, Hh = cv.height;
+  g.clearRect(0, 0, W, Hh);
+  const take = P.take; if (!take) return;
+  const T = take.t[take.t.length - 1] || 1, vmax = Math.max(0.3, ...take.speed) * 1.1;
+  g.strokeStyle = "#2a3039"; g.lineWidth = 1;
+  for (let s = 0.5; s < vmax; s += 0.5) { const y = Hh - s / vmax * Hh; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  g.strokeStyle = "#38bdf8"; g.lineWidth = 1.5 * dpr; g.beginPath();
+  take.t.forEach((t, i) => { const x = t / T * W, y = Hh - take.speed[i] / vmax * Hh; i ? g.lineTo(x, y) : g.moveTo(x, y); });
+  g.stroke();
+  if (k != null && k >= 0) { const x = take.t[k] / T * W; g.strokeStyle = "#fbbf24"; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, Hh); g.stroke(); }
+  g.fillStyle = "#8b94a3"; g.font = `${10 * dpr}px system-ui`; g.fillText(`peak ${Math.max(...take.speed).toFixed(2)} m/s`, 4 * dpr, 12 * dpr);
+}
+
+// camera
+const CAM0 = { az: 2.35, el: 0.45, dist: 7.5 };
+const camState = { ...CAM0, target: new THREE.Vector3(0, -0.2, 0) };
+function placeCamera() {
+  const { az, el, dist, target: t } = camState;
+  camera.position.set(t.x + dist * Math.cos(el) * Math.sin(az), t.y + dist * Math.sin(el), t.z + dist * Math.cos(el) * Math.cos(az));
+  camera.lookAt(t);
+}
+let drag = null;
+renderer.domElement.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, az: camState.az, el: camState.el }; renderer.domElement.setPointerCapture(e.pointerId); });
+renderer.domElement.addEventListener("pointermove", e => { if (!drag) return; camState.az = drag.az - (e.clientX - drag.x) * 0.008; camState.el = Math.max(-1.2, Math.min(1.45, drag.el + (e.clientY - drag.y) * 0.008)); });
+renderer.domElement.addEventListener("pointerup", () => { drag = null; });
+renderer.domElement.addEventListener("wheel", e => { e.preventDefault(); camState.dist = Math.max(2, Math.min(25, camState.dist * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: false });
+renderer.domElement.addEventListener("dblclick", () => Object.assign(camState, CAM0));
+function viewPreset(az, el) { camState.az = az; camState.el = el; }
+function resize() {
+  const r = view.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix();
+  drawSpeed(P.take ? playerIndex() : null);
+}
+new ResizeObserver(resize).observe(view);
+
+// ======================================================================== panel + loop
+const fingerEls = ROWS.map(([name, col]) => {
+  const row = document.createElement("div"); row.className = "finger";
+  row.innerHTML = `<span style="color:${col}">${name}</span><div class="bar"><i style="background:${col}"></i></div><span class="v">0.00</span>`;
+  $("fingers").appendChild(row);
+  return { bar: row.querySelector("i"), v: row.querySelector(".v") };
+});
+function updatePanel(g, f5, speed) {
+  const t = S.tms;
+  if (t.length > 10) { const span = t[t.length - 1] - t[0]; S.rateHz = span > 0 ? (t.length - 1) * 1000 / span : 0; }
+  const live = performance.now() - S.lastRx < 1000;
+  $("rateHz").textContent = live ? `${S.rateHz.toFixed(0)} Hz` : "no data";
+  if (port) $("status").textContent = live ? `Live, ${S.rateHz.toFixed(0)} Hz` : "Connected, waiting for data…";
+  for (let i = 0; i < 4; i++) { fingerEls[i].bar.style.width = (g[i] * 100).toFixed(0) + "%"; fingerEls[i].v.textContent = g[i].toFixed(2); }
+  $("mrRaw").textContent = `Sensors: middle ${f5[2].toFixed(2)} · ring ${f5[3].toFixed(2)} · average ${((f5[2] + f5[3]) / 2).toFixed(2)}. All three are saved in every take.`;
+  $("speed").textContent = `${speed.toFixed(2)} m/s`;
+  $("pathLen").textContent = P.take ? `${(P.take.len * 100).toFixed(0)} cm` : "–";
+  $("sgam").textContent = S.sgam;
+  const cs = $("calState");
+  cs.textContent = cal.open && cal.closed ? `Calibrated (${cal.source}). Axes: ${mount.source}.`
+    : cal.open ? "Open hand captured, Fist still needed." : "Not calibrated: Open hand, then Fist (or the 3-round calibration in hand_twin).";
+  cs.style.color = cal.open && cal.closed ? "" : "var(--warn)";
+  if (R.on && R.frames.length) $("bannerText").textContent = `Do the sign, then press Stop (or Space).\n${((R.frames[R.frames.length - 1].t_ms - R.frames[0].t_ms) / 1000).toFixed(1)} s / ${MAX_REC_S} s`;
+}
+function loop() {
+  let f5, speed;
+  const k = stepPlayer();
+  if (k >= 0) {
+    const tk = P.take;
+    f5 = tk.flex[k];
+    poseHand(tk.q[k], tk.meta.mount_B || mount.B, tk.meta.head_q || headQ, tk.pos[k], false);
+    const w = qrot(qconj(tk.meta.head_q || headQ), tk.pos[k]);
+    headDot.visible = true; headDot.position.set(w[0] * SC, w[1] * SC, w[2] * SC);
+    speed = tk.speed[k];
+    drawSpeed(k);
+  } else {
+    f5 = [0, 1, 2, 3, 4].map(i => flexOf(cal, i, S.med[i]));
+    poseHand(S.q, mount.B, headQ, S.pos, true);
+    headDot.visible = false;
+    speed = Math.hypot(...S.vel);
+  }
+  const g = fourFingers(f5);
+  poseFingers(handPose(g), k < 0);
+  if (trail) trail.visible = $("optTrail").checked;
+  placeCamera();
+  renderer.render(scene, camera);
+  updatePanel(g, f5, speed);
+  requestAnimationFrame(loop);
+}
+
+// ======================================================================== guided calibration (same as hand_twin)
+// Pose 1 (open hand): arm in front, palm down, hand level, fingers straight -> open volts, palm normal, heading.
+// Pose 2 (fist): arm hanging at the side, tight fist -> fist volts, finger axis (along gravity).
+// Each pose waits for Capture (or Enter), then records 2 s after a 0.5 s settle. ROUNDS pairs; each value is the
+// median over the rounds. Saved to the same localStorage keys as hand_twin, so both pages share it.
+const norm3 = v => { const n = Math.hypot(v[0], v[1], v[2]) || 1; return v.map(c => c / n); };
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+function quatFromBasis(x, y, z) {
+  const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...x), new THREE.Vector3(...y), new THREE.Vector3(...z)));
+  return [q.w, q.x, q.y, q.z];
+}
+const downInSensor = () => norm3(qrot(qconj(S.q), [0, 0, -1]));   // gravity direction in sensor axes
+function buildMount(palmDown, fingersDown) {
+  const zs = palmDown.map(c => -c);                                     // back of the hand = up when the palm faces down
+  const xs = norm3(fingersDown.map((c, i) => c - dot3(fingersDown, zs) * zs[i]));   // finger direction, perpendicular to z
+  mount.B = quatFromBasis(xs, cross3(zs, xs), zs);
+  mount.source = "calibrated";
+  try { localStorage.setItem("tedge_mount", JSON.stringify({ B: mount.B, palmDown, fingersDown, source: "kalibre" })); } catch (e) {}
+}
+const G = { active: false, timer: null, step: 0, round: 0, phase: "", t0: 0, flex: [], down: [0, 0, 0], q: null, res: {} };
+const POSES = [
+  { title: "OPEN HAND", key: "open", text: "Stretch your arm out in front of you.\nPalm facing the floor, hand level, fingers straight and together.\nThumb against the index finger.\nPress Capture (or Enter) when ready, then hold still for 2 s." },
+  { title: "FIST", key: "closed", text: "Let your arm hang loosely at your side.\nMake a tight fist, thumb closed over the fingers.\nPress Capture (or Enter) when ready, then hold still for 2 s." },
+];
+const HOLD_S = 2.0, SETTLE_S = 0.5, ROUNDS = 3;
+const poseTitle = p => `Round ${G.round + 1} / ${ROUNDS} · ${p.title}`;
+function guidedStart() {   // always starts over
+  clearInterval(G.timer);
+  if (R.on || R.pending) { logLine("Finish the current take first."); return; }
+  if (performance.now() - S.lastRx > 1000) { logLine("No data coming in for calibration (Connect or Demo)."); return; }
+  stopPlayer();
+  Object.assign(G, { active: true, step: 0, round: 0, res: { open: [], closed: [] } });
+  capt.mode = null;
+  guidedWait();
+}
+function guidedWait() {
+  const p = POSES[G.step];
+  G.phase = "wait";
+  showBanner(poseTitle(p), p.text, [["Capture", "green", guidedGo], ["Cancel", "", guidedCancel]]);
+}
+function guidedGo() {
+  if (!G.active || G.phase !== "wait") return;
+  Object.assign(G, { phase: "hold", t0: performance.now() / 1000, flex: [[], [], [], [], []], down: [0, 0, 0], q: null });
+  showBanner(poseTitle(POSES[G.step]), "Recording, hold still…", [["Cancel", "", guidedCancel]]);
+  clearInterval(G.timer);
+  G.timer = setInterval(guidedTick, 40);
+}
+function guidedTick() {
+  const p = POSES[G.step], el = performance.now() / 1000 - G.t0;
+  $("bannerText").textContent = `Recording, hold still… ${Math.max(0, HOLD_S + SETTLE_S - el).toFixed(1)} s`;
+  if (el >= SETTLE_S) {   // the first 0.5 s is skipped: the small movement from pressing the button settles
+    for (let i = 0; i < 5; i++) if (S.med[i] != null) G.flex[i].push(S.med[i]);
+    const d = downInSensor(); for (let k = 0; k < 3; k++) G.down[k] += d[k];
+    if (!G.q) G.q = [...S.q];
+  }
+  if (el >= SETTLE_S + HOLD_S) {
+    clearInterval(G.timer);
+    G.res[p.key].push({ v: G.flex.map(a => a.length ? median(a) : null), down: G.down.slice(), q: G.q,
+                        spread: G.flex.map(a => a.length ? Math.max(...a) - Math.min(...a) : 0) });
+    if (++G.step >= POSES.length) { G.step = 0; G.round++; }
+    if (G.round < ROUNDS) guidedWait(); else guidedFinish();
+  }
+}
+function combineRounds(rs) {   // per finger: median over rounds; gravity: sum over rounds; heading: last open-hand round
+  const v = [0, 1, 2, 3, 4].map(i => rs.some(r => r.v[i] == null) ? null : median(rs.map(r => r.v[i])));
+  return { v, down: norm3([0, 1, 2].map(k => rs.reduce((s, r) => s + r.down[k], 0))), q: rs[rs.length - 1].q,
+           spread: [0, 1, 2, 3, 4].map(i => Math.max(...rs.map(r => r.spread[i]))),
+           rounds: [0, 1, 2, 3, 4].map(i => rs.some(r => r.v[i] == null) ? 0 : Math.max(...rs.map(r => r.v[i])) - Math.min(...rs.map(r => r.v[i]))) };
+}
+function guidedFinish() {
+  clearInterval(G.timer); G.active = false; G.phase = "";
+  const o = combineRounds(G.res.open), c = combineRounds(G.res.closed);
+  const done = [["Close", "", hideBanner], ["Calibrate again", "green", guidedStart]];
+  if (o.v.some(v => v == null) || c.v.some(v => v == null)) { showBanner("Calibration failed", "Some fingers sent no data.", done); return; }
+  cal.open = o.v; cal.closed = c.v; cal.source = "3-round calibration";
+  try { localStorage.setItem("tedge_cal", JSON.stringify({ v_open: cal.open, v_closed: cal.closed, map: fmap.map(i => CH_NAMES[i]).join(","), t: new Date().toISOString() })); } catch (e) {}
+  const NAMES = ["Thumb", "Index", "Middle", "Ring", "Pinky"];
+  const spans = o.v.map((v, i) => v - c.v[i]);
+  const major = Math.sign(spans.filter(s => Math.abs(s) >= 0.02).reduce((a, s) => a + Math.sign(s), 0)) || 1;
+  const bad = spans.map((s, i) => Math.abs(s) < 0.02 ? `${NAMES[i]}: no response` : Math.sign(s) !== major ? `${NAMES[i]}: reversed?` : null).filter(Boolean);
+  const ang = Math.acos(Math.max(-1, Math.min(1, dot3(o.down, c.down)))) * 180 / Math.PI;
+  const axisOk = ang > 55 && ang < 125;
+  let axisMsg;
+  if (axisOk) { buildMount(o.down, c.down); resetHeading(o.q); axisMsg = `axes calibrated (${ang.toFixed(0)}° between the poses)`; }
+  else axisMsg = `axes NOT updated: ${ang.toFixed(0)}° between the poses (should be about 90°)`;
+  const shaky = o.spread.map((s, i) => Math.max(s, c.spread[i]) > Math.abs(spans[i]) * 0.5 ? NAMES[i] : null).filter(Boolean);
+  const uneven = o.rounds.map((r, i) => Math.max(r, c.rounds[i]) > Math.abs(spans[i]) * 0.3 ? NAMES[i] : null).filter(Boolean);
+  const mv = a => a.map(x => (x * 1000).toFixed(0)).join(" / ");
+  const lines = [`Open - fist (mV): ${mv(spans)}`, `Between rounds (mV): ${mv(o.rounds.map((r, i) => Math.max(r, c.rounds[i])))}`, axisMsg];
+  if (bad.length) lines.push("⚠ " + bad.join(", "));
+  if (shaky.length) lines.push("⚠ Moved while capturing: " + shaky.join(", "));
+  if (uneven.length) lines.push("⚠ Rounds did not agree: " + uneven.join(", "));
+  logLine(`3-round calibration: ${lines.join("; ")}`);
+  showBanner(bad.length || shaky.length || uneven.length || !axisOk ? "Calibration done, with warnings" : "Calibration done ✓", lines.join("\n"), done);
+}
+function guidedCancel() { clearInterval(G.timer); G.active = false; G.phase = ""; hideBanner(); }
+
+// ======================================================================== buttons
+function resetHeading(qAt) {   // the fingers' horizontal direction becomes "forward" (qAt: pose to use, default now)
+  const f = qrot(qmul(qAt || S.q, mount.B), [1, 0, 0]);
+  if (Math.hypot(f[0], f[1]) < 0.3) { logLine("Could not reset the heading: the fingers are not horizontal."); return; }
+  const psi = Math.atan2(f[1], f[0]);
+  headQ = [Math.cos(psi / 2), 0, 0, Math.sin(psi / 2)];
+  try { localStorage.setItem("tedge_rec_head", JSON.stringify(headQ)); } catch (e) {}
+  logLine(`Heading reset (${(psi * 180 / Math.PI).toFixed(0)}°).`);
+}
+$("btnConnect").onclick = connect;
+$("btnDisconnect").onclick = disconnect;
+$("btnDemo").onclick = startDemo;
+$("btnFolder").onclick = pickFolder;
+$("btnOpen").onclick = () => startCapture("open");
+$("btnClosed").onclick = () => startCapture("closed");
+$("btnHead").onclick = () => resetHeading();
+$("btnGuided").onclick = guidedStart;
+$("btnRec").onclick = toggleRec;
+$("mrSel").value = mrMode;
+$("mrSel").onchange = () => { mrMode = $("mrSel").value; try { localStorage.setItem("tedge_mr_mode", mrMode); } catch (e) {} };
+$("wordSel").onchange = () => { $("wordNew").value = ""; updateRecHint(); };
+$("wordNew").oninput = updateRecHint;
+$("btnPlay").onclick = () => {
+  if (!P.take) return;
+  P.playing = !P.playing; P.lastPerf = performance.now();
+  if (P.playing && P.t >= P.take.t[P.take.t.length - 1]) P.t = 0;
+  $("btnPlay").textContent = P.playing ? "❚❚ Pause" : "▶ Play";
+};
+$("seek").oninput = () => { if (!P.take) return; P.t = $("seek").value / 1000 * P.take.t[P.take.t.length - 1]; };
+$("btnLive").onclick = () => { if (R.pending) { logLine("Approve or delete the new take first."); return; } stopPlayer(); };
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" && e.target.type === "text") { if (e.key === "Enter") e.target.blur(); return; }
+  if (e.target.tagName === "SELECT") return;
+  if (e.key === "Enter" && G.active && G.phase === "wait") { e.preventDefault(); guidedGo(); return; }
+  if (e.code === "Space") { e.preventDefault(); toggleRec(); }
+  else if (e.key === "Enter" && R.pending) { e.preventDefault(); approvePending(); }
+  else if (e.key === "Escape" && R.pending) { e.preventDefault(); discardPending(); }
+});
+if (!("serial" in navigator)) logLine("Warning: this browser has no Web Serial. Use Chrome or Edge (the demo still works).");
+updateRecHint();
+resize();
+loop();
+</script>
+</body>
+</html>
