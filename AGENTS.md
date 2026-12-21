@@ -99,8 +99,7 @@ Not: karelerin büyük kısmında bit3 (geç) set ama kare kaybı yok; incelenme
 ## Model verisi
 
 Hedef: model **eldivenin ESP32'sinde** çalışır (edge). Eldiveni 2 kişi takar, **sol elde**. İşaretler tek elle
-yapılan dinamik ASL kelimeleri; ilk liste (19 Aralık, Furkan onayladı): HELLO, THANK_YOU, PLEASE, SORRY,
-YES, NO, WHERE, WATER, EAT, DRINK, MILK, I_LOVE_YOU + REST (dinlenme). Plan: kişi başına en az 4 takış,
+yapılan dinamik ASL kelimeleri; kelimeler kayıt sırasında seçiliyor (sabit liste yok). Plan: kişi başına en az 4 takış,
 takışta kelime başına 15 tekrar; başarı görülmemiş takışta ve görülmemiş kişide ölçülür.
 
 `sign_session.py` takış klasörü: `session.json` (kişi, el, firmware INFO, eşleme, aralıklar, kalibrasyon
