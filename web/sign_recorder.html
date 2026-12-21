@@ -52,6 +52,12 @@
   .take:hover { background: #232a33; }
   .take.sel { background: #1e3a5f; }
   .take span { color: var(--muted); }
+  .take .tk-text { flex: 1; display: flex; justify-content: space-between; gap: 8px; min-width: 0; }
+  .take .tk-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .take .tk-text .tk-when { color: var(--text); flex-shrink: 0; overflow: visible; }
+  .take button.trash { background: transparent; border: 0; padding: 0 4px; margin-left: 6px; color: var(--muted); line-height: 0; }
+  .take button.trash:hover { color: var(--bad); background: #3a1d1d; }
+  .take button.trash svg { width: 15px; height: 15px; }
   #speedCv { width: 100%; height: 70px; display: block; background: #12161b; border-radius: 4px; margin-top: 6px; }
   #seek { width: 100%; }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
@@ -579,8 +585,10 @@ function renderTakes() {
       const r = document.createElement("div"); r.className = "take";
       if (P.take && P.take.word === w && P.take.name === fn) r.classList.add("sel");
       const who = whoOf(w, fn);
-      r.innerHTML = `${stampNice(fn)}${who ? " · " + who : ""}<span>${fn}</span>`;
+      r.innerHTML = `<div class="tk-text"><span class="tk-when">${stampNice(fn)}${who ? " · " + who : ""}</span><span title="${fn}">${fn}</span></div>` +
+        `<button class="trash" title="Delete this take (CSV + JSON)">${TRASH_SVG}</button>`;
       r.onclick = () => openTake(w, fn);
+      r.querySelector("button.trash").onclick = e => { e.stopPropagation(); confirmDelete(w, fn); };
       d.appendChild(r);
     }
     box.appendChild(d);
@@ -729,21 +737,30 @@ async function dtwGuess(word, name) {
     return null;
   }
 }
-async function deleteSaved(take) {   // removes a take that was just saved (CSV + JSON)
+const TRASH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
+async function deleteTake(word, name) {   // removes a saved take (CSV + JSON) from disk
   try {
     if (SERVER.on) {
       const r = await fetch("/api/delete", { method: "POST", headers: { "Content-Type": "application/json" },
-                                             body: JSON.stringify({ word: take.word, name: take.name }) });
+                                             body: JSON.stringify({ word, name }) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
     } else {
-      const wd = await dirH.getDirectoryHandle(take.word);
-      await wd.removeEntry(take.name);
-      try { await wd.removeEntry(take.name.replace(/\.csv$/, ".json")); } catch (e) {}
+      const wd = await dirH.getDirectoryHandle(word);
+      await wd.removeEntry(name);
+      try { await wd.removeEntry(name.replace(/\.csv$/, ".json")); } catch (e) {}
     }
-    logLine(`Deleted: recordings\\${take.word}\\${take.name}`);
-    hideBanner(); stopPlayer(); await refreshList();
-  } catch (e) { logLine("Could not delete: " + e.message); }
+    logLine(`Deleted: recordings\\${word}\\${name}`);
+    if (P.take && P.take.word === word && P.take.name === name) { hideBanner(); stopPlayer(); }
+    await refreshList();
+    return true;
+  } catch (e) { logLine("Could not delete: " + e.message); return false; }
+}
+async function deleteSaved(take) { if (await deleteTake(take.word, take.name)) { hideBanner(); stopPlayer(); } }
+function confirmDelete(word, name) {   // trash button in the take list
+  if (R.on || R.pending) { logLine("Finish the current take first."); return; }
+  if (!confirm(`Delete this take for good?\n\nrecordings\\${word}\\${name}\n(and its .json)\n\nThis cannot be undone.`)) return;
+  deleteTake(word, name);
 }
 function rememberWho(who) {
   try {
