@@ -1,7 +1,7 @@
 """DTW sign recognition core: features, resampling, banded multivariate DTW, 1-NN classifier.
 
 Pure Python (stdlib only) so it runs on every machine in the project, and so it maps line for line onto the
-C++ recognizer planned for the glove's ESP32 (Desktop\\DTW\\dtw.cpp: same resampling, band and cost shape).
+C++ recognizer planned for the glove's ESP32 (firmware/DTWFitCheck/dtw.cpp: same resampling, band and cost shape).
 
 Pipeline per take (one recording of one sign)
   1. Flex: 170 ms centred median of the raw volts v0..v4 (the flex_diag window), then calibrated with the

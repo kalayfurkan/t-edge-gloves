@@ -159,6 +159,8 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json(404, {"error": "not found"})
             csv_path.unlink()
             csv_path.with_suffix(".json").unlink(missing_ok=True)
+            if not any(csv_path.parent.iterdir()):      # last take of the word: drop the empty folder too
+                csv_path.parent.rmdir()
             print(f"deleted {csv_path.relative_to(ROOT)}", flush=True)
             return self._json(200, {"ok": True})
         except Exception as e:

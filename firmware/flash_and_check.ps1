@@ -48,7 +48,7 @@ if ($LASTEXITCODE -ne 0) { Log "DERLEME HATASI"; exit 1 }
 
 Log "--- yukleme ($Port) ---"
 & $cli @cfgArgs upload -p $Port --fqbn $fqbn "$sketch" 2>&1 | ForEach-Object { Log "$_" }
-if ($LASTEXITCODE -ne 0) { Log "YUKLEME HATASI: port mesgul olabilir (glove_recorder / flex_diag / hand_twin / Serial Monitor kapat)"; exit 1 }
+if ($LASTEXITCODE -ne 0) { Log "YUKLEME HATASI: port mesgul olabilir (flex_diag / kayit sayfasi / Serial Monitor kapat)"; exit 1 }
 
 Log "--- kart ciktisi (8 s) ---"
 Start-Sleep -Seconds 3

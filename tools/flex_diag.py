@@ -2,7 +2,7 @@
 """
 Flex sensor diagnostic — guided tests that show whether each flex sensor works.
 
-Needs GloveStream v2 firmware (raw 8-input stream). Usage:
+Works over USB with the GloveStream firmware. Usage:
     python flex_diag.py --port COM6
     python flex_diag.py --map B0,A1,A0,A2,A3      # finger -> ADC input, thumb..pinky
     python flex_diag.py --analyze ../data/diagnostics/20261218_154407/raw.csv   # re-run analysis only

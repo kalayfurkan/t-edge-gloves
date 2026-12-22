@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Flex sensörlerinin DİRENCİNİ canlı gösterir (GloveStream v2 firmware'i ile).
+Flex sensörlerinin DİRENCİNİ canlı gösterir (USB üzerinden).
 
     python flex_ohm.py --port COM6
     python flex_ohm.py --rb 214                 # alt direnç (INx-1 ile GND arası ölçülen)

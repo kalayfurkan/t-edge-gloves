@@ -71,11 +71,13 @@
 <body>
 <header>
   <h1>T-Edge Sign Recorder</h1>
-  <button id="btnConnect" class="primary">Connect</button>
+  <button id="btnBle" class="primary" title="Wireless: the glove runs on battery">Connect Bluetooth</button>
+  <button id="btnConnect" title="With the USB cable">Connect USB</button>
   <button id="btnDisconnect" disabled>Disconnect</button>
   <button id="btnDemo">Demo (no glove)</button>
-  <button id="btnFolder" title="Pick the tedge-glove\recordings folder">Pick recordings folder</button>
+  <button id="btnFolder" title="Pick the recordings folder">Pick recordings folder</button>
   <button id="btnGuided" class="green" title="5 rounds of open hand + fist: calibrates the fingers and the sensor axes together. Later rounds weigh more.">Calibrate (5 rounds)</button>
+  <button id="btnLastCal" disabled title="No saved calibration yet">Use last calibration</button>
   <button id="btnOpen" title="Fingers only: open hand, fingers straight, hold still 1.5 s">Open hand</button>
   <button id="btnClosed" title="Tight fist, hold still 2 s">Fist</button>
   <button id="btnGraph" title="Show or hide the finger graph under the 3D hand">Hide finger graph</button>
@@ -208,7 +210,7 @@ const CH_NAMES = ["A0", "A1", "A2", "A3", "B0", "B1", "B2", "B3"];
 const READ_FAIL = -999999;
 const MEDIAN_MS = 170;          // median window from flex_diag (project decision)
 const MAX_REC_S = 10;           // a take stops on its own after this
-const TOL_OPEN = 0.05;          // same open-end tolerance as hand_twin
+const TOL_OPEN = 0.05;          // open-end tolerance: u below this shows as fully open
 const SC = 10;                  // 1 m = 10 units (1 unit = 10 cm)
 // Sensor order in data: 0 thumb, 1 index, 2 middle, 3 ring, 4 pinky.
 // mrSel picks how the fingers drive the hand on screen: "five" = every finger its own sensor (m0..m4),
@@ -242,23 +244,69 @@ function qrot(q, v) {
   return [v[0] + w * tx + (y * tz - z * ty), v[1] + w * ty + (z * tx - x * tz), v[2] + w * tz + (x * ty - y * tx)];
 }
 
-// ======================================================================== calibration (shared with hand_twin)
-// If hand_twin was calibrated in the same browser (localStorage), it is used here too.
+// ======================================================================== calibration
+// Nothing is applied when the page opens: an old calibration could belong to another person or another fit.
+// "Use last calibration" loads the newest one: from this browser, else from the newest recording on disk.
 let fmap = [4, 1, 0, 2, 3];
-const cal = { open: null, closed: null, source: "", rounds: null };
+const cal = { open: null, closed: null, source: "", rounds: null, time: null, reused: false, demo: false };
 const mount = { B: [1, 0, 0, 0], source: "default" };
 let headQ = [1, 0, 0, 0];
+let lastCal = null;   // { v_open, v_closed, rounds, map, t, who, mount_B, head_q }
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const niceTime = iso => { const d = new Date(iso); return isNaN(d) ? "time unknown" : `${d.getDate()} ${MONTHS[d.getMonth()]} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const validCal = c => c && [c.v_open, c.v_closed].every(a => Array.isArray(a) && a.length === 5 && a.every(x => Number.isFinite(+x)));
 try {
   const o = JSON.parse(localStorage.getItem("tedge_cal") || "null");
-  if (o && Array.isArray(o.v_open) && Array.isArray(o.v_closed)) {
-    cal.open = o.v_open.map(Number); cal.closed = o.v_closed.map(Number); cal.source = "hand_twin / earlier session";
-    if (o.rounds) cal.rounds = o.rounds;
-    if (o.map) fmap = o.map.split(",").map(t => CH_NAMES.indexOf(t.trim().toUpperCase()));
-    if (fmap.length !== 5 || fmap.some(x => x < 0)) fmap = [4, 1, 0, 2, 3];
+  if (validCal(o)) {
+    lastCal = o;
+    if (!o.mount_B) { const m = JSON.parse(localStorage.getItem("tedge_mount") || "null"); if (m && m.B) o.mount_B = m.B; }
+    if (!o.head_q) { const h = JSON.parse(localStorage.getItem("tedge_rec_head") || "null"); if (Array.isArray(h) && h.length === 4) o.head_q = h; }
   }
 } catch (e) {}
-try { const m = JSON.parse(localStorage.getItem("tedge_mount") || "null"); if (m && m.B) { mount.B = m.B; mount.source = "saved"; } } catch (e) {}
-try { const h = JSON.parse(localStorage.getItem("tedge_rec_head") || "null"); if (Array.isArray(h) && h.length === 4) headQ = h; } catch (e) {}
+function saveCal() {   // after a finished calibration; demo values are never kept
+  cal.time = new Date().toISOString(); cal.reused = false; cal.demo = !!demo;
+  if (demo) return;
+  lastCal = { v_open: cal.open, v_closed: cal.closed, rounds: cal.rounds, map: fmap.map(i => CH_NAMES[i]).join(","), t: cal.time,
+              who: currentWho(), mount_B: mount.B, head_q: headQ };
+  try { localStorage.setItem("tedge_cal", JSON.stringify(lastCal)); } catch (e) {}
+  showLastCal();
+}
+function showLastCal() {
+  const b = $("btnLastCal"); b.disabled = !lastCal;
+  b.textContent = lastCal ? `Use last calibration (${niceTime(lastCal.t)})` : "Use last calibration";
+  b.title = lastCal ? `Made ${niceTime(lastCal.t)}${lastCal.who ? " by " + lastCal.who : ""}. Good after a lost connection, as long as the glove stayed on.` : "No saved calibration yet";
+}
+async function findLastCal() {   // nothing in this browser: take the calibration stored with the newest recording
+  if (lastCal || !SERVER.on) return;
+  let best = null;
+  for (const [w, fs] of Object.entries(LIB.words)) for (const f of fs) { const st = (/(\d{8}_\d{6})\.csv$/.exec(f) || [])[1]; if (st && (!best || st > best.st)) best = { st, w, f }; }
+  if (!best) return;
+  try {
+    const m = await (await fetch(`/rec/${encodeURIComponent(best.w)}/${encodeURIComponent(best.f.replace(/\.csv$/, ".json"))}`, { cache: "no-store" })).json();
+    if (validCal(m)) lastCal = { v_open: m.v_open, v_closed: m.v_closed, rounds: m.cal_rounds || null, map: (m.map || []).join(","), t: m.cal_time || m.timestamp, who: m.who || "", mount_B: m.mount_B, head_q: m.head_q };
+  } catch (e) {}
+  showLastCal();
+}
+function useLastCal() {
+  if (!lastCal) return;
+  if (G.active || R.on) { logLine("Finish the calibration or the take first."); return; }
+  cal.open = lastCal.v_open.map(Number); cal.closed = lastCal.v_closed.map(Number); cal.rounds = lastCal.rounds || null;
+  cal.time = lastCal.t; cal.reused = true; cal.demo = false; cal.source = `last calibration, ${niceTime(lastCal.t)}`;
+  const m = (lastCal.map || "").split(",").map(t => CH_NAMES.indexOf(t.trim().toUpperCase()));
+  if (m.length === 5 && m.every(x => x >= 0)) fmap = m;
+  if (Array.isArray(lastCal.mount_B)) { mount.B = lastCal.mount_B; mount.source = "last calibration"; }
+  if (Array.isArray(lastCal.head_q)) headQ = lastCal.head_q;
+  const other = lastCal.who && currentWho() && lastCal.who !== currentWho();
+  logLine(`Using the calibration from ${niceTime(lastCal.t)}${lastCal.who ? " (" + lastCal.who + ")" : ""}.${other ? " ⚠ It was made by " + lastCal.who + ", not " + currentWho() + "." : ""} If the hand points the wrong way, press Reset heading.`);
+  hideBanner();
+}
+function askCalibration() {   // shown once data flows after connecting
+  if (cal.open && cal.closed && !cal.demo) { logLine("Calibration kept."); return; }
+  if (G.active || R.on || R.pending) return;
+  const b = [["Calibrate (5 rounds)", "green", guidedStart]];
+  if (lastCal) b.push([`Use last calibration (${niceTime(lastCal.t)})`, "", useLastCal]);
+  showBanner("Glove connected", lastCal ? `Calibrate if you just put the glove on.\nIf it only disconnected and stayed on your hand, the last calibration still fits${lastCal.who ? " (" + lastCal.who + ")" : ""}.` : "Calibrate the fingers before recording.", b);
+}
 
 function flexOf(c, i, v) {   // c: {open, closed}; v: median-filtered volts -> 0..1
   if (!c.open || !c.closed || v == null) return 0;
@@ -289,10 +337,10 @@ function captureFrame() {
   const vals = capt.samples.map(a => a.length ? median(a) : null);
   const m = capt.mode; capt.mode = null;
   if (vals.some(v => v == null)) { logLine("Some fingers sent no data."); return; }
-  cal[m] = vals; cal.source = "this page"; cal.rounds = null;
+  cal[m] = vals; cal.source = "open + fist buttons"; cal.rounds = null;
   if (m === "open") cal.closed = null;
   if (cal.open && cal.closed) {
-    try { localStorage.setItem("tedge_cal", JSON.stringify({ v_open: cal.open, v_closed: cal.closed, map: fmap.map(i => CH_NAMES[i]).join(","), t: new Date().toISOString() })); } catch (e) {}
+    saveCal();
     logLine("Calibration done. Open-fist difference (mV): " + cal.open.map((o, i) => ((o - cal.closed[i]) * 1000).toFixed(0)).join(" / "));
   } else logLine("Open hand captured. Now Fist.");
 }
@@ -301,7 +349,7 @@ function captureFrame() {
 // D,seq,t_ms,a0,a1,a2,a3,b0,b1,b2,b3,ax,ay,az,qw,qx,qy,qz,SGAM,flags,busy_us
 const S = { win: [[], [], [], [], []], raw: [null, null, null, null, null], med: [null, null, null, null, null], uv: [0, 0, 0, 0, 0],
             q: [1, 0, 0, 0], acc: [0, 0, 0], sgam: "----", flags: 0, tms: [], lastRx: 0, rateHz: 0, nominal: 125, info: "",
-            lastT: null, vel: [0, 0, 0], pos: [0, 0, 0] };
+            lastT: null, vel: [0, 0, 0], pos: [0, 0, 0], seq: null };
 const LAG = { min: null, lastT: 0, now: 0 };   // data delay meter
 const LV = { t: [], raw: [[], [], [], [], []], med: [[], [], [], [], []] };   // last 6 s for the live finger chart
 const FPS = { n: 0, t0: performance.now(), v: 0 };
@@ -311,7 +359,11 @@ const FPS = { n: 0, t0: performance.now(), v: 0 };
 const LIVE = { tauV: 0.6, tauP: 1.2, dead: 0.06 };   // s, s, m/s²
 
 function onFrame(p) {
-  const tms = +p[2];
+  const tms = +p[2], seq = +p[1], gap = S.seq == null ? 0 : seq - S.seq - 1;
+  S.seq = seq;
+  if (gap < 0 || gap > 60) { S.tms = []; S.lastT = null; }      // the board restarted, or a long pause
+  if (R.on && gap !== 0) { R.lost += Math.max(gap, 0); R.maxGap = gap < 0 ? Infinity : Math.max(R.maxGap, gap); }
+  if (LINK.ask) { LINK.ask = false; askCalibration(); }
   S.tms.push(tms); if (S.tms.length > 300) S.tms.shift();
   S.lastRx = performance.now();
   const uv = p.slice(3, 11).map(Number);
@@ -364,23 +416,97 @@ function handleLine(line) {
   logLine(line);
 }
 
-// ======================================================================== serial port
+// ======================================================================== connection: Bluetooth LE or USB
+const LINK = { kind: null, ask: false, lost: false };   // kind: null | "bluetooth" | "usb"; lost: Bluetooth is reconnecting
+function setLink(kind) {
+  LINK.kind = kind; LINK.lost = false;
+  $("btnBle").disabled = $("btnConnect").disabled = !!kind; $("btnDisconnect").disabled = !kind;
+  if (kind) { LINK.ask = true; LAG.min = null; S.seq = null; S.tms = []; S.lastT = null; $("status").textContent = "Connected, waiting for data…"; }
+  else if (!demo) $("status").textContent = "Not connected";
+}
+function dropTake(why) {   // a take cannot continue across a lost connection
+  if (G.active) guidedCancel();
+  if (!R.on) return;
+  R.on = false; R.frames = [];
+  $("btnRec").textContent = "● Start recording"; $("btnRec").className = "green";
+  showBanner("Take not saved", why + "\nRecord it again once the glove is back.", [["OK", "", hideBanner]]);
+}
+function disconnect() { return LINK.kind === "usb" ? closeUsb() : closeBle(); }
+
+// --- Bluetooth (firmware v5 and later; packet layout: see GloveStream.ino)
+const BLE = { name: "TEdge-Glove", svc: "7e0a0001-5c1b-4d8e-9a57-74656467650a", data: "7e0a0002-5c1b-4d8e-9a57-74656467650a",
+              info: "7e0a0003-5c1b-4d8e-9a57-74656467650a", dev: null, ch: null, on: false };
+const wait = ms => new Promise(res => setTimeout(res, ms));
+async function connectBle() {
+  if (!navigator.bluetooth) { showBanner("No Bluetooth in this browser", "Open this page in Chrome or Edge, and turn on Bluetooth on the computer.", [["OK", "", hideBanner]]); return; }
+  if (LINK.kind) return;
+  let dev;
+  try { dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [BLE.svc] }, { name: BLE.name }], optionalServices: [BLE.svc] }); }
+  catch (e) { if (e.name !== "NotFoundError") logLine("Bluetooth: " + e.message); return; }   // NotFoundError = the list was closed
+  stopDemo();
+  if (BLE.dev !== dev) { BLE.dev = dev; dev.addEventListener("gattserverdisconnected", bleLost); }
+  BLE.on = true;
+  $("btnBle").disabled = $("btnConnect").disabled = true; $("btnDisconnect").disabled = false;
+  for (let k = 1; k <= 3 && BLE.on; k++) {
+    $("status").textContent = `Connecting over Bluetooth…${k > 1 ? " (try " + k + ")" : ""}`;
+    try { await openBle(); setLink("bluetooth"); return; }
+    catch (e) { logLine("Bluetooth: " + e.message); try { dev.gatt.disconnect(); } catch (x) {} await wait(800); }
+  }
+  const failed = BLE.on; BLE.on = false; setLink(null);
+  if (failed) showBanner("Could not connect over Bluetooth", "Check that the glove is on and close, and that no other page or computer is connected to it.", [["Try again", "green", connectBle], ["OK", "", hideBanner]]);
+}
+async function openBle() {
+  const g = await BLE.dev.gatt.connect(), svc = await g.getPrimaryService(BLE.svc);
+  const text = new TextDecoder().decode(await (await svc.getCharacteristic(BLE.info)).readValue());
+  text.split("\n").forEach(handleLine);
+  if (BLE.ch) BLE.ch.removeEventListener("characteristicvaluechanged", onBleData);   // never two handlers after a reconnect
+  BLE.ch = await svc.getCharacteristic(BLE.data);
+  BLE.ch.addEventListener("characteristicvaluechanged", onBleData);
+  await BLE.ch.startNotifications();
+}
+const onBleData = e => blePacket(e.target.value);
+const i24 = (d, o) => (d.getUint8(o) << 8 | d.getUint8(o + 1) << 16 | d.getUint8(o + 2) << 24) >> 8;
+function blePacket(d) {
+  if (d.byteLength < 10 || d.getUint8(0) !== 1) return;
+  const n = d.getUint8(1), seq = d.getUint32(2, true), t0 = d.getUint32(6, true);
+  for (let k = 0, o = 10; k < n && o + 34 <= d.byteLength; k++, o += 34) {
+    const v = [1, 4, 7, 10, 13].map(x => i24(d, o + x)), m = [0, 1, 2, 3, 4, 5, 6].map(x => d.getInt16(o + 16 + 2 * x, true)), c = d.getUint8(o + 30);
+    onFrame(["D", seq + k, t0 + d.getUint8(o), v[0], v[1], v[2], v[3], v[4], READ_FAIL, READ_FAIL, READ_FAIL,
+             m[0] / 100, m[1] / 100, m[2] / 100, m[3] / 16384, m[4] / 16384, m[5] / 16384, m[6] / 16384,
+             [6, 4, 2, 0].map(b => c >> b & 3).join(""), d.getUint8(o + 31), d.getUint16(o + 32, true)]);
+  }
+}
+async function bleLost() {   // battery, distance or a restart: keep trying until it is back or Disconnect is pressed
+  if (!BLE.on || LINK.kind !== "bluetooth" || LINK.lost) return;
+  LINK.lost = true; logLine("Bluetooth connection lost. Reconnecting…");
+  dropTake("The Bluetooth connection was lost during the take.");
+  while (BLE.on) {
+    try { await openBle(); setLink("bluetooth"); logLine("Bluetooth is back."); return; } catch (e) { await wait(1500); }
+  }
+}
+function closeBle() {
+  BLE.on = false;
+  dropTake("You disconnected during the take.");
+  try { if (BLE.dev && BLE.dev.gatt.connected) BLE.dev.gatt.disconnect(); } catch (e) {}
+  setLink(null);
+}
+
+// --- USB
 let port = null, reader = null, pipeDone = null, keepReading = false;
-function setConnected(c) { $("btnConnect").disabled = c; $("btnDisconnect").disabled = !c; }
-async function connect() {
-  LAG.min = null;
-  if (!("serial" in navigator)) { alert("This browser has no Web Serial. Open the page in Chrome or Edge."); return; }
+async function connectUsb() {
+  if (!("serial" in navigator)) { showBanner("No USB serial in this browser", "Open this page in Chrome or Edge.", [["OK", "", hideBanner]]); return; }
+  if (LINK.kind) return;
+  try { port = await navigator.serial.requestPort(); } catch (e) { port = null; return; }        // the list was closed
   stopDemo();
   try {
-    port = await navigator.serial.requestPort();
     await port.open({ baudRate: 115200, bufferSize: 1 << 16 });
     try { await port.setSignals({ dataTerminalReady: true, requestToSend: false }); } catch (e) {}
-  } catch (e) { logLine("Could not open the port: " + e.message + " (close hand_twin / glove_recorder / flex_diag if open)."); port = null; return; }
-  setConnected(true); $("status").textContent = "Connected, waiting for data…";
-  keepReading = true; readLoop();
+  } catch (e) { logLine("Could not open the port: " + e.message + " (another program may be using it, e.g. flex_diag or the Serial Monitor)."); port = null; return; }
+  setLink("usb");
+  keepReading = true; readUsb();
   setTimeout(async () => { try { const w = port.writable.getWriter(); await w.write(new TextEncoder().encode("i")); w.releaseLock(); } catch (e) {} }, 200);
 }
-async function readLoop() {
+async function readUsb() {
   const dec = new TextDecoderStream();
   pipeDone = port.readable.pipeTo(dec.writable).catch(() => {});
   reader = dec.readable.getReader();
@@ -396,13 +522,19 @@ async function readLoop() {
     }
   } catch (e) { logLine("Read error: " + e.message); }
   finally { try { reader.releaseLock(); } catch (e) {} }
+  if (keepReading) {   // the cable was pulled
+    dropTake("The USB cable was unplugged during the take.");
+    await closeUsb();
+    if (!R.pending && $("bannerTitle").textContent !== "Take not saved") showBanner("USB unplugged", "On battery the glove keeps sending over Bluetooth.", [["Connect Bluetooth", "green", () => { hideBanner(); connectBle(); }], ["Close", "", hideBanner]]);
+  }
 }
-async function disconnect() {
+async function closeUsb() {
+  if (keepReading) dropTake("You disconnected during the take.");
   keepReading = false;
   try { if (reader) await reader.cancel(); } catch (e) {}
   try { if (pipeDone) await pipeDone; } catch (e) {}
   try { if (port) await port.close(); } catch (e) {}
-  port = null; reader = null; setConnected(false); $("status").textContent = "Not connected";
+  port = null; reader = null; setLink(null);
 }
 
 // ======================================================================== demo (no glove)
@@ -415,11 +547,11 @@ function demoPos(t) {
   return [0, 0.15 * Math.sin(2 * Math.PI * ph), 0.08 * Math.sin(4 * Math.PI * ph)];
 }
 function startDemo() {
-  if (port) return;
+  if (LINK.kind || BLE.on) return;
   if (demo) { stopDemo(); return; }
   $("btnDemo").textContent = "Stop demo"; $("status").textContent = "Demo mode";
   const vOpen = [1.86, 1.70, 1.62, 1.75, 1.80], vClosed = [1.75, 1.55, 1.36, 1.58, 1.67];
-  if (!cal.open || !cal.closed) { cal.open = vOpen; cal.closed = vClosed; cal.source = "demo"; }
+  if (!cal.open || !cal.closed) { cal.open = vOpen; cal.closed = vClosed; cal.source = "demo"; cal.demo = true; }
   let seq = 0, sent = 0; const t0 = performance.now();
   demo = setInterval(() => {
     const want = Math.floor((performance.now() - t0) / 8);   // 125 Hz
@@ -443,7 +575,9 @@ function startDemo() {
 function stopDemo() {
   if (!demo) return;
   clearInterval(demo); demo = null; $("btnDemo").textContent = "Demo (no glove)";
-  if (!port) $("status").textContent = "Not connected";
+  if (cal.demo) Object.assign(cal, { open: null, closed: null, source: "", rounds: null, demo: false });   // never use demo values on the glove
+  S.seq = null; S.tms = [];
+  if (!LINK.kind) $("status").textContent = "Not connected";
 }
 
 // ======================================================================== take processing
@@ -515,7 +649,7 @@ let dirH = null;
 const idb = () => new Promise((res, rej) => { const r = indexedDB.open("tedge_rec", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 async function idbSet(k, v) { const db = await idb(); return new Promise(r => { const tx = db.transaction("kv", "readwrite"); tx.objectStore("kv").put(v, k); tx.oncomplete = r; }); }
 async function idbGet(k) { const db = await idb(); return new Promise(r => { const g = db.transaction("kv").objectStore("kv").get(k); g.onsuccess = () => r(g.result); g.onerror = () => r(null); }); }
-// Preferred: tools/sign_server.py serves this page and writes takes into tedge-glove/recordings (no folder picking).
+// Preferred: tools/sign_server.py serves this page and writes takes into recordings/ (no folder picking).
 // Fallback when the page is opened some other way: the browser's folder picker (Chrome/Edge, not inside embedded views).
 const SERVER = { on: false, folder: "" };
 const hasStore = () => SERVER.on || !!dirH;
@@ -536,7 +670,7 @@ async function pickFolder() {
   } catch (e) { if (e.name !== "AbortError") logLine("Could not open the folder: " + e.message); return false; }
 }
 async function afterFolder() {
-  if (dirH.name !== "recordings") logLine(`Warning: the picked folder is "${dirH.name}". Recordings belong in tedge-glove\\recordings.`);
+  if (dirH.name !== "recordings") logLine(`Warning: the picked folder is "${dirH.name}". Recordings belong in the repo's recordings folder.`);
   $("btnFolder").textContent = "Folder: " + dirH.name;
   await refreshList();
 }
@@ -544,7 +678,7 @@ async function afterFolder() {
   try {
     const r = await fetch("/api/list", { cache: "no-store" });
     if (r.ok) { const j = await r.json(); SERVER.on = true; SERVER.folder = j.folder || "";
-                $("btnFolder").textContent = "Saving to recordings"; $("btnFolder").disabled = true; await refreshList(); return; }
+                $("btnFolder").textContent = "Saving to recordings"; $("btnFolder").disabled = true; await refreshList(); findLastCal(); return; }
   } catch (e) {}
   try { const saved = await idbGet("dir"); if (saved && (await saved.queryPermission({ mode: "readwrite" })) === "granted") { dirH = saved; await afterFolder(); }
         else if (saved) { $("btnFolder").textContent = "Allow folder (" + saved.name + ")"; } } catch (e) {}
@@ -623,12 +757,12 @@ async function openTake(word, fn) {
 // ======================================================================== recording flow
 // Pick / type a word, fill in Who -> Start -> do the sign -> Stop -> the take is saved at once and played once.
 // ↻ Replay plays it again; "Delete this take" removes a bad one from disk.
-const R = { on: false, frames: [], word: "", startedAt: null, pending: null };
+const R = { lost: 0, maxGap: 0, on: false, frames: [], word: "", startedAt: null, pending: null };
 function currentWord() { return cleanWord($("wordNew").value) || $("wordSel").value; }
 function currentWho() { return cleanWord($("who").value).toLowerCase(); }
 function updateRecHint() {
   const w = currentWord(), n = w && LIB.words[w] ? LIB.words[w].length : 0;
-  $("recHint").innerHTML = !hasStore() ? 'Not saving anywhere yet. Start the recorder with <b>python tools\\sign_server.py</b> (or pick the tedge-glove\\recordings folder).'
+  $("recHint").innerHTML = !hasStore() ? 'Not saving anywhere yet. Start the recorder with <b>python tools\\sign_server.py</b> (or pick the recordings folder).'
     : !w ? `Saving to ${folderLabel()}. Pick a word or type a new one.`
     : !currentWho() ? `Saving to ${folderLabel()}. Fill in <b>Who</b> before recording.`
     : `Saving to ${folderLabel()} automatically. "${w}" has ${n} take${n === 1 ? "" : "s"}; recording as <b>${currentWho()}</b>. A take is at most ${MAX_REC_S} s.`;
@@ -639,10 +773,10 @@ function startRecording() {
   if (!w) { logLine("Pick or type a word first."); $("wordNew").focus(); return; }
   const who = currentWho();
   if (!who) { logLine("Fill in Who first."); $("who").focus(); return; }
-  if (performance.now() - S.lastRx > 1000) { logLine("No data coming in (Connect or Demo)."); return; }
+  if (performance.now() - S.lastRx > 1000) { logLine("No data coming in: connect the glove or start the demo."); return; }
   if (!cal.open || !cal.closed) logLine("Warning: no finger calibration; raw volts are still recorded.");
   stopPlayer();
-  Object.assign(R, { on: true, frames: [], word: w, who, startedAt: new Date() });
+  Object.assign(R, { on: true, frames: [], word: w, who, startedAt: new Date(), lost: 0, maxGap: 0 });
   $("btnRec").textContent = "■ Stop"; $("btnRec").className = "red";
   showBanner("● RECORDING", "Do the sign, then press Stop (or Space).", []);
 }
@@ -655,7 +789,13 @@ function stopRecording() {
   take.who = R.who; take.startedAt = R.startedAt;
   take.name = `${R.word}_${R.who}_${stamp(R.startedAt)}.csv`;
   R.pending = take;
+  take.lost = R.lost;
   startPlayer(take, "review");
+  if (R.maxGap > 12) {   // more than 0.1 s missing in one piece: do not save it silently
+    showBanner(`Not saved: ${R.word} has a gap`, `${R.lost} frames (${(R.lost * 8 / 1000).toFixed(1)} s) were lost on the way to the computer. Move closer and record it again.`,
+      [["✗ Delete", "red", discardPending], ["Save anyway", "", savePending]]);
+    return;
+  }
   savePending();   // automatic: no approval step
 }
 const takeSummary = take => `${take.t[take.t.length - 1].toFixed(2)} s · ${take.frames.length} frames · path ${(take.len * 100).toFixed(0)} cm`;
@@ -671,7 +811,8 @@ async function savePending() {
       word: take.word, who: take.who, timestamp: take.startedAt.toISOString(), local_time: stampNice(take.name),
       frames: take.frames.length, duration_s: +take.t[take.t.length - 1].toFixed(3), rate_hz: +take.rate.toFixed(1),
       median_ms: MEDIAN_MS, median_samples: take.nMed, path_len_m: +take.len.toFixed(3),
-      map: fmap.map(i => CH_NAMES[i]), v_open: cal.open, v_closed: cal.closed, cal_source: cal.source, cal_rounds: cal.rounds,
+      map: fmap.map(i => CH_NAMES[i]), v_open: cal.open, v_closed: cal.closed, cal_source: cal.source, cal_time: cal.time, cal_reused: cal.reused, cal_rounds: cal.rounds,
+      link: demo ? "demo" : LINK.kind, lost_frames: take.lost || 0,
       mount_B: mount.B, head_q: headQ, firmware_info: S.info || null, source: "web/sign_recorder.html",
       shown_mr_variant: mrMode, finger_mode: mrMode === "five" ? "5 fingers" : "4 fingers (middle+ring " + mrMode + ")",
       columns: {
@@ -831,7 +972,7 @@ function stepPlayer() {
   return playerIndex();
 }
 
-// ======================================================================== 3D scene (hand model as in hand_twin)
+// ======================================================================== 3D scene 
 const view = $("view");
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(window.devicePixelRatio || 1);
@@ -1116,8 +1257,8 @@ function updateImuCal(live) {
   const frozen = live && performance.now() - imuQ.since > 2000;
   let msg = "";
   if (!live) msg = "";
-  else if (S.flags & 4 || /bno=0/.test(S.info)) msg = "⚠ BNO055 NOT FOUND by the board: check its wires, then unplug and replug the USB.";
-  else if (frozen && qs === "1.0000,0.0000,0.0000,0.0000") msg = "⚠ Orientation is not changing (BNO055 sends nothing): check its wires, then replug the USB.";
+  else if (S.flags & 4 || /bno=0/.test(S.info)) msg = "⚠ BNO055 NOT FOUND by the board: check its wires, then switch the glove off and on.";
+  else if (frozen && qs === "1.0000,0.0000,0.0000,0.0000") msg = "⚠ Orientation is not changing (BNO055 sends nothing): check its wires, then switch the glove off and on.";
   else if (d && d.every(v => v === 3)) msg = "IMU fully calibrated ✓";
   else if (d) msg = "Not calibrated yet. " + "GAMS".split("").filter(k => d["SGAM".indexOf(k)] < 3).map(k => IMU_TIPS[k]).join(" ");
   const h = $("imuHint"); h.textContent = msg; h.style.color = msg.startsWith("⚠") ? "var(--warn)" : "";
@@ -1131,7 +1272,7 @@ function updatePanel(g, f5, speed) {
   $("fps").textContent = `${FPS.v.toFixed(0)} /s`;
   const lagEl = $("lagMs"); lagEl.textContent = live ? `${LAG.now.toFixed(0)} ms` : "–";
   lagEl.style.color = live && LAG.now > 150 ? "var(--warn)" : "";
-  if (port) $("status").textContent = live ? `Live, ${S.rateHz.toFixed(0)} Hz` : "Connected, waiting for data…";
+  if (LINK.kind) $("status").textContent = LINK.lost ? "Connection lost, reconnecting…" : live ? `Live over ${LINK.kind === "usb" ? "USB" : "Bluetooth"}, ${S.rateHz.toFixed(0)} Hz` : "Connected, waiting for data…";
   for (let i = 0; i < fingerEls.length; i++) { fingerEls[i].bar.style.width = (g[i] * 100).toFixed(0) + "%"; fingerEls[i].v.textContent = g[i].toFixed(2); }
   $("mrRaw").textContent = mrMode === "five" ? "Every finger uses its own sensor (m0..m4). The middle+ring variants are still saved in every take."
     : `Sensors: middle ${f5[2].toFixed(2)} · ring ${f5[3].toFixed(2)} · average ${((f5[2] + f5[3]) / 2).toFixed(2)}. All three are saved in every take.`;
@@ -1142,7 +1283,7 @@ function updatePanel(g, f5, speed) {
   updateImuCal(live);
   const cs = $("calState");
   cs.textContent = cal.open && cal.closed ? `Calibrated (${cal.source}). Axes: ${mount.source}.`
-    : cal.open ? "Open hand captured, Fist still needed." : "Not calibrated: Open hand, then Fist (or the 3-round calibration in hand_twin).";
+    : cal.open ? "Open hand captured, Fist still needed." : "Not calibrated: Calibrate, or use the last calibration if the glove stayed on.";
   cs.style.color = cal.open && cal.closed ? "" : "var(--warn)";
   if (R.on && R.frames.length) $("bannerText").textContent = `Do the sign, then press Stop (or Space).\n${((R.frames[R.frames.length - 1].t_ms - R.frames[0].t_ms) / 1000).toFixed(1)} s / ${MAX_REC_S} s`;
 }
@@ -1173,12 +1314,12 @@ function loop() {
   requestAnimationFrame(loop);
 }
 
-// ======================================================================== guided calibration (same as hand_twin)
+// ======================================================================== guided calibration
 // Pose 1 (open hand): arm in front, palm down, hand level, fingers straight -> open volts, palm normal, heading.
 // Pose 2 (fist): arm hanging at the side, tight fist -> fist volts, finger axis (along gravity).
 // Each pose waits for Capture (or Enter), then records 2 s after a 0.5 s settle. ROUNDS pairs; each value is a
 // weighted mean over the rounds, later rounds weigh more (ROUND_W): the first open/fist poses sit further out,
-// the levels settle as the motion repeats. Saved to the same localStorage keys as hand_twin, so both pages share it.
+// the levels settle as the motion repeats.
 const norm3 = v => { const n = Math.hypot(v[0], v[1], v[2]) || 1; return v.map(c => c / n); };
 const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -1192,7 +1333,6 @@ function buildMount(palmDown, fingersDown) {
   const xs = norm3(fingersDown.map((c, i) => c - dot3(fingersDown, zs) * zs[i]));   // finger direction, perpendicular to z
   mount.B = quatFromBasis(xs, cross3(zs, xs), zs);
   mount.source = "calibrated";
-  try { localStorage.setItem("tedge_mount", JSON.stringify({ B: mount.B, palmDown, fingersDown, source: "kalibre" })); } catch (e) {}
 }
 const G = { active: false, timer: null, step: 0, round: 0, phase: "", t0: 0, flex: [], down: [0, 0, 0], q: null, res: {} };
 const POSES = [
@@ -1205,7 +1345,7 @@ const poseTitle = p => `Round ${G.round + 1} / ${ROUNDS} · ${p.title}`;
 function guidedStart() {   // always starts over
   clearInterval(G.timer);
   if (R.on || R.pending) { logLine("Finish the current take first."); return; }
-  if (performance.now() - S.lastRx > 1000) { logLine("No data coming in for calibration (Connect or Demo)."); return; }
+  if (performance.now() - S.lastRx > 1000) { logLine("No data coming in: connect the glove or start the demo."); return; }
   stopPlayer();
   Object.assign(G, { active: true, step: 0, round: 0, res: { open: [], closed: [] } });
   capt.mode = null;
@@ -1259,7 +1399,6 @@ function guidedFinish() {
   if (o.v.some(v => v == null) || c.v.some(v => v == null)) { showBanner("Calibration failed", "Some fingers sent no data.", done); return; }
   cal.open = o.v; cal.closed = c.v; cal.source = `${ROUNDS}-round calibration (weighted)`;
   cal.rounds = { open: o.per, closed: c.per, weights: ROUND_W.slice(0, ROUNDS) };
-  try { localStorage.setItem("tedge_cal", JSON.stringify({ v_open: cal.open, v_closed: cal.closed, rounds: cal.rounds, map: fmap.map(i => CH_NAMES[i]).join(","), t: new Date().toISOString() })); } catch (e) {}
   const NAMES = ["Thumb", "Index", "Middle", "Ring", "Pinky"];
   const spans = o.v.map((v, i) => v - c.v[i]);
   const major = Math.sign(spans.filter(s => Math.abs(s) >= 0.02).reduce((a, s) => a + Math.sign(s), 0)) || 1;
@@ -1269,6 +1408,7 @@ function guidedFinish() {
   let axisMsg;
   if (axisOk) { buildMount(o.down, c.down); resetHeading(o.q); axisMsg = `axes calibrated (${ang.toFixed(0)}° between the poses)`; }
   else axisMsg = `axes NOT updated: ${ang.toFixed(0)}° between the poses (should be about 90°)`;
+  saveCal();
   const shaky = o.spread.map((s, i) => Math.max(s, c.spread[i]) > Math.abs(spans[i]) * 0.5 ? NAMES[i] : null).filter(Boolean);
   const uneven = o.rounds.map((r, i) => Math.max(r, c.rounds[i]) > Math.abs(spans[i]) * 0.3 ? NAMES[i] : null).filter(Boolean);
   const mv = a => a.map(x => (x * 1000).toFixed(0)).join(" / ");
@@ -1302,11 +1442,12 @@ function resetHeading(qAt) {   // the fingers' horizontal direction becomes "for
   if (Math.hypot(f[0], f[1]) < 0.3) { resetPosition(); logLine("Position back to the centre. Heading NOT reset: the fingers are not horizontal."); return; }
   const psi = Math.atan2(f[1], f[0]);
   headQ = [Math.cos(psi / 2), 0, 0, Math.sin(psi / 2)];
-  try { localStorage.setItem("tedge_rec_head", JSON.stringify(headQ)); } catch (e) {}
+  if (lastCal && !demo && cal.time === lastCal.t) { lastCal.head_q = headQ; try { localStorage.setItem("tedge_cal", JSON.stringify(lastCal)); } catch (e) {} }
   resetPosition();
   logLine(`Heading reset (${(psi * 180 / Math.PI).toFixed(0)}°), position back to the centre.`);
 }
-$("btnConnect").onclick = connect;
+$("btnBle").onclick = connectBle;
+$("btnConnect").onclick = connectUsb;
 $("btnDisconnect").onclick = disconnect;
 $("btnDemo").onclick = startDemo;
 $("btnFolder").onclick = pickFolder;
@@ -1314,6 +1455,7 @@ $("btnOpen").onclick = () => startCapture("open");
 $("btnClosed").onclick = () => startCapture("closed");
 $("btnHead").onclick = () => resetHeading();
 $("btnGuided").onclick = guidedStart;
+$("btnLastCal").onclick = useLastCal;
 $("btnRec").onclick = toggleRec;
 $("mrSel").value = mrMode;
 $("mrSel").onchange = () => { mrMode = $("mrSel").value; buildFingerRows(); try { localStorage.setItem("tedge_mr_mode", mrMode); } catch (e) {} };
@@ -1342,7 +1484,8 @@ document.addEventListener("keydown", e => {
   else if (e.key === "r" || e.key === "R") { e.preventDefault(); replay(); }
   else if (e.key === "Escape" && R.pending) { e.preventDefault(); discardPending(); }
 });
-if (!("serial" in navigator)) logLine("Warning: this browser has no Web Serial. Use Chrome or Edge (the demo still works).");
+if (!navigator.bluetooth) logLine("This browser has no Bluetooth support. Use Chrome or Edge (the demo still works).");
+showLastCal();
 updateRecHint();
 resize();
 loop();

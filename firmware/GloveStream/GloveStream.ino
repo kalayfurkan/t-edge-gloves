@@ -1,4 +1,11 @@
-// GloveStream v4 — raw sensor stream for diagnostics and recording.
+// GloveStream v6 — raw sensor stream for diagnostics and recording, over USB and Bluetooth LE.
+//
+// v6 changes (vs v4; v5 was never committed, its source is not in this repo):
+//   * Bluetooth LE next to USB. Same device name, UUIDs and packet layout as v5, so v5 clients keep working.
+//     v5's optional Wi-Fi mode is not included.
+//   * A sensor chip that does not answer at power-up is retried (bus cleared first, then every 2 s while streaming):
+//     after a reset in the middle of an I2C message a chip can hold the bus and miss the first question.
+//   * The board never waits for USB: on battery (no USB host) or with a full USB buffer the line is skipped.
 //
 // v4 changes (vs v3):
 //   * 0x49 (thumb, ADS1115) range +/-4.096 V (was +/-2.048 V): the thumb reached 2.014 V with the hand open,
@@ -20,8 +27,8 @@
 // At boot each ADC must ACK its address; one test conversion is timed and printed on its CHIP line.
 //
 // Serial lines (115200 baud):
-//   INFO,fw=4,adcA=0x48:<ADS1015|NONE>,adcB=0x49:<ADS1115|NONE>,bno=<0|1>,bnoAddr=0x..,rateHz=<n>,fsV=2.048,fsVB=4.096
-//     (fsV = 0x48 full scale, fsVB = 0x49 full scale)
+//   INFO,fw=6,adcA=0x48:<ADS1015|NONE>,adcB=0x49:<ADS1115|NONE>,bno=<0|1>,bnoAddr=0x..,rateHz=<n>,fsV=2.048,fsVB=4.096,ble=<0|1>
+//     (fsV = 0x48 full scale, fsVB = 0x49 full scale, ble = a Bluetooth client is connected)
 //   CHIP,<0xAddr>,<ADS1015|ADS1115|NONE>,conv_us=<us>,err=<code>
 //   D,seq,t_ms,a0,a1,a2,a3,b0,b1,b2,b3,ax,ay,az,qw,qx,qy,qz,SGAM,flags,busy_us
 //     a* = 0x48 AIN0..3 (+/-2.048 V), b* = 0x49 AIN0..3 (+/-4.096 V), integer microvolts (-999999 = read failed
@@ -30,6 +37,19 @@
 //     flags: bit0 adcA missing, bit1 adcB missing, bit2 BNO missing,
 //            bit3 frame started late (> half a period), bit4 an ADC read failed, bit5 ADC at full scale
 // Commands: 'i' -> reprint INFO + CHIP lines.
+//
+// Bluetooth LE: device "TEdge-Glove", service 7e0a0001-5c1b-4d8e-9a57-74656467650a, no pairing, one client.
+//   7e0a0003-... read   : the INFO and CHIP lines as text
+//   7e0a0002-... notify : data packets, little endian, 4 frames each (about 31 packets/s):
+//     u8 version (1), u8 frames n, u32 seq of the first frame, u32 t_ms of the first frame, then n x 34 bytes:
+//       u8     ms after the packet's t_ms
+//       i24 x5 microvolts a0, a1, a2, a3, b0 (-999999 = read failed)
+//       i16 x3 linear acceleration, 0.01 m/s^2
+//       i16 x4 quaternion w, x, y, z, 1/16384
+//       u8     SGAM calibration, 2 bits each (S in the top bits)
+//       u8     flags (as in the D line)
+//       u16    busy_us
+//     The client needs an MTU of at least 149; Windows, Chrome and Edge negotiate 247 or more by themselves.
 
 // Frame period in us: 0 = default 8000 us (125 Hz).
 #ifndef FRAME_US
@@ -39,6 +59,11 @@
 #include <Arduino.h>
 #include <Wire.h>
 #include <Adafruit_BNO055.h>
+#include <BLEDevice.h>
+#include <BLEServer.h>
+#if defined(CONFIG_BLUEDROID_ENABLED)
+#include <BLE2902.h>
+#endif
 
 constexpr int kSdaPin = 7;
 constexpr int kSclPin = 6;
@@ -124,10 +149,14 @@ static int32_t regToUv(const Adc& a, uint16_t reg) {
 // Boot check: the ADC must ACK its address. One timed test conversion is a health
 // cross-check printed on the CHIP line; it does not decide whether the ADC is used.
 // ---------------------------------------------------------------------------
-static void probeAdc(Adc& a) {
-  Wire.beginTransmission(a.addr);
-  a.probeErr = Wire.endTransmission();
-  a.present = (a.probeErr == 0);
+static void probeAdc(Adc& a, uint8_t tries) {
+  for (uint8_t k = 0; k < tries; ++k) {
+    if (k) delay(20);
+    Wire.beginTransmission(a.addr);
+    a.probeErr = Wire.endTransmission();
+    a.present = (a.probeErr == 0);
+    if (a.present) break;
+  }
   if (!a.present) return;  // nothing ACKs at this address
 
   // The chip keeps its settings across an ESP32 reset. If an earlier run left it in
@@ -141,6 +170,24 @@ static void probeAdc(Adc& a) {
   a.probeConvUs = micros() - t0;
 }
 
+// B0 on 0x49 converts continuously at 860 SPS (MODE bit cleared), +/-4.096 V.
+static void startThumbStream() {
+  if (adcB.present) writeReg(adcB.addr, 0x01, configWord(adcB, 0, kStreamDr) & ~(1u << 8));
+}
+
+// Frees SDA if a chip was cut off in the middle of a message: up to 9 clock pulses, then a stop condition.
+static void clearI2cBus() {
+  pinMode(kSdaPin, INPUT_PULLUP);
+  pinMode(kSclPin, OUTPUT_OPEN_DRAIN);
+  for (uint8_t i = 0; i < 9; ++i) {
+    digitalWrite(kSclPin, LOW); delayMicroseconds(10);
+    digitalWrite(kSclPin, HIGH); delayMicroseconds(10);
+  }
+  pinMode(kSdaPin, OUTPUT_OPEN_DRAIN);
+  digitalWrite(kSdaPin, LOW); delayMicroseconds(10);
+  digitalWrite(kSdaPin, HIGH); delayMicroseconds(10);
+}
+
 static const char* chipName(const Adc& a) { return a.present ? (a.addr == 0x48 ? "ADS1015" : "ADS1115") : "NONE"; }
 
 static bool initBno(uint8_t addr) {
@@ -152,15 +199,108 @@ static bool initBno(uint8_t addr) {
   return true;
 }
 
-static void printInfo() {
-  Serial.printf("INFO,fw=4,adcA=0x%02X:%s,adcB=0x%02X:%s,bno=%d,bnoAddr=0x%02X,rateHz=%lu,fsV=2.048,fsVB=4.096\n",
-                adcA.addr, chipName(adcA), adcB.addr, chipName(adcB),
-                bnoReady ? 1 : 0, bnoAddr, static_cast<unsigned long>(1000000 / kFramePeriodUs));
+// ---------------------------------------------------------------------------
+// Outputs: USB serial and Bluetooth LE
+// ---------------------------------------------------------------------------
+static volatile bool g_bleConnected = false;
+
+// USB: whole lines only, and never wait. Without a USB host (battery) nothing is written.
+static void usbWrite(const char* text, size_t len) {
+  if (Serial && Serial.availableForWrite() >= static_cast<int>(len)) Serial.write(reinterpret_cast<const uint8_t*>(text), len);
+}
+
+static size_t infoText(char* out, size_t size) {
+  size_t n = snprintf(out, size,
+      "INFO,fw=6,adcA=0x%02X:%s,adcB=0x%02X:%s,bno=%d,bnoAddr=0x%02X,rateHz=%lu,fsV=2.048,fsVB=4.096,ble=%d\n",
+      adcA.addr, chipName(adcA), adcB.addr, chipName(adcB), bnoReady ? 1 : 0, bnoAddr,
+      static_cast<unsigned long>(1000000 / kFramePeriodUs), g_bleConnected ? 1 : 0);
   const Adc* adcs[2] = {&adcA, &adcB};
   for (const Adc* a : adcs) {
-    Serial.printf("CHIP,0x%02X,%s,conv_us=%lu,err=%u\n", a->addr, chipName(*a),
+    n += snprintf(out + n, size - n, "CHIP,0x%02X,%s,conv_us=%lu,err=%u\n", a->addr, chipName(*a),
                   static_cast<unsigned long>(a->probeConvUs), a->probeErr);
   }
+  return n;
+}
+
+static void printInfo() {
+  char text[400];
+  usbWrite(text, infoText(text, sizeof(text)));
+}
+
+constexpr char kBleName[] = "TEdge-Glove";
+constexpr char kBleService[] = "7e0a0001-5c1b-4d8e-9a57-74656467650a";
+constexpr char kBleData[]    = "7e0a0002-5c1b-4d8e-9a57-74656467650a";
+constexpr char kBleInfo[]    = "7e0a0003-5c1b-4d8e-9a57-74656467650a";
+constexpr size_t kBleFrames = 4, kBleHeader = 10, kBleFrameBytes = 34;
+
+static BLEServer* g_bleServer = nullptr;
+static BLECharacteristic* g_bleDataChar = nullptr;
+static BLECharacteristic* g_bleInfoChar = nullptr;
+static uint8_t g_pkt[kBleHeader + kBleFrames * kBleFrameBytes];
+static size_t g_pktFrames = 0;      // only touched from loop()
+
+static void setBleInfo() {
+  char text[400];
+  const size_t n = infoText(text, sizeof(text));
+  g_bleInfoChar->setValue(reinterpret_cast<const uint8_t*>(text), n);
+}
+
+class GloveServerCallbacks : public BLEServerCallbacks {
+  void onConnect(BLEServer*) override { g_bleConnected = true; setBleInfo(); }
+  void onDisconnect(BLEServer*) override {
+    g_bleConnected = false;
+    setBleInfo();
+    BLEDevice::startAdvertising();   // so the PC can reconnect without a reset
+  }
+};
+
+static void startBle() {
+  BLEDevice::init(kBleName);
+  BLEDevice::setMTU(247);
+  g_bleServer = BLEDevice::createServer();
+  g_bleServer->setCallbacks(new GloveServerCallbacks());
+  BLEService* service = g_bleServer->createService(kBleService);
+  g_bleDataChar = service->createCharacteristic(kBleData, BLECharacteristic::PROPERTY_NOTIFY);
+#if defined(CONFIG_BLUEDROID_ENABLED)
+  g_bleDataChar->addDescriptor(new BLE2902());   // NimBLE adds this descriptor itself
+#endif
+  g_bleInfoChar = service->createCharacteristic(kBleInfo, BLECharacteristic::PROPERTY_READ);
+  setBleInfo();
+  service->start();
+  BLEAdvertising* adv = BLEDevice::getAdvertising();
+  adv->addServiceUUID(kBleService);
+  adv->setScanResponse(true);                    // the name does not fit next to the 128-bit UUID
+  BLEDevice::startAdvertising();
+}
+
+static void put(uint8_t*& p, uint32_t v, size_t bytes) {
+  for (size_t i = 0; i < bytes; ++i) *p++ = static_cast<uint8_t>(v >> (8 * i));
+}
+static int16_t toI16(float v) { return static_cast<int16_t>(constrain(lroundf(v), -32768L, 32767L)); }
+
+// Adds one frame to the Bluetooth packet and sends it when it is full.
+static void bleFrame(uint32_t frameSeq, uint32_t tMs, const int32_t uvA[4], int32_t uvB0, const float acc[3],
+                     const float quat[4], uint8_t sgam, uint16_t flags, uint32_t busyUs) {
+  static uint32_t t0 = 0;
+  if (!g_bleConnected) { g_pktFrames = 0; return; }
+  if (g_pktFrames == 0) {
+    uint8_t* h = g_pkt;
+    put(h, 1, 1); put(h, kBleFrames, 1); put(h, frameSeq, 4); put(h, tMs, 4);
+    t0 = tMs;
+  }
+  uint8_t* p = g_pkt + kBleHeader + g_pktFrames * kBleFrameBytes;
+  put(p, min<uint32_t>(tMs - t0, 255), 1);
+  for (uint8_t i = 0; i < 4; ++i) put(p, static_cast<uint32_t>(uvA[i]), 3);
+  put(p, static_cast<uint32_t>(uvB0), 3);
+  for (uint8_t i = 0; i < 3; ++i) put(p, static_cast<uint16_t>(toI16(acc[i] * 100.0f)), 2);
+  for (uint8_t i = 0; i < 4; ++i) put(p, static_cast<uint16_t>(toI16(quat[i] * 16384.0f)), 2);
+  put(p, sgam, 1);
+  put(p, flags, 1);
+  put(p, min<uint32_t>(busyUs, 65535), 2);
+  if (++g_pktFrames < kBleFrames) return;
+  g_pktFrames = 0;
+  g_bleDataChar->setValue(g_pkt, sizeof(g_pkt));
+  g_bleDataChar->notify();
 }
 
 static bool readConv(const Adc& a, int32_t& uv) {
@@ -199,23 +339,26 @@ static bool readAllInputs(int32_t uvA[4], int32_t uvB[4]) {
 }
 
 void setup() {
+  Serial.setTxBufferSize(16384);  // about 0.9 s of lines, so short pauses on the PC side lose nothing
+  Serial.setTxTimeoutMs(0);
   Serial.begin(115200);
   const uint32_t t0 = millis();
   while (!Serial && millis() - t0 < 2000) delay(10);
 
+  clearI2cBus();
   Wire.begin(kSdaPin, kSclPin);
   Wire.setClock(100000);
   Wire.setTimeOut(50);
 
-  probeAdc(adcA);
-  probeAdc(adcB);
+  probeAdc(adcA, 10);
+  probeAdc(adcB, 10);
   bnoReady = initBno(0x28) || initBno(0x29);
   // Stream at 400 kHz: 100 kHz is far too slow for 125 Hz frames.
   Wire.setClock(400000);
 
-  // B0 continuous at 860 SPS (MODE bit cleared), +/-4.096 V.
-  if (adcB.present) writeReg(adcB.addr, 0x01, configWord(adcB, 0, kStreamDr) & ~(1u << 8));
+  startThumbStream();
 
+  startBle();
   printInfo();
   nextFrameUs = micros();
 }
@@ -224,6 +367,16 @@ void loop() {
   while (Serial.available() > 0) {
     const char cmd = static_cast<char>(Serial.read());
     if (cmd == 'i' || cmd == 'I') printInfo();
+  }
+
+  static uint32_t lastRetryMs = 0;
+  if ((!adcA.present || !adcB.present) && millis() - lastRetryMs >= 2000) {
+    lastRetryMs = millis();
+    const bool hadThumb = adcB.present;
+    if (!adcA.present) probeAdc(adcA, 1);
+    if (!adcB.present) probeAdc(adcB, 1);
+    if (!hadThumb) startThumbStream();
+    setBleInfo();
   }
 
   const uint32_t nowUs = micros();
@@ -265,10 +418,18 @@ void loop() {
   if (!bnoReady) flags |= (1u << 2);
   const uint32_t busyUs = micros() - busyStart;
 
-  Serial.printf("D,%lu,%lu,%ld,%ld,%ld,%ld,%ld,%ld,%ld,%ld,%.3f,%.3f,%.3f,%.4f,%.4f,%.4f,%.4f,%u%u%u%u,%u,%lu\n",
-                static_cast<unsigned long>(seq++), static_cast<unsigned long>(frameStart),
-                static_cast<long>(uvA[0]), static_cast<long>(uvA[1]), static_cast<long>(uvA[2]), static_cast<long>(uvA[3]),
-                static_cast<long>(uvB[0]), static_cast<long>(uvB[1]), static_cast<long>(uvB[2]), static_cast<long>(uvB[3]),
-                ax, ay, az, qw, qx, qy, qz, calSys, calGyro, calAccel, calMag,
-                static_cast<unsigned>(flags), static_cast<unsigned long>(busyUs));
+  char line[256];
+  const int len = snprintf(line, sizeof(line),
+      "D,%lu,%lu,%ld,%ld,%ld,%ld,%ld,%ld,%ld,%ld,%.3f,%.3f,%.3f,%.4f,%.4f,%.4f,%.4f,%u%u%u%u,%u,%lu\n",
+      static_cast<unsigned long>(seq), static_cast<unsigned long>(frameStart),
+      static_cast<long>(uvA[0]), static_cast<long>(uvA[1]), static_cast<long>(uvA[2]), static_cast<long>(uvA[3]),
+      static_cast<long>(uvB[0]), static_cast<long>(uvB[1]), static_cast<long>(uvB[2]), static_cast<long>(uvB[3]),
+      ax, ay, az, qw, qx, qy, qz, calSys, calGyro, calAccel, calMag,
+      static_cast<unsigned>(flags), static_cast<unsigned long>(busyUs));
+  if (len > 0 && len < static_cast<int>(sizeof(line))) usbWrite(line, len);
+
+  const float acc[3] = {ax, ay, az}, quat[4] = {qw, qx, qy, qz};
+  bleFrame(seq, frameStart, uvA, uvB[0], acc, quat,
+           static_cast<uint8_t>((calSys & 3) << 6 | (calGyro & 3) << 4 | (calAccel & 3) << 2 | (calMag & 3)), flags, busyUs);
+  ++seq;
 }

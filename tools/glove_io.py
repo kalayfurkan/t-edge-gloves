@@ -1,5 +1,6 @@
 """
-Shared serial link + line parser for GloveStream firmware (v3/v4).
+USB link + line parser for the GloveStream firmware (used by flex_diag.py and flex_ohm.py).
+Bluetooth is handled by web/sign_recorder.html.
 
 Firmware streams all 8 ADC inputs raw (microvolts):
     A0..A3 = chip at 0x48, B0..B3 = chip at 0x49
