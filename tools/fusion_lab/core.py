@@ -4,7 +4,8 @@ Needs numpy, scipy, numba, scikit-learn. Reads recordings/ directly and is fixed
   models   single (convolution, trees) | tol (tolerance map, Fuat's idea) | unified (wrist teaches the fingers) | teach (three teachers)
            excuse (FINAL MODEL: three teachers + a word pays for blaming the glove) | wild, duel, judge, neural, ontop, clock (other mixtures)
   tests    suite (made-up words), hands (words that differ in one finger), arena (all tests in one line), extra (unknown words, half signs), nocal (no calibration)
-  results  exam4 (trained on rounds 1-3, asked round 4 once), nocal4, cv4 (each round against the others), final_numbers
+  results  recorder_dtw (the recorder's real DTW, any number of points per sign)
+           exam4 (trained on rounds 1-3, asked round 4 once), nocal4, cv4 (each round against the others), final_numbers
   python tools\\fusion_lab\\exam4.py takes about 12 minutes, nocal4 5, cv4 16, final_numbers 6. excuse, nocal, teach ... run their own comparison on rounds 1-3.
 
 Saved results: cv4.json (80 takes, each round against the others), nocal4.json (old calibration), final_numbers.json (unknown words, half signs),
