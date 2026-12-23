@@ -17,7 +17,7 @@ Donanım: [docs/HARDWARE.md](docs/HARDWARE.md). Sensör testleri: [docs/FINDINGS
   yaklaşık 39/40. Yeni kayıtlarla doğrulanmadı.
 - **En iyi model: kaynaşık DTW** (`tools/fusion_lab/excuse.py`). Karşılaştırmadan önce parmak ölçeğini kendisi düzeltir: masadaki düz
   elden, elin dönüşünden ve her kelimenin bedelini ödediği küçük "mazeretten". Her tur diğer üçüne karşı 80/80; ilk üç turla eğitilip
-  4. turda bir kez sınanan (mazeretsiz) sürüm 20/20. O turun kalibrasyonu silinince kayıt sayfasındaki DTW 63/80, bu model 80/80.
+  4. turda bir kez sınanan (mazeretsiz) sürüm 20/20. O turun kalibrasyonu silinince kayıt sayfasındaki DTW 67/80, bu model 80/80.
 - Bu model **kayıt sayfasında yok ve eldivenle canlı denenmedi**; sayfa hâlâ `dtw_core.py` kullanıyor.
 - Sonuçlar: `docs/model ideas.md`. Kısa rapor: `docs/report/index.html`.
 - Kaynaşık modelin DTW + konvolüsyon ortalamasından iyi olduğu **gerçek kayıtlarla kanıtlanmadı** (ikisi de 80/80); fark yalnızca

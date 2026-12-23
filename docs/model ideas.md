@@ -22,6 +22,8 @@ parts correct each other's input before anything is compared:
    price rises with every sign heard.
 5. **DTW** compares what is left.
 
+The real-word scores judge every sign alone, so step 3 is off there. It only works in the "later" columns (`listen()` in the code).
+
 On the PC it learns all 80 takes in under half a second and needs about 7 ms per sign, so it can run live.
 
 **The tests.** Real words no longer separate the models, so we made harder ones from our own takes:
@@ -30,6 +32,10 @@ On the PC it learns all 80 takes in under half a second and needs about 7 ms per
   later = after about 20 signs.
 - **Spoiled calibration:** the one-finger test with open hand and fist off by about 60 mV.
 - **Unknown words let in:** each word is left out of training once, then signed. The limit accepts 95% of the known signs.
+
+**About the row "DTW as in the recorder":** in both tables it is a faster copy with 50 points per sign and its own start pose removed.
+The real recorder code (100 points) on real signs: **80/80** with a fresh calibration (20/20 on round 4), **67/80** with an old one,
+6 of 80 unknown words let in. `recorder_dtw.py` measures it.
 
 **Every round against the other three** (% right)
 
@@ -69,7 +75,7 @@ On the PC it learns all 80 takes in under half a second and needs about 7 ms per
   the fused model passes it after about five.
 - **The enemy is putting the glove on again.** It moves the finger signals about three quarters as much as changing the word does
   (final hand shape, raw mV). The open hand and fist readings cover only about half of the range the fingers use in real signs.
-- **It may work without calibrating.** With the tested round's calibration replaced by older ones: recorder DTW 63/80, fused + excuses
+- **It may work without calibrating.** With the tested round's calibration replaced by older ones: recorder DTW 67/80, fused + excuses
   80/80. The old average also gets 80/80, but stays at 90% on the one-finger test, where the fused model goes from 90% to 98%.
 - **One take per word is already as good as the recorder's DTW with three** (one-finger 95.2% against 95.4%).
 - **Fuat's idea, important parts per word:** the pattern is real (some cells vary far more than others). Used gently (shaky cells count less)
@@ -310,9 +316,11 @@ correct it. The open/fist calibration could become a backup.
    the model, round 5 is used up. Record it on another day. 20/20 would only show that the true accuracy is probably above 86%.
 3. **Record new words** rather than more takes of the same 20. Pick some that look alike on purpose, and use at least two days.
 4. **Try other resolutions than 50 points per sign.** Every fused model so far used 50 (the recorder and the first sweep use 100).
-   Not tested yet.
+   Not tested on the fused model yet. The recorder's DTW was run at both: 100 points 80/80, 50 points 79/80 (one *I_love_you* read as
+   *oh_I_see*), and both 67/80 with an old calibration. One sign is too little to call a difference.
+   - `python tools\fusion_lab\recorder_dtw.py 50` does this for the recorder's DTW, with the window scaled along.
    - Trimmed signs are 125–285 readings long (median 168), so 50 keeps about every third reading. Try 25, 50, 75, 100 and 150.
-   - It is `L` at the top of `tools/fusion_lab/core.py`. Settings that count points must grow with it: the DTW window (`rad=8` in
+   - For the fused model it is `L` at the top of `tools/fusion_lab/core.py`. Settings that count points must grow with it: the DTW window (`rad=8` in
      `core`, `tol`, `teach`, `excuse`, `unified`), the smoothing width `sg`, the filter spacing `dil` in `single.py`, and `[:, 25:]`
      (second half of the sign) in `hands.py`. Otherwise a change in the window looks like a change in resolution.
    - DTW time grows with the square of the number of points. That matters for the ESP32.
