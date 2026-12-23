@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Glove report, round 4</title>
+<meta name="claude:search" content="A plain technical report on recognising 20 American Sign Language words with a sensor glove. It explains the 80 recordings, the finger calibration, the three tests, how each model works, and lists every model tried with its result.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17181a);--ink:light-dark(#17181a,#ececec);--mute:light-dark(#5b5f66,#a5a9b0);--line:light-dark(#d9dbdf,#383b40);--hi:light-dark(#e8f0fb,#1f2c3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+main{max-width:1000px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:32px;line-height:1.15;margin:0 0 12px}h2{font-size:22px;line-height:1.25;margin:44px 0 10px}h3{font-size:17px;margin:22px 0 6px}
+p,li{max-width:74ch}p{margin:0 0 12px}ul,ol{margin:0 0 12px;padding-left:1.3em}li{margin-bottom:8px}
+.scroll{overflow-x:auto;margin:0 0 12px}table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:7px 14px 7px 0;border-bottom:1px solid var(--line)}th{font-weight:600;vertical-align:bottom}
+td:first-child,th:first-child{padding-left:8px}.n{white-space:nowrap;font-variant-numeric:tabular-nums}.hi td{background:var(--hi)}
+.f{padding:8px 12px;background:var(--hi);display:inline-block;max-width:100%}.group td{font-weight:600;padding-top:20px}
+</style>
+</head>
+<body><main>
+<h1>Which model recognises our glove signs best?</h1>
+<p>We tested about 150 model versions on 80 recordings of 20 ASL words. With a fresh calibration, nearly all of the good ones get 79 or 80 of 80 right, so these words are too easy to pick a winner that way.</p>
+<p>Two harder tests do show differences. The DTW model now in our recorder drops to 63 of 80 when the calibration is out of date. A modified DTW, called <b>fused DTW</b> below, stays at 80 of 80 and is also the best at rejecting words it was never taught. It is the pick, but a simple average of DTW and convolution comes close.</p>
+
+<h2>From sensor to model input</h2>
+<h3>1. Calibration sets the finger scale</h3>
+<p>A bend sensor gives a voltage, and that voltage changes each time the glove is put on. So before each round we hold an open hand and then a fist, 5 times, and average the readings. This gives two voltages per finger, open and fist. They become 0 and 1 on that finger’s scale:</p>
+<p class="f">finger value = (open voltage − measured voltage) / (open voltage − fist voltage)</p>
+<p>Example, thumb in round 4: open is 1.447 V and fist is 1.319 V. A measured 1.383 V is halfway, so the value is 0.5.</p>
+<p>Open and fist are two reference poses, not the real minimum and maximum. During a sign a finger can be straighter than the open pose (below 0) or press harder than the fist (above 1). These values are kept up to a limit: −0.5 to 2 in the recorder’s DTW, −0.25 to 1.25 in the fused DTW.</p>
+<h3>2. Every recording gets the same length</h3>
+<p>The still parts before and after the sign are cut off. What remains is 1.0 to 2.3 seconds long, or 125 to 285 sensor readings. The models need equal lengths, so each sign is reduced to 50 evenly spaced points in time. Neighbouring readings are averaged into each point. A fast and a slow “hello” both become 50 points.</p>
+<p>Each point holds the 5 finger values, the hand rotation and the acceleration.</p>
+
+<h2>The three tests</h2>
+<p>The 80 recordings come from four rounds of about 20 signs, each with its own calibration. The model learns from three rounds and is tested on the fourth. This is repeated until every round has been the test round once, which gives 80 tested signs.</p>
+<ul>
+<li><b>Fresh calibration:</b> the test round uses the open and fist voltages measured for that round. This is normal use.</li>
+<li><b>Old calibration:</b> the test round’s own open and fist voltages are thrown away and replaced by the average from the other three rounds. This imitates putting the glove on and signing without calibrating. The scale is then wrong. With the average from rounds 1–3, the 1.383 V thumb from the example reads 1.2 instead of 0.5.</li>
+<li><b>Untaught words:</b> can the model say “I don’t know this sign”? We remove a word such as “milk” from the training recordings, then give the model a “milk” recording. The right answer is to reject it. Accepting it as some other word is a mistake. Every word is removed once, so there are 80 tries. The rejection limit is set so that 95% of the taught signs still pass.</li>
+</ul>
+
+<h2>Results</h2>
+<div class="scroll"><table>
+<tr><th>Model</th><th>Fresh calibration, signs right</th><th>Old calibration, signs right</th><th>Untaught words wrongly accepted (lower is better)</th></tr>
+<tr class="hi"><td><b>Fused DTW (the pick)</b></td><td class="n">80 of 80</td><td class="n">80 of 80</td><td class="n">1 of 80</td></tr>
+<tr><td>DTW and convolution, averaged</td><td class="n">80 of 80</td><td class="n">80 of 80</td><td class="n">5 of 80</td></tr>
+<tr><td>DTW, finger values limited to 0–1</td><td class="n">80 of 80</td><td>not tested</td><td class="n">2 of 80</td></tr>
+<tr><td>Convolution</td><td class="n">80 of 80</td><td>not tested</td><td class="n">20 of 80</td></tr>
+<tr><td>Trees</td><td class="n">79 of 80</td><td>not tested</td><td class="n">7 of 80</td></tr>
+<tr><td>DTW in the recorder now</td><td class="n">79 of 80</td><td class="n">63 of 80</td><td class="n">6 of 80</td></tr>
+</table></div>
+
+<h2>What each model is</h2>
+<ul>
+<li><b>DTW in the recorder now:</b> compares the new sign with every training recording. It may stretch or squeeze time a little so that the two line up. The word of the closest recording wins.</li>
+<li><b>DTW, finger values limited to 0–1:</b> the same model, but any finger value below 0 is set to 0 and any value above 1 is set to 1. This hides calibration errors at the ends of the scale, and also hides how far a finger really went.</li>
+<li><b>Convolution:</b> not a CNN. It slides 1,500 small filters along the time axis of the signals. The filters are random and are never trained. For each filter we keep two numbers: its strongest response, and how often it responds. Only a linear classifier on top of these numbers is trained. The known method behind this idea is ROCKET. A real CNN would also have to learn its filters, and 3 recordings per word are very few for that.</li>
+<li><b>Trees:</b> 300 decision trees (extra trees) that vote. Their input is how high and low each sensor goes in the whole sign, and in its halves, quarters and eighths.</li>
+<li><b>DTW and convolution, averaged:</b> both models score every word, and the two scores are averaged. Here the convolution scales each finger by its own lowest and highest value within the recording, so it doesn’t use the calibration at all. That helps this model survive an old one.</li>
+</ul>
+
+<h2>How the fused DTW works</h2>
+<p>It fixes the main weakness of the recorder’s DTW: the same finger shape can give 0.5 in one round and 0.8 in another, because the glove sits differently and the calibration is never perfect. Plain DTW counts that as a real difference. The fused DTW tries to remove it in three steps.</p>
+<ol>
+<li><b>Put the training rounds on one scale.</b> If a finger reads higher in round 2 than in the other rounds for the same words, all of round 2 is shifted and stretched to match, for that finger. Then the recordings of each word are averaged into one template per word.</li>
+<li><b>Use the flat hand at the start as a check.</b> Every sign starts flat on the table, so the first finger values should always be about the same. If the thumb normally starts at −0.3 but starts at −0.1 in this sign, it reads 0.2 too high. The model moves the thumb by half of that, so 0.1 is subtracted from the whole sign. It uses half because the hand never lies exactly the same way.</li>
+<li><b>Allow small corrections, but charge for them.</b> While comparing the sign with a word’s template, the model may shift and stretch each finger’s values a bit more to get a better fit. Each correction adds to the distance, and bigger ones add more. The right word fits after a small, cheap correction. A wrong word needs a big, expensive one and loses.</li>
+</ol>
+<p><b>Optional, not used for any score here:</b> the model can also learn from signs you just made. Suppose you made ten signs and it recognised them. If the thumb read 0.2 higher than the templates in most of them, the glove is probably sitting differently today, so the model subtracts 0.2 from the thumb in the next signs.</p>
+<p><b>How well it was checked:</b> a version without step 3, and with a smaller shift in step 2, was finished using only rounds 1–3 and then tested once on round 4. It got 20 of 20. The recorder’s DTW got 19 of 20. Step 3 was added after that. Nothing has been tried live on the glove yet.</p>
+
+<h2>Everything else we tried</h2>
+<p>None of these beat the models above. All scores use a fresh calibration. The first two groups used rounds 1–3, so there are 60 tested signs. A difference of one sign means nothing.</p>
+<div class="scroll"><table>
+<tr><th>Idea</th><th>Signs right</th><th>Result</th></tr>
+<tr class="group"><td colspan="3">Stable parts: some parts of a word look the same in every recording, others change</td></tr>
+<tr><td>Compare only the most stable 50% of each word, ignore the rest</td><td class="n">50 of 60</td><td>Worse</td></tr>
+<tr><td>Compare only the most stable 75%, ignore the rest</td><td class="n">57 of 60</td><td>Worse</td></tr>
+<tr><td>Compare the stable part point by point, and only the average, highest and lowest value of the rest</td><td class="n">59 of 60</td><td>No gain</td></tr>
+<tr><td>Compare everything, but count changing parts less</td><td class="n">60 of 60</td><td>No gain</td></tr>
+<tr><td>Take the two closest words and compare only where those two differ</td><td class="n">60 of 60</td><td>No gain</td></tr>
+<tr class="group"><td colspan="3">Other models built into or around DTW</td></tr>
+<tr><td>400 small DTWs that each see a few random sensors and part of the sign, then vote</td><td class="n">59–60 of 60</td><td>No gain</td></tr>
+<tr><td>DTW that counts finger errors that usually happen together only once</td><td class="n">60 of 60</td><td>No gain</td></tr>
+<tr><td>Attention (as in transformers) instead of DTW to line up the two signs</td><td class="n">59 of 60</td><td>No gain, about 20 times slower</td></tr>
+<tr><td>Small trained neural network that converts the signals before DTW compares them</td><td class="n">59 of 60</td><td>No gain</td></tr>
+<tr><td>DTW lines the sign up in time, then convolution decides</td><td class="n">59 of 60</td><td>No gain</td></tr>
+<tr><td>DTW lines the sign up in time, then trees decide</td><td class="n">58–59 of 60</td><td>No gain</td></tr>
+<tr><td>Trees on finger values corrected as in the fused DTW</td><td class="n">57 of 60</td><td>Worse</td></tr>
+<tr class="group"><td colspan="3">Hardest training: one recording per word. Learn from round 1 and test on round 2, then the reverse (36 signs)</td></tr>
+<tr><td>DTW that may stretch time more or less, or pays for stretching</td><td class="n">36 of 36</td><td>Makes no difference</td></tr>
+<tr><td>DTW with learned weights per sensor or per moment</td><td class="n">36 of 36</td><td>No gain</td></tr>
+<tr><td>Small neural network, Gaussian process, echo state network, shapelets</td><td class="n">36 of 36</td><td>No gain</td></tr>
+<tr><td>Hidden Markov model</td><td class="n">36 of 36</td><td>Right, but only just</td></tr>
+<tr><td>Path signature: describes the order in which the sensors move</td><td class="n">35 of 36</td><td>No gain</td></tr>
+<tr><td>DTW on the direction in which values change, not the values themselves</td><td class="n">34 of 36</td><td>Worse</td></tr>
+<tr><td>Boosted trees</td><td class="n">21 of 36</td><td>Fails, too few recordings</td></tr>
+<tr><td>Zip compression: similar signs should compress well together</td><td class="n">13–20 of 36</td><td>Fails</td></tr>
+</table></div>
+</main></body>
+</html>
