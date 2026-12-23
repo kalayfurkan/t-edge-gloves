@@ -5,6 +5,9 @@ person. Moving to the ESP32 comes after this works.
 
 Written 22 December 2026, based on 40 takes: 10 words, Furkan 3 takes each, Fuat 1 take each.
 
+**Update, 23 December 2026:** on 80 new takes from Fuat, one fused model beat DTW plus a second opinion. See
+[model ideas.md](<model ideas.md>). The goal and the test rules below still hold.
+
 ## Where we are
 
 | Situation | 10 words, measured | 50 words, projected (DTW) |
