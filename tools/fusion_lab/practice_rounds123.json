@@ -1,0 +1,474 @@
+{
+"plain DTW as in the recorder": {
+"fresh": 0.9667,
+"warm": 0.9667,
+"bfresh": 0.5725,
+"bwarm": 0.5725,
+"real": 1.0,
+"dict": 0.9827
+},
+"plain DTW 0-1 (my last pick's DTW)": {
+"fresh": 0.9435,
+"warm": 0.9435,
+"bfresh": 0.6315,
+"bwarm": 0.6315,
+"real": 1.0,
+"dict": 0.978
+},
+"FUSED: wrist teaches fingers": {
+"fresh": 0.9704,
+"warm": 0.9787,
+"bfresh": 0.6157,
+"bwarm": 0.7846,
+"real": 1.0,
+"dict": 0.99
+},
+"FUSED + capped votes .3": {
+"fresh": 0.9694,
+"warm": 0.9824,
+"bfresh": 0.5395,
+"bwarm": 0.7787,
+"real": 0.9833,
+"dict": 0.9847
+},
+"FUSED, softer cut -.5..2": {
+"fresh": 0.9694,
+"warm": 0.975,
+"bfresh": 0.571,
+"bwarm": 0.767,
+"real": 1.0,
+"dict": 0.9903
+},
+"FUSED + tolerance per sensor": {
+"fresh": 0.9704,
+"warm": 0.9796,
+"bfresh": 0.6293,
+"bwarm": 0.8,
+"real": 1.0,
+"dict": 0.9863
+},
+"your idea, soft: tolerance per word (nu 2)": {
+"fresh": 0.9676,
+"warm": 0.9815,
+"bfresh": 0.6185,
+"bwarm": 0.7852,
+"real": 1.0,
+"dict": 0.9883
+},
+"your idea, soft + capped": {
+"fresh": 0.9676,
+"warm": 0.9824,
+"bfresh": 0.5497,
+"bwarm": 0.7806,
+"real": 1.0,
+"dict": 0.9887
+},
+"teachers: calibration + wrist (no table)": {
+"fresh": 0.9704,
+"warm": 0.9787,
+"bfresh": 0.6157,
+"bwarm": 0.929,
+"real": 1.0,
+"dict": 0.99
+},
+"teachers: calibration + table": {
+"fresh": 0.9537,
+"warm": 0.9787,
+"bfresh": 0.6948,
+"bwarm": 0.929,
+"real": 1.0,
+"dict": 0.9833
+},
+"your idea, literal: core 50% strict, rest ignored": {
+"fresh": 0.7509,
+"warm": 0.7935,
+"bfresh": 0.2858,
+"bwarm": 0.513,
+"real": 0.8333,
+"dict": 0.6843
+},
+"teachers: all three": {
+"fresh": 0.9528,
+"warm": 0.9759,
+"bfresh": 0.692,
+"bwarm": 0.9278,
+"real": 1.0,
+"dict": 0.983
+},
+"all three, table counts 0.25": {
+"fresh": 0.9731,
+"warm": 0.9759,
+"bfresh": 0.662,
+"bwarm": 0.9278,
+"real": 1.0,
+"dict": 0.9897
+},
+"all three, table counts 0.75": {
+"fresh": 0.9176,
+"warm": 0.9759,
+"bfresh": 0.6077,
+"bwarm": 0.9278,
+"real": 1.0,
+"dict": 0.962
+},
+"all three, calibration pull 0.2": {
+"fresh": 0.9537,
+"warm": 0.9731,
+"bfresh": 0.6932,
+"bwarm": 0.9583,
+"real": 1.0,
+"dict": 0.983
+},
+"all three, calibration pull 4.0": {
+"fresh": 0.9528,
+"warm": 0.975,
+"bfresh": 0.6914,
+"bwarm": 0.809,
+"real": 1.0,
+"dict": 0.9823
+},
+"all three, first guess with all sensors": {
+"fresh": 0.9528,
+"warm": 0.9759,
+"bfresh": 0.692,
+"bwarm": 0.9278,
+"real": 1.0,
+"dict": 0.983
+},
+"all three + your tolerance map (nu 4)": {
+"fresh": 0.95,
+"warm": 0.9787,
+"bfresh": 0.7006,
+"bwarm": 0.9309,
+"real": 1.0,
+"dict": 0.976
+},
+"your idea, literal: core 50% strict, rest as summary": {
+"fresh": 0.9269,
+"warm": 0.9528,
+"bfresh": 0.525,
+"bwarm": 0.7284,
+"real": 0.9833,
+"dict": 0.9717
+},
+"three teachers, table .25 (reference)": {
+"fresh": 0.9731,
+"warm": 0.9759,
+"bfresh": 0.662,
+"bwarm": 0.9278,
+"real": 1.0,
+"dict": 0.9897
+},
+"all three + tolerance map, capped": {
+"fresh": 0.9333,
+"warm": 0.9787,
+"bfresh": 0.6401,
+"bwarm": 0.9127,
+"real": 1.0,
+"dict": 0.988
+},
+"all three + capped votes": {
+"fresh": 0.95,
+"warm": 0.9815,
+"bfresh": 0.6318,
+"bwarm": 0.9207,
+"real": 0.9833,
+"dict": 0.987
+},
+"your idea, literal: core 75% strict, rest ignored": {
+"fresh": 0.9352,
+"warm": 0.9472,
+"bfresh": 0.5321,
+"bwarm": 0.7228,
+"real": 0.95,
+"dict": 0.9693
+},
+"duel of the best 4, focus 0.0": {
+"fresh": 0.962,
+"warm": 0.9648,
+"bfresh": 0.6429,
+"bwarm": 0.9068,
+"real": 1.0,
+"dict": 0.9893
+},
+"duel of the best 4, focus 0.5": {
+"fresh": 0.9593,
+"warm": 0.962,
+"bfresh": 0.6315,
+"bwarm": 0.8997,
+"real": 1.0,
+"dict": 0.987
+},
+"duel of the best 4, focus 1.0": {
+"fresh": 0.9509,
+"warm": 0.9519,
+"bfresh": 0.6176,
+"bwarm": 0.8889,
+"real": 0.9833,
+"dict": 0.9797
+},
+"duel of the best 4 + tolerance map (your idea, sharpened)": {
+"fresh": 0.9611,
+"warm": 0.9639,
+"bfresh": 0.642,
+"bwarm": 0.912,
+"real": 1.0,
+"dict": 0.9857
+},
+"your idea, literal: core 75% strict, rest as summary": {
+"fresh": 0.9657,
+"warm": 0.9759,
+"bfresh": 0.5957,
+"bwarm": 0.7735,
+"real": 0.9833,
+"dict": 0.989
+},
+"duel focus .5 + tolerance map": {
+"fresh": 0.9574,
+"warm": 0.9602,
+"bfresh": 0.6377,
+"bwarm": 0.9025,
+"real": 1.0,
+"dict": 0.9837
+},
+"duel of the best 2": {
+"fresh": 0.9713,
+"warm": 0.9778,
+"bfresh": 0.6583,
+"bwarm": 0.9278,
+"real": 1.0,
+"dict": 0.99
+},
+"ruler that knows how the glove lies .3": {
+"fresh": 0.9704,
+"warm": 0.9778,
+"bfresh": 0.6225,
+"bwarm": 0.7923,
+"real": 1.0,
+"dict": 0.9857
+},
+"ruler that knows how the glove lies .7": {
+"fresh": 0.9713,
+"warm": 0.9787,
+"bfresh": 0.6231,
+"bwarm": 0.791,
+"real": 1.0,
+"dict": 0.9863
+},
+"convolution on the raw signal": {
+"fresh": 0.9241,
+"warm": 0.9241,
+"bfresh": 0.6265,
+"bwarm": 0.6265,
+"real": 0.9833,
+"dict": 0.98
+},
+"trees on the raw signal": {
+"fresh": 0.9676,
+"warm": 0.9676,
+"bfresh": 0.638,
+"bwarm": 0.638,
+"real": 0.9667,
+"dict": 0.993
+},
+"jury of 400 small DTWs, one vote each": {
+"fresh": 0.9296,
+"warm": 0.9509,
+"bfresh": 0.5565,
+"bwarm": 0.7549,
+"real": 0.9833,
+"dict": 0.978
+},
+"teachers -> convolution": {
+"fresh": 0.9315,
+"warm": 0.9417,
+"bfresh": 0.6954,
+"bwarm": 0.9031,
+"real": 0.9833,
+"dict": 0.982
+},
+"teachers -> trees": {
+"fresh": 0.9611,
+"warm": 0.9704,
+"bfresh": 0.6586,
+"bwarm": 0.9083,
+"real": 0.95,
+"dict": 0.9923
+},
+"teachers -> DTW + convolution averaged": {
+"fresh": 0.9667,
+"warm": 0.9731,
+"bfresh": 0.7194,
+"bwarm": 0.9343,
+"real": 0.9833,
+"dict": 0.9897
+},
+"teachers -> DTW + trees averaged": {
+"fresh": 0.9787,
+"warm": 0.9843,
+"bfresh": 0.6815,
+"bwarm": 0.9324,
+"real": 0.9833,
+"dict": 0.9933
+},
+"jury of 400 small DTWs, soft votes": {
+"fresh": 0.9648,
+"warm": 0.9769,
+"bfresh": 0.5985,
+"bwarm": 0.788,
+"real": 1.0,
+"dict": 0.9867
+},
+"three teachers, table .25, pull .2": {
+"fresh": 0.9731,
+"warm": 0.9731,
+"bfresh": 0.662,
+"bwarm": 0.9583,
+"real": 1.0,
+"dict": 0.9897
+},
+"+ tolerance map nu 4": {
+"fresh": 0.975,
+"warm": 0.975,
+"bfresh": 0.6698,
+"bwarm": 0.9593,
+"real": 1.0,
+"dict": 0.987
+},
+"+ tolerance map nu 1": {
+"fresh": 0.9704,
+"warm": 0.9769,
+"bfresh": 0.6414,
+"bwarm": 0.9565,
+"real": 1.0,
+"dict": 0.9863
+},
+"trees that read on the word's clock": {
+"fresh": 0.963,
+"warm": 0.9731,
+"bfresh": 0.6485,
+"bwarm": 0.9463,
+"real": 0.9667,
+"dict": 0.9897
+},
+"trees on the clock + DTW cost inside": {
+"fresh": 0.9741,
+"warm": 0.9796,
+"bfresh": 0.6707,
+"bwarm": 0.9583,
+"real": 0.9833,
+"dict": 0.9897
+},
+"trees on the clock, more look-alikes": {
+"fresh": 0.9676,
+"warm": 0.9759,
+"bfresh": 0.6639,
+"bwarm": 0.9586,
+"real": 0.9833,
+"dict": 0.9923
+},
+"soft clock (attention)": {
+"fresh": 0.9713,
+"warm": 0.9787,
+"bfresh": 0.609,
+"bwarm": 0.7855,
+"real": 0.9833,
+"dict": 0.988
+},
+"convolution on the clock": {
+"fresh": 0.9472,
+"warm": 0.9491,
+"bfresh": 0.7009,
+"bwarm": 0.937,
+"real": 0.9833,
+"dict": 0.9883
+},
+"convolution on the clock + DTW cost inside": {
+"fresh": 0.9731,
+"warm": 0.9796,
+"bfresh": 0.7034,
+"bwarm": 0.967,
+"real": 0.9833,
+"dict": 0.9933
+},
+"neural network inside DTW": {
+"fresh": 0.9565,
+"warm": 0.9593,
+"bfresh": 0.6691,
+"bwarm": 0.9182,
+"real": 0.9833,
+"dict": 0.98
+},
+"neural DTW + fused DTW": {
+"fresh": 0.962,
+"warm": 0.9685,
+"bfresh": 0.6775,
+"bwarm": 0.9281,
+"real": 0.9833,
+"dict": 0.9873
+},
+"soft clock, looser": {
+"fresh": 0.9676,
+"warm": 0.9787,
+"bfresh": 0.6025,
+"bwarm": 0.7784,
+"real": 0.9833,
+"dict": 0.9873
+},
+"neural network inside DTW, 3 averaged": {
+"fresh": 0.9574,
+"warm": 0.9648,
+"bfresh": 0.6883,
+"bwarm": 0.9235,
+"real": 0.9833,
+"dict": 0.9847
+},
+"excuse price 0.02, +0.02 per sign": {
+"fresh": 0.9667,
+"warm": 0.9741,
+"bfresh": 0.7657,
+"bwarm": 0.9583,
+"real": 1.0,
+"dict": 0.9883
+},
+"excuse price 0.05, +0.05 per sign": {
+"fresh": 0.9704,
+"warm": 0.9731,
+"bfresh": 0.7284,
+"bwarm": 0.958,
+"real": 1.0,
+"dict": 0.9883
+},
+"excuse price 0.1, +0.1 per sign": {
+"fresh": 0.9704,
+"warm": 0.9731,
+"bfresh": 0.6954,
+"bwarm": 0.958,
+"real": 1.0,
+"dict": 0.9917
+},
+"excuse price 0.2, +0.2 per sign": {
+"fresh": 0.9713,
+"warm": 0.9731,
+"bfresh": 0.6787,
+"bwarm": 0.9586,
+"real": 1.0,
+"dict": 0.991
+},
+"excuse price .05, table .5": {
+"fresh": 0.9611,
+"warm": 0.9731,
+"bfresh": 0.7747,
+"bwarm": 0.958,
+"real": 1.0,
+"dict": 0.9923
+},
+"excuse price .05, no table": {
+"fresh": 0.9694,
+"warm": 0.9731,
+"bfresh": 0.6781,
+"bwarm": 0.9583,
+"real": 1.0,
+"dict": 0.99
+}
+}
