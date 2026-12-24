@@ -29,7 +29,8 @@ Hardware: [docs/HARDWARE.md](docs/HARDWARE.md). Sensor tests: [docs/FINDINGS.md]
 - **Half of the fused DTW's mistakes on takes 1–4 are *see* / *let_me_see*,** most of the rest *soon_1* with *friday*, *thank_you*, *light_2*.
 - Short report: `docs/report/index.html` (the earlier one for 20 words × 4: `docs/report/20-words.html`). Details: `docs/model ideas.md`.
 - **Finger speed as input** (Fuat's idea): no gain in the present models; kept on the to-do list for when a CNN is trained (not now).
-- **Next** (details: `docs/model ideas.md`, "Next"): put the fused model into the recorder page and try it live; a longer cut of the sign.
+- **Next** (details: `docs/model ideas.md`, "Next"): put the fused model into the recorder page and try it live; DTW narrows down to 2–4
+  similar words and a second model decides (Fuat's idea); a longer cut of the sign.
 
 ## Working rules
 

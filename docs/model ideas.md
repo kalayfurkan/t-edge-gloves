@@ -373,9 +373,19 @@ correct it. The open/fist calibration could become a backup.
    the input. **Not now:** there are 4 training takes per word from one person. The convolution model with 1,500 fixed random filters is the CNN's
    opponent (31/31 on take 5); its weak point is untaught words (49 of 124 let in). A small trained network in front of the DTW brought
    nothing on 20 words (59 of 60).
-5. **Longer cut of the sign** (lead from `cut.py`, see "31 words"): find the start and end without the 170 ms median, or keep a margin around
+5. **To do, not started: two steps, DTW first, then a specialist** (Fuat's idea, 25 December). DTW does the broad separation and shrinks the options to
+   the 2, 3 or 4 most similar words. A second model then decides between only those: a type of neural network, or a different model for each
+   group of similar words. Things to know before starting:
+   - First groups to try: *see* / *let_me_see*; *soon_1* / *friday* / *thank_you* / *light_2*; *I_love_you* / *oh_I_see*. All 42 mistakes of the
+     fused DTW in the five naming tests on takes 1–4 are inside these groups.
+   - Measure first how often the right word is among DTW's best 2, 3 and 4. The second step cannot fix a word that DTW already dropped.
+   - A simpler version did not help: comparing the two closest words only where they differ (10.5% average error against 2.7%). The second
+     step was not a trained model there. "DTW lines up, convolution decides" got 2.9%, but it chose between all words.
+   - A group has only 4 training takes per word, so a neural network probably needs more takes of exactly these words.
+   - Rejecting untaught words can stay with DTW's distance.
+6. **Longer cut of the sign** (lead from `cut.py`, see "31 words"): find the start and end without the 170 ms median, or keep a margin around
    the cut. Choose it on takes 1–4, confirm it on new recordings.
-6. **Check three odd finger readings** (finger or sensor?). Held value after scale correction, 0 = straight, 1 = fist. The fused model
+7. **Check three odd finger readings** (finger or sensor?). Held value after scale correction, 0 = straight, 1 = fist. The fused model
    recognises all three takes, so do not delete them.
 
 | | Round 1 | Round 2 | Round 3 | Round 4 |
