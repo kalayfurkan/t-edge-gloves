@@ -8,24 +8,28 @@ test rules: [docs/50 word target.md](<docs/50 word target.md>). **Read it before
 not a limit. New models that could be added to DTW: [docs/model ideas.md](<docs/model ideas.md>).
 Hardware: [docs/HARDWARE.md](docs/HARDWARE.md). Sensor tests: [docs/FINDINGS.md](docs/FINDINGS.md).
 
-## Status (23 December 2026)
+## Status (24 December 2026, night)
 
-- **Data:** Fuat only, 20 words × 4 rounds = 80 takes, all in one evening, recalibrated for every round.
+- **Data:** Fuat only, 31 words × 5 takes = 155 takes, complete and healthy (`tools/word_lab/check.py`). 20 words were recorded on the night
+  of 22–23 December (takes 1–4) and on 24 December (take 5); 11 new words all on 24 December: dog, friday, hot, light_2, like, my, see,
+  soon_1, where, who, will. 12 calibrations in total.
 - The first 40 takes (10 words, 3 each by Furkan, 1 each by Fuat) are archived in `old_recordings/`: the glove changed afterwards
-  (battery etc.). **Do not use them for training, templates or tests, and do not delete them.**
-- On those takes: 100% when a person is tested against their own takes; against the other person's takes DTW 35/40, the convolution
-  model about 39/40. Not confirmed on the new takes.
-- **Best model: fused DTW** (`tools/fusion_lab/excuse.py`). It corrects the finger scale itself before comparing: from the flat hand
-  on the table, from the hand's rotation, and from a small "excuse" that each word pays for. Each round against the other three: 80/80;
-  the version (without the excuse) trained on the first three rounds and tested once on round 4: 20/20. With that round's calibration
-  removed, the DTW in the recorder page gets 67/80 and this model 80/80.
-- This model is **not in the recorder page and has not been tried live with the glove**; the page still uses `dtw_core.py`.
-- Results: `docs/model ideas.md`. Short report: `docs/report/index.html`.
-- It is **not proven on real takes** that the fused model beats the DTW + convolution average (both 80/80); the difference shows only
-  on made-up words. Do not present made-up word results as accuracy.
-- **Round 5 is for testing only:** the model and settings are frozen before recording, tried once, and the round is not used in training.
-- **Next:** put the fused model into the recorder page; round 5 (test only, on another day); new words that resemble each other;
-  try numbers of points per sign other than 50. Details: `docs/model ideas.md`, "Next".
+  (battery etc.). **Do not use them for training, templates or tests, and do not delete them.** What they showed: 100% on the person's own
+  takes; on the other person's takes DTW 35/40, the convolution model about 39/40. Not confirmed on the new takes.
+- **The pick: fused DTW** (`Fused` in `tools/word_lab/models.py`; first written in `tools/fusion_lab/excuse.py`). It corrects the finger
+  scale before comparing: training wearings on one scale, the flat hand on the table, and a small paid correction per word.
+- **Final test** (learned takes 1–4, asked take 5 once): fused DTW **30/31** (*see* read as *let_me_see*), recorder's DTW 29/31; DTW +
+  convolution average, DTW 0–1, convolution and trees 31/31. One or two signs out of 31 do not separate models.
+- **Why it is still the pick:** it lets in the fewest untaught words (9/124 on takes 1–4, the average 27/124; 2/31 and 7/31 in the final
+  test) and survives an old calibration on takes 1–4 (123/124, recorder's DTW 108/124). It is **not proven** better than the DTW +
+  convolution average at naming signs. Do not present results on made-up words as accuracy.
+- **Take 5 of every word is the test set, also for later models** (Fuat, 25 December). Models and settings are chosen on takes 1–4 only; a take 5
+  result never decides anything, and take 5 is never trained on. `exam.py` tests frozen models and keeps the answers of earlier ones.
+- The fused model is **not in the recorder page and has not been tried live with the glove**; the page still uses `dtw_core.py`.
+- **Half of the fused DTW's mistakes on takes 1–4 are *see* / *let_me_see*,** most of the rest *soon_1* with *friday*, *thank_you*, *light_2*.
+- Short report: `docs/report/index.html` (the earlier one for 20 words × 4: `docs/report/20-words.html`). Details: `docs/model ideas.md`.
+- **Finger speed as input** (Fuat's idea): no gain in the present models; kept on the to-do list for when a CNN is trained (not now).
+- **Next** (details: `docs/model ideas.md`, "Next"): put the fused model into the recorder page and try it live; a longer cut of the sign.
 
 ## Working rules
 
@@ -65,6 +69,8 @@ tools/dtw_core.py           DTW model: features, trimming, DTW, templates; pure 
 tools/dtw_sign.py           DTW tests: eval, test, templates, split, compare, search, classify
 tools/model_lab.py          DTW / convolution / style translator comparison (needs numpy + scikit-learn)
 tools/model_sweep/          89 model trials, exam and closest words (also needs numba; fixed to rounds 1–3)
+tools/word_lab/             31 words × 5 takes: check, compare, tune, cut, speed, old_ideas, exam (needs numba; guide: top of data.py);
+                            every answer of every model is saved in results/, so tables need no rerun
 tools/fusion_lab/           fused models and hard tests (also needs numba; fixed to rounds 1–4; guide: top of core.py)
 tools/flex_diag.py          sensor health: live plot + guided tests (USB)
 tools/flex_ohm.py           shows finger resistance (Ω) live (USB)
@@ -74,7 +80,7 @@ recordings/<word>/          MODEL DATA: <word>_<person>_YYYYMMDD_HHMMSS.csv + .j
 old_recordings/             archive: the first 40 takes, not used anywhere
 data/diagnostics/           flex_diag and old stress test recordings (see FINDINGS.md)
 docs/                       plan, hardware, sensor findings, model results
-docs/report/                model report: what was tried on the 80 real takes and the results (index.html)
+docs/report/                model report: what was tried on the 155 takes and the results (index.html, new results only); 20-words.html = the one before, explains the models
 ```
 
 ## Commands (Windows, PowerShell)
@@ -86,6 +92,8 @@ python tools\dtw_sign.py templates --holdout person --who-default furkan   # new
 #   --who-default: the first "you" take has no name; without this it leaks into the templates and the result looks better than it is
 python tools\dtw_sign.py split --templates "who!=fuat" --queries "who=fuat"   # pick template and test takes by hand
 python tools\model_lab.py                      # all candidate models, ~30 s
+python tools\word_lab\check.py                 # are all 155 takes there and healthy?
+python tools\word_lab\compare.py               # models on takes 1-4; prints the saved results if nothing changed (tune.py: the same)
 python tools\flex_diag.py --port COM6          # sensor tests; saved to: data\diagnostics\<time>\
 firmware\flash.bat                             # build + upload firmware (first build ~10 min because of Bluetooth)
 ```

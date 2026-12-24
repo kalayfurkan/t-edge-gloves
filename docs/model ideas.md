@@ -1,11 +1,63 @@
 # Model ideas beyond DTW
 
 Research and brainstorm, 22 December 2026, then tested on our own takes on 23 December. In this file:
-1. **Fused models** on rounds 1–4: where we stand now. Short version, real recordings only: `docs/report/index.html`.
-2. **First sweep** of 89 models on rounds 1–3.
-3. **The idea list**, written before testing. Where a result changed our mind, it says so.
+1. **31 words**, 24 December: where we stand now. Short version: `docs/report/index.html`.
+2. **Fused models** on 20 words, rounds 1–4. Short version: `docs/report/20-words.html`.
+3. **First sweep** of 89 models on rounds 1–3.
+4. **The idea list**, written before testing. Where a result changed our mind, it says so.
 
 Labels: **[paper]** = shown to work somewhere else, **[ours]** = our own idea, no outside proof.
+
+## 31 words, 24 December 2026
+
+155 takes, Fuat, 31 words × 5. Models and settings were compared on takes 1–4, one model was frozen, then take 5 was asked once. Scripts:
+`tools/word_lab/` (guide: top of `data.py`; the six tests: top of `tests.py`). Every answer of every model is in `tools/word_lab/results/`.
+No made-up words were used.
+
+**Rule, set before testing:** the pick changes only for a lower average error over the six tests AND less than 1% chance of luck (p < 0.01).
+About 100 versions were compared. None passed, so the pick stayed **fused DTW** = "fused + excuses" from the section below.
+
+| | Take 5: fresh | old calibration | untaught let in | taught let in | Takes 1–4: fresh | old calibration | untaught let in | average error | p |
+|---|---|---|---|---|---|---|---|---|---|
+| **Fused DTW** | 30/31 | 30/31 | 2/31 | 28/31 | 124/124 | 123/124 | 9/124 | 2.7% | |
+| DTW + convolution, averaged | 31/31 | 31/31 | 7/31 | 30/31 | 122/124 | 122/124 | 27/124 | 5.1% | 0.07 |
+| DTW, fingers cut to 0–1 | 31/31 | 31/31 | 3/31 | 26/31 | 121/124 | 112/124 | 12/124 | 5.1% | 0.001 |
+| Convolution | 31/31 | 31/31 | 15/31 | 30/31 | 123/124 | 119/124 | 49/124 | 8.5% | 0.001 |
+| Trees | 31/31 | 31/31 | 10/31 | 30/31 | 122/124 | 117/124 | 25/124 | 6.4% | 0.006 |
+| DTW in the recorder | 29/31 | 30/31 | 6/31 | 23/31 | 123/124 | 108/124 | 19/124 | 7.1% | <0.001 |
+
+**What we learned**
+- **Naming signs: a tie.** 30 and 31 of 31 cannot be told apart. The fused DTW's own advantage is rejecting untaught words, and against the
+  recorder's DTW also an old calibration. That second one showed on takes 1–4 only; in the final test an old calibration cost nobody a sign.
+- **The 20 older words were tested on another day** than they were learned: fused DTW 20/20, recorder's DTW 18/20.
+- **Two groups of words cause almost all mistakes** of the fused DTW on takes 1–4 (42 in 1,708 answers): *see* / *let_me_see* 21,
+  *soon_1* with *friday*, *thank_you*, *light_2* 19, *I_love_you* / *oh_I_see* 2. *see* / *let_me_see* is also the mistake on take 5 and 7 of
+  the 9 untaught signs let in. Distances (rule: at least 2.5): friday / soon_1 1.2, let_me_see / see 1.3, I_love_you / oh_I_see 1.4,
+  hello / will and light_2 / soon_1 1.9, deaf_1 / you 2.1, must / you 2.2, I_love_you / where 2.3.
+- **Samplings (Fuat's idea):** 75, 100 and 150 points give the fused DTW exactly the same answers as 50; 25 is slightly worse (3.3%).
+  Placing more points where the hand moves makes every model worse. The DTW + convolution average is better with 25 points (4.0%, p = 0.008
+  against its own 50), but still behind the fused DTW.
+- **Median windows (Fuat's idea):** 50–350 ms brings nothing. No median looks best (fused 2.2%, p = 0.19; average 3.5%, p = 0.04).
+  `cut.py` shows why: without the median the cut keeps 1.9 s per sign instead of 1.5 s, and **the longer cut does most of it** (170 ms values
+  with the longer cut: fused 2.4%, average 3.2%). Found after looking, so it is a lead, not a result.
+- **Finger speed (Fuat's idea, `speed.py`):** no gain in any of five models (average error, takes 1–4; speed = smoothed slope of the bend signal, 100 ms):
+
+  | | values only | speed instead | both | both, speed counts half |
+  |---|---|---|---|---|
+  | Fused DTW | **2.7%** | 6.4% | 3.2% | 3.2% |
+  | DTW + convolution, averaged | 5.1% | 6.3% | 4.9% | 4.7% (p = 0.43) |
+  | DTW, fingers cut to 0–1 | 5.1% | 7.1% | 5.9% | 5.2% |
+  | Convolution | 8.5% | 9.7% | 9.1% | 8.6% |
+  | Trees | 6.4% | 8.8% | 6.4% | 6.4% |
+  | Fused DTW, fingers only | 30.9% | 47.7% | 34.2% | – |
+
+  Speed alone loses the held hand shape. It does survive an old calibration (DTW 0–1: 112 → 123 of 124), but the fused DTW already corrects
+  that, and speed lets in more untaught words. On take 5 the best speed versions got 30 or 31 of 31; the fused DTW with speed got 31. That is
+  one sign and does not change the pick. Other random filters (seeds) for the convolution model give the same picture.
+- **DTW lines up, convolution decides** is the closest rival: 2.9%, fewer naming mistakes from one take (360 against 352 of 368), but lets in
+  16 of 124 and needs 50 ms per sign.
+- The older ideas (stable parts, small DTWs that vote, attention, trees on corrected fingers) are worse on 31 words too.
+- Best setting: acceleration counts double (2.4%, p = 0.37). Not adopted.
 
 ## Fused models, 23 December 2026
 
@@ -312,21 +364,18 @@ correct it. The open/fist calibration could become a backup.
 
 1. **Put the fused model in the recorder.** So far it has only seen saved takes. `sign_server.py` uses `dtw_core.py`, which is pure
    Python; the fused model needs numpy and numba.
-2. **Round 5 is test-only.** Lock one model and its settings before recording, test once, never train on it. If the result changes
-   the model, round 5 is used up. Record it on another day. 20/20 would only show that the true accuracy is probably above 86%.
-3. **Record new words** rather than more takes of the same 20. Pick some that look alike on purpose, and use at least two days.
-4. **Try other resolutions than 50 points per sign.** Every fused model so far used 50 (the recorder and the first sweep use 100).
-   Not tested on the fused model yet. The recorder's DTW was run at both: 100 points 80/80, 50 points 79/80 (one *I_love_you* read as
-   *oh_I_see*), and both 67/80 with an old calibration. One sign is too little to call a difference.
-   - `python tools\fusion_lab\recorder_dtw.py 50` does this for the recorder's DTW, with the window scaled along.
-   - Trimmed signs are 125–285 readings long (median 168), so 50 keeps about every third reading. Try 25, 50, 75, 100 and 150.
-   - For the fused model it is `L` at the top of `tools/fusion_lab/core.py`. Settings that count points must grow with it: the DTW window (`rad=8` in
-     `core`, `tol`, `teach`, `excuse`, `unified`), the smoothing width `sg`, the filter spacing `dil` in `single.py`, and `[:, 25:]`
-     (second half of the sign) in `hands.py`. Otherwise a change in the window looks like a change in resolution.
-   - DTW time grows with the square of the number of points. That matters for the ESP32.
-   - With a fresh calibration the 80 takes are already at 80/80, so compare on old calibration (`nocal4.py`) and unknown words
-     (`strangers` in `extra.py`) too.
-5. **Check three odd finger readings** (finger or sensor?). Held value after scale correction, 0 = straight, 1 = fist. The fused model
+2. **Take 5 stays the test set, also for later models** (Fuat's rule, 25 December). Choose on takes 1–4, freeze with `exam.py --freeze "NAME"`, then run
+   `exam.py`. A take 5 result never decides which model or setting is used, and take 5 is never trained on.
+3. **Words that are too close:** *see* / *let_me_see* and *soon_1* / *friday*. Sign one of each pair clearly differently or swap it for another
+   word (Fuat's choice). When adding words, keep the 2.5× rule: 8 pairs are below it now.
+4. **To do, when a CNN is trained: finger speed as input** (Fuat's idea). Tried on the present models on 25 December: no gain (see "31 words"). Fuat
+   expects it to help a CNN, so keep it for then: give the CNN values, speed, and both. `finger_speed()` and `add()` in `tools/word_lab/speed.py` make
+   the input. **Not now:** there are 4 training takes per word from one person. The convolution model with 1,500 fixed random filters is the CNN's
+   opponent (31/31 on take 5); its weak point is untaught words (49 of 124 let in). A small trained network in front of the DTW brought
+   nothing on 20 words (59 of 60).
+5. **Longer cut of the sign** (lead from `cut.py`, see "31 words"): find the start and end without the 170 ms median, or keep a margin around
+   the cut. Choose it on takes 1–4, confirm it on new recordings.
+6. **Check three odd finger readings** (finger or sensor?). Held value after scale correction, 0 = straight, 1 = fist. The fused model
    recognises all three takes, so do not delete them.
 
 | | Round 1 | Round 2 | Round 3 | Round 4 |

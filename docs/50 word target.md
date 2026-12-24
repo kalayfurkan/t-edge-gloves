@@ -8,6 +8,8 @@ Written 22 December 2026, based on 40 takes: 10 words, Furkan 3 takes each, Fuat
 **Update, 23 December 2026:** on 80 new takes from Fuat, one fused model beat DTW plus a second opinion. See
 [model ideas.md](<model ideas.md>). The goal and the test rules below still hold.
 
+**Update, 24 December 2026:** 31 words × 5 takes from Fuat. The fused model got 30/31 on the final test; about 20 words are left to the goal.
+
 ## Where we are
 
 | Situation | 10 words, measured | 50 words, projected (DTW) |

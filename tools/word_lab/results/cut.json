@@ -1,0 +1,338 @@
+{
+ "Fused DTW, values 170 ms, cut 170 ms": {
+  "seconds": 1.4994293133312195,
+  "added": [
+   21,
+   728
+  ],
+  "untaught": [
+   9,
+   124
+  ],
+  "fresh": [
+   0,
+   124
+  ],
+  "old": [
+   1,
+   124
+  ],
+  "one take": [
+   16,
+   368
+  ],
+  "two takes": [
+   4,
+   364
+  ],
+  "average error": 0.027326431165842102
+ },
+ "Fused DTW, values 0 ms, cut 170 ms": {
+  "seconds": 1.4994293133312195,
+  "added": [
+   20,
+   728
+  ],
+  "untaught": [
+   9,
+   124
+  ],
+  "fresh": [
+   1,
+   124
+  ],
+  "old": [
+   1,
+   124
+  ],
+  "one take": [
+   15,
+   368
+  ],
+  "two takes": [
+   5,
+   364
+  ],
+  "average error": 0.028446556365560576
+ },
+ "Fused DTW, values 170 ms, cut 0 ms": {
+  "seconds": 1.9189878304532342,
+  "added": [
+   19,
+   728
+  ],
+  "untaught": [
+   8,
+   124
+  ],
+  "fresh": [
+   0,
+   124
+  ],
+  "old": [
+   1,
+   124
+  ],
+  "one take": [
+   14,
+   368
+  ],
+  "two takes": [
+   3,
+   364
+  ],
+  "average error": 0.024160797127136535
+ },
+ "Fused DTW, values 0 ms, cut 0 ms": {
+  "seconds": 1.9189878304532342,
+  "added": [
+   15,
+   728
+  ],
+  "untaught": [
+   7,
+   124
+  ],
+  "fresh": [
+   1,
+   124
+  ],
+  "old": [
+   1,
+   124
+  ],
+  "one take": [
+   13,
+   368
+  ],
+  "two takes": [
+   2,
+   364
+  ],
+  "average error": 0.022334272202785527
+ },
+ "DTW and convolution, averaged, values 170 ms, cut 170 ms": {
+  "seconds": 1.4994293133312195,
+  "added": [
+   13,
+   728
+  ],
+  "untaught": [
+   27,
+   124
+  ],
+  "fresh": [
+   2,
+   124
+  ],
+  "old": [
+   2,
+   124
+  ],
+  "one take": [
+   11,
+   368
+  ],
+  "two takes": [
+   4,
+   364
+  ],
+  "average error": 0.051456243032329985
+ },
+ "DTW and convolution, averaged, values 0 ms, cut 170 ms": {
+  "seconds": 1.4994293133312195,
+  "added": [
+   10,
+   728
+  ],
+  "untaught": [
+   25,
+   124
+  ],
+  "fresh": [
+   1,
+   124
+  ],
+  "old": [
+   2,
+   124
+  ],
+  "one take": [
+   10,
+   368
+  ],
+  "two takes": [
+   2,
+   364
+  ],
+  "average error": 0.045368522314525116
+ },
+ "DTW and convolution, averaged, values 170 ms, cut 0 ms": {
+  "seconds": 1.9189878304532342,
+  "added": [
+   5,
+   728
+  ],
+  "untaught": [
+   18,
+   124
+  ],
+  "fresh": [
+   1,
+   124
+  ],
+  "old": [
+   1,
+   124
+  ],
+  "one take": [
+   8,
+   368
+  ],
+  "two takes": [
+   1,
+   364
+  ],
+  "average error": 0.03210747293846873
+ },
+ "DTW and convolution, averaged, values 0 ms, cut 0 ms": {
+  "seconds": 1.9189878304532342,
+  "added": [
+   2,
+   728
+  ],
+  "untaught": [
+   22,
+   124
+  ],
+  "fresh": [
+   0,
+   124
+  ],
+  "old": [
+   1,
+   124
+  ],
+  "one take": [
+   8,
+   368
+  ],
+  "two takes": [
+   0,
+   364
+  ],
+  "average error": 0.034995042358296216
+ },
+ "DTW, finger values limited to 0-1, values 170 ms, cut 170 ms": {
+  "seconds": 1.4994293133312195,
+  "added": [
+   21,
+   728
+  ],
+  "untaught": [
+   12,
+   124
+  ],
+  "fresh": [
+   3,
+   124
+  ],
+  "old": [
+   12,
+   124
+  ],
+  "one take": [
+   16,
+   368
+  ],
+  "two takes": [
+   5,
+   364
+  ],
+  "average error": 0.050633768989308964
+ },
+ "DTW, finger values limited to 0-1, values 0 ms, cut 170 ms": {
+  "seconds": 1.4994293133312195,
+  "added": [
+   20,
+   728
+  ],
+  "untaught": [
+   12,
+   124
+  ],
+  "fresh": [
+   3,
+   124
+  ],
+  "old": [
+   11,
+   124
+  ],
+  "one take": [
+   13,
+   368
+  ],
+  "two takes": [
+   4,
+   364
+  ],
+  "average error": 0.047244174128816485
+ },
+ "DTW, finger values limited to 0-1, values 170 ms, cut 0 ms": {
+  "seconds": 1.9189878304532342,
+  "added": [
+   21,
+   728
+  ],
+  "untaught": [
+   12,
+   124
+  ],
+  "fresh": [
+   2,
+   124
+  ],
+  "old": [
+   10,
+   124
+  ],
+  "one take": [
+   14,
+   368
+  ],
+  "two takes": [
+   4,
+   364
+  ],
+  "average error": 0.045237838365468096
+ },
+ "DTW, finger values limited to 0-1, values 0 ms, cut 0 ms": {
+  "seconds": 1.9189878304532342,
+  "added": [
+   19,
+   728
+  ],
+  "untaught": [
+   12,
+   124
+  ],
+  "fresh": [
+   2,
+   124
+  ],
+  "old": [
+   10,
+   124
+  ],
+  "one take": [
+   13,
+   368
+  ],
+  "two takes": [
+   4,
+   364
+  ],
+  "average error": 0.044327064356868
+ }
+}

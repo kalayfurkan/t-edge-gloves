@@ -1,0 +1,264 @@
+{
+ "models": {
+  "Fused DTW, speed instead, width 200 ms": {
+   "spec": {
+    "kind": "fused",
+    "bend": 0.0,
+    "speed": 1.0,
+    "width": 200.0,
+    "per": "sign"
+   },
+   "code": "6d0b74450257b2a8c72079d92f2123b5"
+  },
+  "Fused DTW, speed next to it, counts half": {
+   "spec": {
+    "kind": "fused",
+    "bend": 1.0,
+    "speed": 0.5,
+    "width": 100.0,
+    "per": "sign"
+   },
+   "code": "6d0b74450257b2a8c72079d92f2123b5"
+  },
+  "DTW and convolution, averaged, speed instead, width 200 ms": {
+   "spec": {
+    "kind": "average",
+    "models": [
+     {
+      "kind": "plain",
+      "fingers": "01",
+      "bend": 0.0,
+      "speed": 1.0,
+      "width": 200.0,
+      "per": "sign"
+     },
+     {
+      "kind": "conv",
+      "fingers": "own",
+      "bend": 0.0,
+      "speed": 1.0,
+      "width": 200.0,
+      "per": "sign"
+     }
+    ]
+   },
+   "code": "6d0b74450257b2a8c72079d92f2123b5"
+  },
+  "DTW and convolution, averaged, speed next to it, counts half": {
+   "spec": {
+    "kind": "average",
+    "models": [
+     {
+      "kind": "plain",
+      "fingers": "01",
+      "bend": 1.0,
+      "speed": 0.5,
+      "width": 100.0,
+      "per": "sign"
+     },
+     {
+      "kind": "conv",
+      "fingers": "own",
+      "bend": 1.0,
+      "speed": 0.5,
+      "width": 100.0,
+      "per": "sign"
+     }
+    ]
+   },
+   "code": "6d0b74450257b2a8c72079d92f2123b5"
+  },
+  "DTW, finger values limited to 0-1, speed instead, width 200 ms": {
+   "spec": {
+    "kind": "plain",
+    "fingers": "01",
+    "bend": 0.0,
+    "speed": 1.0,
+    "width": 200.0,
+    "per": "sign"
+   },
+   "code": "6d0b74450257b2a8c72079d92f2123b5"
+  },
+  "DTW, finger values limited to 0-1, speed next to it, counts half": {
+   "spec": {
+    "kind": "plain",
+    "fingers": "01",
+    "bend": 1.0,
+    "speed": 0.5,
+    "width": 100.0,
+    "per": "sign"
+   },
+   "code": "6d0b74450257b2a8c72079d92f2123b5"
+  },
+  "Convolution, speed instead, width 200 ms": {
+   "spec": {
+    "kind": "conv",
+    "fingers": "cut",
+    "bend": 0.0,
+    "speed": 1.0,
+    "width": 200.0,
+    "per": "sign"
+   },
+   "code": "6d0b74450257b2a8c72079d92f2123b5"
+  },
+  "Convolution, speed next to it, counts half": {
+   "spec": {
+    "kind": "conv",
+    "fingers": "cut",
+    "bend": 1.0,
+    "speed": 0.5,
+    "width": 100.0,
+    "per": "sign"
+   },
+   "code": "6d0b74450257b2a8c72079d92f2123b5"
+  },
+  "Trees, speed instead, width 200 ms": {
+   "spec": {
+    "kind": "trees",
+    "bend": 0.0,
+    "speed": 1.0,
+    "width": 200.0,
+    "per": "sign"
+   },
+   "code": "6d0b74450257b2a8c72079d92f2123b5"
+  },
+  "Trees, speed next to it, per second": {
+   "spec": {
+    "kind": "trees",
+    "bend": 1.0,
+    "speed": 1.0,
+    "width": 100.0,
+    "per": "second"
+   },
+   "code": "6d0b74450257b2a8c72079d92f2123b5"
+  }
+ },
+ "exam": "14aeaffb1c798c62",
+ "training": [
+  "I_love_you_fuat_20261222_224426",
+  "I_love_you_fuat_20261223_002621",
+  "I_love_you_fuat_20261223_010254",
+  "I_love_you_fuat_20261223_011911",
+  "better_fuat_20261222_222513",
+  "better_fuat_20261223_010359",
+  "better_fuat_20261223_010426",
+  "better_fuat_20261223_011941",
+  "deaf_1_fuat_20261222_224718",
+  "deaf_1_fuat_20261223_003334",
+  "deaf_1_fuat_20261223_010441",
+  "deaf_1_fuat_20261223_011955",
+  "dog_fuat_20261224_194715",
+  "dog_fuat_20261224_202200",
+  "dog_fuat_20261224_212823",
+  "dog_fuat_20261224_215624",
+  "drink_fuat_20261222_230226",
+  "drink_fuat_20261223_004410",
+  "drink_fuat_20261223_010510",
+  "drink_fuat_20261223_012014",
+  "everyday_fuat_20261222_222649",
+  "everyday_fuat_20261223_004516",
+  "everyday_fuat_20261223_010529",
+  "everyday_fuat_20261223_012036",
+  "friday_fuat_20261224_193920",
+  "friday_fuat_20261224_202344",
+  "friday_fuat_20261224_212925",
+  "friday_fuat_20261224_215702",
+  "hello_fuat_20261222_225011",
+  "hello_fuat_20261223_004626",
+  "hello_fuat_20261223_010552",
+  "hello_fuat_20261223_012053",
+  "hold_fuat_20261222_230030",
+  "hold_fuat_20261223_004702",
+  "hold_fuat_20261223_010604",
+  "hold_fuat_20261223_012127",
+  "hot_fuat_20261224_194012",
+  "hot_fuat_20261224_202531",
+  "hot_fuat_20261224_213014",
+  "hot_fuat_20261224_215730",
+  "let_me_see_fuat_20261222_225200",
+  "let_me_see_fuat_20261223_004807",
+  "let_me_see_fuat_20261223_010617",
+  "let_me_see_fuat_20261223_012144",
+  "light_2_fuat_20261224_194143",
+  "light_2_fuat_20261224_202640",
+  "light_2_fuat_20261224_213300",
+  "light_2_fuat_20261224_215812",
+  "like_fuat_20261224_195825",
+  "like_fuat_20261224_202707",
+  "like_fuat_20261224_213323",
+  "like_fuat_20261224_215837",
+  "me_fuat_20261222_222302",
+  "me_fuat_20261223_004847",
+  "me_fuat_20261223_010635",
+  "me_fuat_20261223_012211",
+  "milk_fuat_20261222_223733",
+  "milk_fuat_20261223_004910",
+  "milk_fuat_20261223_010648",
+  "milk_fuat_20261223_012229",
+  "must_fuat_20261222_225612",
+  "must_fuat_20261223_004945",
+  "must_fuat_20261223_010721",
+  "must_fuat_20261223_012243",
+  "my_fuat_20261224_193841",
+  "my_fuat_20261224_203025",
+  "my_fuat_20261224_213356",
+  "my_fuat_20261224_215859",
+  "oh_I_see_fuat_20261223_005009",
+  "oh_I_see_fuat_20261223_005037",
+  "oh_I_see_fuat_20261223_010805",
+  "oh_I_see_fuat_20261223_012258",
+  "see_fuat_20261224_154820",
+  "see_fuat_20261224_203151",
+  "see_fuat_20261224_213443",
+  "see_fuat_20261224_215915",
+  "soon_1_fuat_20261224_194323",
+  "soon_1_fuat_20261224_203322",
+  "soon_1_fuat_20261224_213459",
+  "soon_1_fuat_20261224_215957",
+  "thank_you_fuat_20261222_222442",
+  "thank_you_fuat_20261223_005115",
+  "thank_you_fuat_20261223_010826",
+  "thank_you_fuat_20261223_012319",
+  "this_it_fuat_20261222_225058",
+  "this_it_fuat_20261223_005143",
+  "this_it_fuat_20261223_010846",
+  "this_it_fuat_20261223_012350",
+  "tomorrow_fuat_20261222_230437",
+  "tomorrow_fuat_20261223_005326",
+  "tomorrow_fuat_20261223_010914",
+  "tomorrow_fuat_20261223_012401",
+  "water_fuat_20261222_224311",
+  "water_fuat_20261223_005529",
+  "water_fuat_20261223_011026",
+  "water_fuat_20261223_012433",
+  "where_fuat_20261224_194800",
+  "where_fuat_20261224_203616",
+  "where_fuat_20261224_213524",
+  "where_fuat_20261224_224136",
+  "who_fuat_20261224_195008",
+  "who_fuat_20261224_203743",
+  "who_fuat_20261224_213559",
+  "who_fuat_20261224_220056",
+  "why_fuat_20261222_222828",
+  "why_fuat_20261223_005558",
+  "why_fuat_20261223_011107",
+  "why_fuat_20261223_012637",
+  "will_fuat_20261224_195900",
+  "will_fuat_20261224_203841",
+  "will_fuat_20261224_213630",
+  "will_fuat_20261224_220121",
+  "woman_2_fuat_20261222_222610",
+  "woman_2_fuat_20261223_005631",
+  "woman_2_fuat_20261223_011131",
+  "woman_2_fuat_20261223_012652",
+  "yes_fuat_20261222_223022",
+  "yes_fuat_20261223_005723",
+  "yes_fuat_20261223_011142",
+  "yes_fuat_20261223_012722",
+  "you_fuat_20261222_222235",
+  "you_fuat_20261223_005742",
+  "you_fuat_20261223_011201",
+  "you_fuat_20261223_012749"
+ ],
+ "time": "2026-12-25 00:35"
+}

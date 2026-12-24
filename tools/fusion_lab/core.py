@@ -77,7 +77,8 @@ LAST = "2026-12-22T22:19"                                       # calibration of
 def load(*dirs):
     """"snap" = rounds 1 and 2, "snap3" = round 3, "snap4" = round 4"""
     want = {r for d in dirs for r in {"snap": (1, 2), "snap3": (3,), "snap4": (4,)}[d]}
-    return sorted((t for t in dc.load_recordings(ROOT / "recordings") if t.meta["cal_time"] <= LAST and session(t) in want), key=lambda t: (t.word, t.stamp))
+    old = [dc.load_take(f, word=f.parent.name) for f in (ROOT / "recordings").glob("*/*.csv") if f.stem[-15:] < "20261223_02"]       # newer files are not even opened
+    return sorted((t for t in old if t.meta["cal_time"] <= LAST and session(t) in want), key=lambda t: (t.word, t.stamp))
 def session(t):
     c = t.meta["cal_time"]; return 1 if c < "2026-12-22T21:00" else 2 if c < "2026-12-22T21:42" else 3 if c < "2026-12-22T22:03" else 4
 

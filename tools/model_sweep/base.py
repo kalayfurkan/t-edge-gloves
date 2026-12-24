@@ -11,7 +11,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 import dtw_core as dc, model_lab as ml
 N = 100
-ALL = dc.load_recordings(ROOT / "recordings"); cal = lambda t: t.meta["cal_time"]
+ALL = [dc.load_take(f, word=f.parent.name) for f in sorted((ROOT / "recordings").glob("*/*.csv")) if f.stem[-15:] < "20261223_02"]; ALL.sort(key=lambda t: (t.word, t.stamp)); cal = lambda t: t.meta["cal_time"]
 takes = [t for t in ALL if cal(t) < "2026-12-22T21:42"]                 # rounds 1 + 2, used for exploring
 round3 = [t for t in ALL if cal(t).startswith("2026-12-22T22:02:11")]    # the exam
 word = np.array([t.word for t in takes]); stamp = np.array([t.stamp for t in takes])
