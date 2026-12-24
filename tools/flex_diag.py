@@ -623,7 +623,7 @@ def format_manual(res, meta):
 
 
 # ---------------------------------------------------------------------------
-# Free 5x open / fist test ("5 yumruk, serbest"): no timer, no button per pose.
+# Free 5x open / fist test: no timer, no button per pose.
 # Space starts it: the hand stays open FREE_BASE_S (baseline), then the user opens and closes the fist
 # FREE_TARGET times at their own pace. The cycles are found in the raw data (detect_free), live and again
 # for the report. Detection is analysis only: raw.csv keeps every sample as measured.
@@ -950,7 +950,7 @@ class DiagApp:
         tk.Button(btns, text="Open/Fist by button (no timer)", command=self.start_manual, bg="#7c3aed", fg="white",
                   font=("Segoe UI", 10, "bold"), relief="flat", padx=12, pady=5,
                   takefocus=0).pack(side="left", padx=(10, 0))
-        tk.Button(btns, text="5 yumruk (serbest)", command=self.start_free, bg="#0d9488", fg="white",
+        tk.Button(btns, text="5 fists (free)", command=self.start_free, bg="#0d9488", fg="white",
                   font=("Segoe UI", 10, "bold"), relief="flat", padx=12, pady=5,
                   takefocus=0).pack(side="left", padx=(10, 0))
         tk.Button(btns, text="Stop", command=self.stop, bg="#7f1d1d", fg="#fecaca", relief="flat",
@@ -1150,12 +1150,12 @@ class DiagApp:
         self.state = "manual_wait"
         self.label = None
         if self.manual_phase == "open":
-            self.instr.config(text="✋  Elini AÇ  (masaya düz koy)", fg="#86efac")
-            self.next_btn.config(state="normal", text="✋  Açtım  (Space)", bg="#16a34a")
+            self.instr.config(text="✋  OPEN your hand  (flat on the table)", fg="#86efac")
+            self.next_btn.config(state="normal", text="✋  Opened  (Space)", bg="#16a34a")
         else:
-            self.instr.config(text="✊  Elini KAPAT  (yumruk yap)", fg="#fdba74")
-            self.next_btn.config(state="normal", text="✊  Kapattım  (Space)", bg="#ea580c")
-        self.count.config(text=f"{self.manual_k}. tekrar   ·   bitirince sağ üstte Stop")
+            self.instr.config(text="✊  CLOSE your hand  (make a fist)", fg="#fdba74")
+            self.next_btn.config(state="normal", text="✊  Closed  (Space)", bg="#ea580c")
+        self.count.config(text=f"Repeat {self.manual_k}   ·   press Stop (top right) when finished")
         self.prog["value"] = 0
 
     def _manual_next(self):
@@ -1165,8 +1165,8 @@ class DiagApp:
         self.state = "manual"
         self.step_t0 = time.monotonic()
         self.label = ("manual", self.manual_phase, self.manual_k)
-        self.instr.config(text="TUT, kıpırdama...", fg="#fde047")
-        self.next_btn.config(state="disabled", text="kaydediliyor...")
+        self.instr.config(text="HOLD, do not move...", fg="#fde047")
+        self.next_btn.config(state="disabled", text="recording...")
         self.root.bell()
 
     def _manual_hold_done(self):
@@ -1191,23 +1191,23 @@ class DiagApp:
         self.label = None
         self.free_found = 0
         self.free_last_check = 0.0
-        self.instr.config(text="✋  Elini AÇ, masaya düz koy.\nHazır olunca Space.", fg="#86efac")
-        self.count.config(text=f"Sonra kendi hızında {FREE_TARGET} kez yumruk yapıp açacaksın. Süre yok.")
-        self.next_btn.config(state="normal", text="Başla  (Space)", bg="#0d9488")
+        self.instr.config(text="✋  OPEN your hand, flat on the table.\nPress Space when ready.", fg="#86efac")
+        self.count.config(text=f"Then make a fist and open it {FREE_TARGET} times at your own pace. No time limit.")
+        self.next_btn.config(state="normal", text="Start  (Space)", bg="#0d9488")
         self.prog["value"] = 0
 
     def _free_begin(self):
         self.state = "free"
         self.step_t0 = time.monotonic()
         self.label = ("free5", "free", 0)
-        self.instr.config(text="Elini AÇIK tut...", fg="#fde047")
-        self.next_btn.config(state="normal", text="Bitir  (Space)", bg="#7f1d1d")
+        self.instr.config(text="Keep your hand OPEN...", fg="#fde047")
+        self.next_btn.config(state="normal", text="Finish  (Space)", bg="#7f1d1d")
         self.root.bell()
 
     def _free_tick(self):
         el = time.monotonic() - self.step_t0
         if el < FREE_BASE_S:
-            self.count.config(text=f"açık el ölçülüyor  {FREE_BASE_S - el:3.1f} s")
+            self.count.config(text=f"measuring open hand  {FREE_BASE_S - el:3.1f} s")
             return
         now = time.monotonic()
         if now - self.free_last_check >= 0.25:
@@ -1223,11 +1223,11 @@ class DiagApp:
                     return
         n = self.free_found
         if n >= FREE_TARGET:
-            self.instr.config(text="✋  Tamam! Elini AÇIK bırak...", fg="#86efac")
+            self.instr.config(text="✋  Good! Leave your hand OPEN...", fg="#86efac")
         else:
-            self.instr.config(text=f"✊ ✋  Şimdi {FREE_TARGET} kez yumruk yap ve aç\n(kendi hızında)", fg="#fdba74")
-        self.count.config(text=f"algılanan: {n}/{FREE_TARGET}     ·     {el:4.0f} s     ·     "
-                               "erken bitirmek için Space")
+            self.instr.config(text=f"✊ ✋  Now make a fist and open it {FREE_TARGET} times\n(at your own pace)", fg="#fdba74")
+        self.count.config(text=f"detected: {n}/{FREE_TARGET}     ·     {el:4.0f} s     ·     "
+                               "Space to finish early")
         self.prog["value"] = 100 * min(n, FREE_TARGET) / FREE_TARGET
         if el >= FREE_MAX_S:
             self._free_end()
@@ -1236,7 +1236,7 @@ class DiagApp:
         self.state = "idle"
         self.label = None
         self.next_btn.config(state="disabled", text="NEXT  (Space)", bg="#16a34a")
-        self.instr.config(text="Bitti. Değerlendiriliyor...", fg="#f8fafc")
+        self.instr.config(text="Done. Evaluating...", fg="#f8fafc")
         self._finish()
 
     def next_pressed(self):

@@ -5,17 +5,17 @@ $log = Join-Path $here "flash_log.txt"
 Set-Content -Path $log -Value "=== $(Get-Date -Format s)  port=$Port ===" -Encoding UTF8
 function Log([string]$m) { Write-Host $m; Add-Content -Path $log -Value $m -Encoding UTF8 }
 
-# Arduino IDE 2 icindeki arduino-cli
+# arduino-cli from Arduino IDE 2
 $cands = @(
   "$env:LOCALAPPDATA\Programs\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe",
   "$env:ProgramFiles\Arduino IDE\resources\app\lib\backend\resources\arduino-cli.exe"
 )
 $cli = $cands | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $cli) { $c = Get-Command arduino-cli -ErrorAction SilentlyContinue; if ($c) { $cli = $c.Source } }
-if (-not $cli) { Log "HATA: arduino-cli bulunamadi"; exit 1 }
+if (-not $cli) { Log "ERROR: arduino-cli not found"; exit 1 }
 Log "cli: $cli"
 
-# Arduino IDE'nin kutuphane klasoru (Adafruit BNO055 burada). IDE kendi ayarini kullanir, cli bilmez.
+# Arduino IDE's library folder (Adafruit BNO055 is here). The IDE uses its own setting, the cli does not know it.
 $cfgArgs = @()
 $ideCfg = Join-Path $env:USERPROFILE ".arduinoIDE\arduino-cli.yaml"
 if (Test-Path $ideCfg) { $cfgArgs = @("--config-file", $ideCfg); Log "config: $ideCfg" }
@@ -29,7 +29,7 @@ $libCands = @(
 )
 $libDir = $libCands | Where-Object { Test-Path (Join-Path $_ "Adafruit_BNO055") } | Select-Object -First 1
 if (-not $libDir) {
-  Log "Adafruit_BNO055 bilinen yerlerde yok, araniyor..."
+  Log "Adafruit_BNO055 is not in the known places, searching..."
   $roots = @($docs, "$env:USERPROFILE\OneDrive", "$env:USERPROFILE\Documents") | Where-Object { $_ -and (Test-Path $_) } | Select-Object -Unique
   foreach ($r in $roots) {
     $h = Get-ChildItem -Path $r -Recurse -Depth 5 -Filter "Adafruit_BNO055.h" -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -37,20 +37,20 @@ if (-not $libDir) {
   }
 }
 $libArgs = @()
-if ($libDir) { $libArgs = @("--libraries", $libDir); Log "libraries: $libDir" } else { Log "UYARI: Adafruit_BNO055 kutuphanesi bulunamadi" }
+if ($libDir) { $libArgs = @("--libraries", $libDir); Log "libraries: $libDir" } else { Log "WARNING: Adafruit_BNO055 library not found" }
 
 $fqbn = "esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=8M,PSRAM=disabled"
 $sketch = Join-Path $here "GloveStream"
 
-Log "--- derleme ($fqbn) ---"
+Log "--- build ($fqbn) ---"
 & $cli @cfgArgs compile --fqbn $fqbn @libArgs "$sketch" 2>&1 | ForEach-Object { Log "$_" }
-if ($LASTEXITCODE -ne 0) { Log "DERLEME HATASI"; exit 1 }
+if ($LASTEXITCODE -ne 0) { Log "BUILD FAILED"; exit 1 }
 
-Log "--- yukleme ($Port) ---"
+Log "--- upload ($Port) ---"
 & $cli @cfgArgs upload -p $Port --fqbn $fqbn "$sketch" 2>&1 | ForEach-Object { Log "$_" }
-if ($LASTEXITCODE -ne 0) { Log "YUKLEME HATASI: port mesgul olabilir (flex_diag / kayit sayfasi / Serial Monitor kapat)"; exit 1 }
+if ($LASTEXITCODE -ne 0) { Log "UPLOAD FAILED: the port may be busy (close flex_diag / recorder page / Serial Monitor)"; exit 1 }
 
-Log "--- kart ciktisi (8 s) ---"
+Log "--- board output (8 s) ---"
 Start-Sleep -Seconds 3
 try {
   $sp = New-Object System.IO.Ports.SerialPort $Port, 115200
@@ -65,6 +65,6 @@ try {
     elseif ($line.Length -gt 0) { Log $line }
   }
   $sp.Close()
-  Log "D satiri sayisi (8 s): $n"
-} catch { Log "Seri port okunamadi: $_" }
-Log "BITTI"
+  Log "D lines (8 s): $n"
+} catch { Log "Could not read the serial port: $_" }
+Log "DONE"

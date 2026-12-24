@@ -1,43 +1,43 @@
 #!/usr/bin/env python3
 """
-Flex sensörlerinin DİRENCİNİ canlı gösterir (USB üzerinden).
+Shows the RESISTANCE of the flex sensors live (over USB).
 
     python flex_ohm.py --port COM6
-    python flex_ohm.py --rb 214                 # alt direnç (INx-1 ile GND arası ölçülen)
-    (parmak başına kalibrasyon pencereden yapılır: "Gerçek Ω" + "Kalibre")
+    python flex_ohm.py --rb 214                 # bottom resistor (measured between INx-1 and GND)
+    (per-finger calibration is done in the window: "True Ω" + "Calibrate")
 
-Ekran (flex_diag.py ile aynı düzen): üstte ham mV grafiği, ALTINDA aynı parmakların direnç (Ω) grafiği,
-en altta parmak başına tablo.
+Screen (same layout as flex_diag.py): raw mV plot at the top, resistance (Ω) plot of the same fingers BELOW it,
+a per-finger table at the bottom.
 
-Devre (her parmak, R_Pins / pogo pin şeması):
+Circuit (every finger, R_Pins / pogo pin schematic):
 
-    +3V3 ──[ R_flex (eldiven ipliği) ]──┬──[ R_alt: R9 / R11 / R13 / R15 / R17 ]── GND
-            (pogo pin 1)        (INx-1) │
-                                        └──[ R_seri: R8 / R10 / R12 / R14 / R16 ]──┬── ADC girişi (INx)
+    +3V3 ──[ R_flex (glove thread) ]──┬──[ R_bottom: R9 / R11 / R13 / R15 / R17 ]── GND
+            (pogo pin 1)      (INx-1) │
+                                      └──[ R_series: R8 / R10 / R12 / R14 / R16 ]──┬── ADC input (INx)
                                                                                    └──[ 1 µF ]── GND
 
-DC'de kondansatörden ve ADC girişinden akım geçmez, bu yüzden ADC'nin gördüğü voltaj INx-1 düğümüyle aynıdır:
+At DC no current flows through the capacitor or the ADC input, so the ADC sees the same voltage as node INx-1:
 
-    V = Vcc · R_alt / (R_flex + R_alt)      =>      R_flex = R_alt · (Vcc − V) / V
+    V = Vcc · R_bottom / (R_flex + R_bottom)      =>      R_flex = R_bottom · (Vcc − V) / V
 
-R_seri sonucu etkilemez (sadece R_seri·C kadar gecikme/yumuşatma yapar).
-R_alt bilinmiyorsa, multimetreyle ölçülmüş bir parmak direnciyle bulunur:
+R_series does not affect the result (it only adds a delay/smoothing of R_series·C).
+If R_bottom is unknown, it can be found from one finger resistance measured with a multimeter:
 
-    R_alt = R_ref · V_ref / (Vcc − V_ref)
+    R_bottom = R_ref · V_ref / (Vcc − V_ref)
 
-İsteğe bağlı ADC yük düzeltmesi (--zin): ADC girişinin sonlu empedansı R_seri ile küçük bir bölücü yapar;
---zin ve --rs verilirse V_düğüm = V_adc · (Zin + Rs) / Zin olarak düzeltilir. Varsayılan: kapalı.
+Optional ADC load correction (--zin): the finite impedance of the ADC input forms a small divider with R_series;
+if --zin and --rs are given, it is corrected as V_node = V_adc · (Zin + Rs) / Zin. Default: off.
 
-PARMAK BAŞINA KALİBRASYON (v2)
-Ölçümler, devrede multimetrenin görmediği ek bir direnç / gerilim düşümü olduğunu gösterdi (pogo pin teması,
-ortak 3V3 yolu...). Bu yüzden her parmak için genel model kullanılır:
+PER-FINGER CALIBRATION (v2)
+Measurements showed an extra resistance / voltage drop in the circuit that the multimeter does not see (pogo pin contact,
+shared 3V3 path...). So a general model is used for every finger:
 
-    V = Ve · R_alt / (R_flex + R_ek + R_alt)      =>      R_flex = A / V − B
-    A = Ve · R_alt  (varsayılan Vcc · R_alt),   B = R_alt + R_ek  (varsayılan R_alt)
+    V = Ve · R_bottom / (R_flex + R_extra + R_bottom)      =>      R_flex = A / V − B
+    A = Ve · R_bottom  (default Vcc · R_bottom),   B = R_bottom + R_extra  (default R_bottom)
 
-Tablodaki "Gerçek Ω" kutusuna multimetre değerini yazıp "Kalibre"ye basınca o parmağın son 1 s ortalama voltajı
-ile eşleşir. 1 nokta: B bulunur (A = Vcc·R_alt). Farklı bükülmede 2. nokta: A ve B ikisi birden bulunur
-(R_alt ve Vcc'yi bilmek gerekmez). Kalibrasyon flex_ohm_config.json'a kaydedilir.
+Type the multimeter value into the "True Ω" box in the table and press "Calibrate": it is paired with that finger's average
+voltage over the last 1 s. 1 point: B is found (A = Vcc·R_bottom). 2nd point at a different bend: both A and B are found
+(R_bottom and Vcc need not be known). The calibration is saved to flex_ohm_config.json.
 """
 
 import argparse
@@ -53,9 +53,8 @@ from tkinter import ttk
 import glove_io as gio
 
 BG, CARD, FG, MUTED = "#0f172a", "#1e293b", "#e2e8f0", "#94a3b8"
-SHORT_TR = ["Başparmak", "İşaret", "Orta", "Yüzük", "Serçe"]
-FINGER_KEYS = {"thumb": 0, "index": 1, "middle": 2, "ring": 3, "pinky": 4,
-               "basparmak": 0, "isaret": 1, "orta": 2, "yuzuk": 3, "serce": 4}
+FINGERS = ["Thumb", "Index", "Middle", "Ring", "Pinky"]
+FINGER_KEYS = {"thumb": 0, "index": 1, "middle": 2, "ring": 3, "pinky": 4}
 WINDOW_S = 6.0
 CONFIG = pathlib.Path(__file__).resolve().parent / "flex_ohm_config.json"
 E24 = [1.0, 1.1, 1.2, 1.3, 1.5, 1.6, 1.8, 2.0, 2.2, 2.4, 2.7, 3.0, 3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8,
@@ -73,7 +72,7 @@ def fmt_ohm(r):
     if r is None:
         return "--"
     if math.isinf(r):
-        return "AÇIK"
+        return "OPEN"
     if r >= 1e6:
         return f"{r / 1e6:.2f} MΩ"
     if r >= 1e4:
@@ -82,12 +81,12 @@ def fmt_ohm(r):
 
 
 class Divider:
-    """Voltaj -> direnç dönüşümü. Parmak başına R = A/V − B (bkz. modül açıklaması)."""
+    """Voltage -> resistance. Per finger R = A/V − B (see the module description)."""
 
     def __init__(self, vcc=3.3, rb=214.0, rs=None, zin=None):
         self.vcc, self.rb, self.rs, self.zin = vcc, rb, rs, zin
-        self.points = [[] for _ in range(5)]     # parmak başına [(V_node, R_gerçek), ...] en fazla 2
-        self.ab = [None] * 5                     # parmak başına (A, B); None = varsayılan
+        self.points = [[] for _ in range(5)]     # per finger [(V_node, R_true), ...], at most 2
+        self.ab = [None] * 5                     # per finger (A, B); None = default
 
     def node_v(self, v_adc):
         if self.zin and self.rs:
@@ -102,7 +101,7 @@ class Divider:
         return self.vcc * self.rb, self.rb
 
     def r_flex(self, f, v_adc):
-        """None = parametre yok, inf = açık devre (V≈0), 0 = kısa devre / aralık dışı."""
+        """None = no parameters, inf = open circuit (V≈0), 0 = short circuit / out of range."""
         p = self.params(f)
         if p is None or v_adc is None:
             return None
@@ -115,8 +114,8 @@ class Divider:
     def add_point(self, f, v_adc, r_true):
         v = self.node_v(v_adc)
         if not 0.005 < v < self.vcc:
-            raise ValueError(f"voltaj geçersiz ({v:.3f} V)")
-        pts = [q for q in self.points[f] if abs(q[1] - r_true) > 15]   # aynı pozu tekrar kaydetme
+            raise ValueError(f"invalid voltage ({v:.3f} V)")
+        pts = [q for q in self.points[f] if abs(q[1] - r_true) > 15]   # do not store the same pose twice
         pts.append((v, r_true))
         self.points[f] = pts[-2:]
         self._fit(f)
@@ -147,11 +146,11 @@ class Divider:
         a, b = p
         n = len(self.points[f])
         if n == 0:
-            return "varsayılan"
+            return "default"
         if n == 1:
-            return f"1 nokta, ek {b - self.rb:+.0f} Ω" if self.rb else "1 nokta"
+            return f"1 point, extra {b - self.rb:+.0f} Ω" if self.rb else "1 point"
         ve = a / self.rb if self.rb else float("nan")
-        return f"2 nokta, Ve·R_alt={a:.0f}, B={b:.0f} Ω" + (f" (Ve≈{ve:.2f} V)" if self.rb else "")
+        return f"2 points, Ve·R_bottom={a:.0f}, B={b:.0f} Ω" + (f" (Ve≈{ve:.2f} V)" if self.rb else "")
 
     def to_json(self):
         return {"vcc": self.vcc, "rb": self.rb, "points": self.points}
@@ -173,7 +172,7 @@ class OhmApp:
         self.live = [[] for _ in range(8)]          # (board_t, mV)
         link.add_listener(self._on_frame)
 
-        root.title(f"Flex direnci ({link.port})")
+        root.title(f"Flex resistance ({link.port})")
         root.geometry("1120x900")
         root.configure(bg=BG)
         root.protocol("WM_DELETE_WINDOW", self._close)
@@ -181,7 +180,7 @@ class OhmApp:
         link.start()
         self._tick()
 
-    # ---- veri (okuyucu thread) ----
+    # ---- data (reader thread) ----
     def _on_frame(self, fr: gio.Frame):
         with self.lock:
             for ch in range(8):
@@ -195,17 +194,17 @@ class OhmApp:
         with self.lock:
             return [[(t, v) for t, v in self.live[self.fmap[f]] if now - t <= WINDOW_S] for f in range(5)]
 
-    # ---- arayüz ----
+    # ---- interface ----
     def _build(self):
         top = tk.Frame(self.root, bg=BG)
         top.pack(fill="x", padx=12, pady=(10, 2))
-        tk.Label(top, text="Flex direnci (Ω)", bg=BG, fg="#38bdf8", font=("Segoe UI", 15, "bold")).pack(side="left")
-        tk.Button(top, text="Kartı resetle", command=self.link.reset_board, bg="#334155", fg=FG,
+        tk.Label(top, text="Flex resistance (Ω)", bg=BG, fg="#38bdf8", font=("Segoe UI", 15, "bold")).pack(side="left")
+        tk.Button(top, text="Reset board", command=self.link.reset_board, bg="#334155", fg=FG,
                   relief="flat", padx=8, takefocus=0).pack(side="right")
-        self.status = tk.Label(self.root, text="bağlanıyor...", bg=BG, fg=MUTED, font=("Consolas", 9), anchor="w")
+        self.status = tk.Label(self.root, text="connecting...", bg=BG, fg=MUTED, font=("Consolas", 9), anchor="w")
         self.status.pack(fill="x", padx=12)
 
-        # Ayarlar: Vcc, R_alt, referans
+        # Settings: Vcc, R_bottom, reference
         cfg = tk.Frame(self.root, bg=CARD, padx=10, pady=6)
         cfg.pack(fill="x", padx=12, pady=4)
         lbl = dict(bg=CARD, fg=MUTED, font=("Segoe UI", 9))
@@ -214,28 +213,28 @@ class OhmApp:
         tk.Label(cfg, text="Vcc (V)", **lbl).pack(side="left")
         self.vcc_var = tk.StringVar(value=f"{self.div.vcc:g}")
         tk.Entry(cfg, textvariable=self.vcc_var, **ent).pack(side="left", padx=(4, 14))
-        tk.Label(cfg, text="R_alt (Ω)", **lbl).pack(side="left")
+        tk.Label(cfg, text="R_bottom (Ω)", **lbl).pack(side="left")
         self.rb_var = tk.StringVar(value="" if self.div.rb is None else f"{self.div.rb:.1f}")
         tk.Entry(cfg, textvariable=self.rb_var, **ent).pack(side="left", padx=4)
-        tk.Button(cfg, text="Uygula", command=self._apply_manual, **btn).pack(side="left", padx=(2, 20))
-        tk.Button(cfg, text="Tüm kalibrasyonu sil", command=self._clear_all, bg="#7f1d1d", fg="#fecaca",
+        tk.Button(cfg, text="Apply", command=self._apply_manual, **btn).pack(side="left", padx=(2, 20))
+        tk.Button(cfg, text="Clear all calibration", command=self._clear_all, bg="#7f1d1d", fg="#fecaca",
                   relief="flat", padx=8, takefocus=0).pack(side="right")
         self.rb_info = tk.Label(self.root, text="", bg=BG, fg=MUTED, font=("Consolas", 9), anchor="w")
         self.rb_info.pack(fill="x", padx=12)
 
-        tk.Label(self.root, text="Ham voltaj (mV)", bg=BG, fg=MUTED, font=("Segoe UI", 9, "bold"),
+        tk.Label(self.root, text="Raw voltage (mV)", bg=BG, fg=MUTED, font=("Segoe UI", 9, "bold"),
                  anchor="w").pack(fill="x", padx=12, pady=(6, 0))
         self.mv_cv = tk.Canvas(self.root, bg=CARD, height=240, highlightthickness=0)
         self.mv_cv.pack(fill="x", padx=12, pady=(2, 4))
-        tk.Label(self.root, text="Direnç (Ω)  —  R_flex = R_alt · (Vcc − V) / V", bg=BG, fg=MUTED,
+        tk.Label(self.root, text="Resistance (Ω)  —  R_flex = R_bottom · (Vcc − V) / V", bg=BG, fg=MUTED,
                  font=("Segoe UI", 9, "bold"), anchor="w").pack(fill="x", padx=12, pady=(6, 0))
         self.ohm_cv = tk.Canvas(self.root, bg=CARD, height=240, highlightthickness=0)
         self.ohm_cv.pack(fill="x", padx=12, pady=(2, 4))
 
-        # Tablo
+        # Table
         tbl = tk.Frame(self.root, bg=CARD, padx=10, pady=8)
         tbl.pack(fill="x", padx=12, pady=6)
-        heads = ["Parmak", "Giriş", "V", "R_flex", "6 s min", "6 s max", "Δ", "Durum", "Gerçek Ω", "", "", "Model"]
+        heads = ["Finger", "Input", "V", "R_flex", "6 s min", "6 s max", "Δ", "Status", "True Ω", "", "", "Model"]
         for j, h in enumerate(heads):
             tk.Label(tbl, text=h, bg=CARD, fg=MUTED, font=("Segoe UI", 9, "bold")).grid(row=0, column=j, sticky="w", padx=6)
         self.cells, self.true_vars = [], []
@@ -246,22 +245,22 @@ class OhmApp:
                              font=("Consolas", 11, "bold" if j == 3 else "normal"))
                 l.grid(row=f + 1, column=j, sticky="w", padx=6, pady=1)
                 row.append(l)
-            row[0].config(text=SHORT_TR[f])
+            row[0].config(text=FINGERS[f])
             row[1].config(text=gio.CHANNEL_NAMES[self.fmap[f]])
             tv = tk.StringVar()
             tk.Entry(tbl, textvariable=tv, width=7, bg="#0b1220", fg=FG, insertbackground=FG, relief="flat",
                      font=("Consolas", 10)).grid(row=f + 1, column=8, padx=4)
-            tk.Button(tbl, text="Kalibre", command=lambda f=f: self._calibrate(f), bg="#16a34a", fg="white",
+            tk.Button(tbl, text="Calibrate", command=lambda f=f: self._calibrate(f), bg="#16a34a", fg="white",
                       relief="flat", padx=6, takefocus=0).grid(row=f + 1, column=9, padx=2)
-            tk.Button(tbl, text="Sil", command=lambda f=f: self._clear(f), bg="#334155", fg=FG,
+            tk.Button(tbl, text="Clear", command=lambda f=f: self._clear(f), bg="#334155", fg=FG,
                       relief="flat", padx=6, takefocus=0).grid(row=f + 1, column=10, padx=2)
             ml = tk.Label(tbl, text="", bg=CARD, fg=MUTED, font=("Consolas", 9))
             ml.grid(row=f + 1, column=11, sticky="w", padx=6)
             row.append(ml)
             self.cells.append(row)
             self.true_vars.append(tv)
-        tk.Label(self.root, text="Kalibrasyon: parmağın multimetre değerini 'Gerçek Ω'ya yaz, eli aynı pozda tut, 'Kalibre'. "
-                                 "Daha doğru sonuç için aynı parmağı bükülü pozda da ölçüp ikinci kez 'Kalibre'.",
+        tk.Label(self.root, text="Calibration: type the finger's multimeter value into 'True Ω', hold the same pose, press 'Calibrate'. "
+                                 "For a more accurate result, also measure the same finger bent and press 'Calibrate' again.",
                  bg=BG, fg=MUTED, font=("Segoe UI", 9), anchor="w", justify="left").pack(fill="x", padx=12)
 
     def _save(self):
@@ -273,7 +272,7 @@ class OhmApp:
 
     def _show_rb(self, how):
         self.rb_var.set("" if self.div.rb is None else f"{self.div.rb:.1f}")
-        self.rb_info.config(text=f"R_alt = {self.div.rb:.1f} Ω, Vcc = {self.div.vcc:g} V ({how})", fg="#4ade80")
+        self.rb_info.config(text=f"R_bottom = {self.div.rb:.1f} Ω, Vcc = {self.div.vcc:g} V ({how})", fg="#4ade80")
 
     def _read_vcc(self):
         try:
@@ -291,28 +290,28 @@ class OhmApp:
             for f in range(5):
                 self.div._fit(f)
             self._save()
-            self._show_rb("elle girildi")
+            self._show_rb("entered by hand")
         except ValueError:
-            self.rb_info.config(text="R_alt sayı olmalı (Ω)", fg="#f87171")
+            self.rb_info.config(text="R_bottom must be a number (Ω)", fg="#f87171")
 
     def _calibrate(self, f):
         self._read_vcc()
         try:
             r_true = float(self.true_vars[f].get().replace(",", "."))
             if r_true <= 0:
-                raise ValueError("gerçek direnç pozitif olmalı")
+                raise ValueError("the true resistance must be positive")
             now = time.monotonic()
             pts = [v for t, v in self._series(now)[f] if now - t <= 1.0]
             if len(pts) < 10:
-                raise ValueError("bu parmaktan son 1 s içinde yeterli veri yok")
+                raise ValueError("not enough data from this finger in the last 1 s")
             v = st.mean(pts) / 1000.0
             self.div.add_point(f, v, r_true)
             self._save()
-            self.rb_info.config(text=f"{SHORT_TR[f]}: {r_true:g} Ω ↔ {v:.4f} V kaydedildi ({len(pts)} örnek). "
+            self.rb_info.config(text=f"{FINGERS[f]}: {r_true:g} Ω ↔ {v:.4f} V saved ({len(pts)} samples). "
                                      f"{self.div.describe(f)}", fg="#4ade80")
             self.true_vars[f].set("")
         except ValueError as exc:
-            self.rb_info.config(text=f"{SHORT_TR[f]} kalibre edilemedi: {exc}", fg="#f87171")
+            self.rb_info.config(text=f"{FINGERS[f]} could not be calibrated: {exc}", fg="#f87171")
 
     def _clear(self, f):
         self.div.clear(f)
@@ -323,14 +322,14 @@ class OhmApp:
             self.div.clear(f)
         self._save()
 
-    # ---- çizim ----
+    # ---- drawing ----
     def _draw(self, cv, series, now, unit, minspan, fmt):
         cv.delete("all")
         w = max(400, cv.winfo_width())
         h = int(cv.cget("height"))
         vals = [v for s in series for _, v in s if v is not None and math.isfinite(v)]
         if not vals:
-            msg = "veri bekleniyor..." if unit == "mV" else "R_alt girilmedi ya da veri yok"
+            msg = "waiting for data..." if unit == "mV" else "R_bottom not entered or no data"
             cv.create_text(w / 2, h / 2, text=msg, fill=MUTED, font=("Segoe UI", 11))
             return
         lo_d, hi_d = min(vals), max(vals)
@@ -355,7 +354,7 @@ class OhmApp:
         cv.create_text(8, y0, text=unit, anchor="nw", fill=MUTED, font=("Consolas", 9))
         for sec in range(0, int(WINDOW_S) + 1):
             x = x1 - sec / WINDOW_S * (x1 - x0)
-            cv.create_text(x, y1 + 11, text=f"-{sec}s" if sec else "şimdi", fill=MUTED, font=("Consolas", 8))
+            cv.create_text(x, y1 + 11, text=f"-{sec}s" if sec else "now", fill=MUTED, font=("Consolas", 8))
         for f, pts in enumerate(series):
             pts = [(t, v) for t, v in pts if v is not None and math.isfinite(v)]
             if len(pts) >= 2:
@@ -367,7 +366,7 @@ class OhmApp:
             ly = y0 + 8 + f * 22
             cv.create_rectangle(x1 + 12, ly - 5, x1 + 22, ly + 5, fill=gio.FINGER_COLORS[f], width=0)
             last = fmt(pts[-1][1]) if pts else "--"
-            cv.create_text(x1 + 28, ly, anchor="w", fill=FG, font=("Consolas", 9), text=f"{SHORT_TR[f]:9} {last}")
+            cv.create_text(x1 + 28, ly, anchor="w", fill=FG, font=("Consolas", 9), text=f"{FINGERS[f]:9} {last}")
 
     def _tick(self):
         try:
@@ -380,8 +379,8 @@ class OhmApp:
         mv = self._series(now)
         ohm = [[(t, self.div.r_flex(f, v / 1000.0)) for t, v in s] for f, s in enumerate(mv)]
         L = self.link
-        self.status.config(text=f"{L.port} | {'bağlı' if L.connected else 'bağlı değil'} | {L.rate_hz():.0f} Hz | "
-                                f"ADC {L.chip_summary()} | kayıp {L.dropped}" + (f" | {L.error}" if L.error else ""))
+        self.status.config(text=f"{L.port} | {'connected' if L.connected else 'not connected'} | {L.rate_hz():.0f} Hz | "
+                                f"ADC {L.chip_summary()} | lost {L.dropped}" + (f" | {L.error}" if L.error else ""))
 
         self._draw(self.mv_cv, mv, now, "mV", 50, lambda v: f"{v:7.1f} mV")
         self._draw(self.ohm_cv, ohm, now, "Ω", 20, fmt_ohm)
@@ -400,13 +399,13 @@ class OhmApp:
             c[5].config(text=fmt_ohm(max(fin)) if fin else "--")
             c[6].config(text=(f"{max(fin) - min(fin):.1f} Ω" if fin else "--"))
             if r is None:
-                c[7].config(text="R_alt yok", fg="#fbbf24")
+                c[7].config(text="no R_bottom", fg="#fbbf24")
             elif math.isinf(r):
-                c[7].config(text="AÇIK DEVRE (V≈0)", fg="#f87171")
+                c[7].config(text="OPEN CIRCUIT (V≈0)", fg="#f87171")
             elif r == 0.0:
-                c[7].config(text="KISA / ARALIK DIŞI", fg="#f87171")
+                c[7].config(text="SHORT / OUT OF RANGE", fg="#f87171")
             else:
-                c[7].config(text="OK" if self.div.points[f] else "kalibre değil", fg="#4ade80" if self.div.points[f] else "#fbbf24")
+                c[7].config(text="OK" if self.div.points[f] else "not calibrated", fg="#4ade80" if self.div.points[f] else "#fbbf24")
             c[8].config(text=self.div.describe(f))
 
     def _close(self):
@@ -415,30 +414,30 @@ class OhmApp:
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Flex sensör direnci (Ω), canlı")
+    ap = argparse.ArgumentParser(description="Flex sensor resistance (Ω), live")
     ap.add_argument("--port", default="COM6")
     ap.add_argument("--baud", type=int, default=115200)
     ap.add_argument("--map", default=",".join(gio.CHANNEL_NAMES[c] for c in gio.DEFAULT_MAP),
-                    help="başparmak,işaret,orta,yüzük,serçe için ADC girişi (varsayılan B0,A1,A0,A2,A3)")
-    ap.add_argument("--vcc", type=float, default=3.3, help="bölücü besleme voltajı (V)")
-    ap.add_argument("--rb", type=float, help="alt direnç R9/R11/... (Ω); varsayılan kayıtlı değer, yoksa 214")
-    ap.add_argument("--rs", type=float, help="seri direnç R8/R10/... (Ω), sadece --zin ile birlikte")
-    ap.add_argument("--zin", type=float, help="ADC giriş empedansı (Ω), yük düzeltmesi için (ör. 6e6)")
+                    help="ADC input for thumb,index,middle,ring,pinky (default B0,A1,A0,A2,A3)")
+    ap.add_argument("--vcc", type=float, default=3.3, help="divider supply voltage (V)")
+    ap.add_argument("--rb", type=float, help="bottom resistor R9/R11/... (Ω); default: the saved value, otherwise 214")
+    ap.add_argument("--rs", type=float, help="series resistor R8/R10/... (Ω), only together with --zin")
+    ap.add_argument("--zin", type=float, help="ADC input impedance (Ω), for load correction (e.g. 6e6)")
     args = ap.parse_args()
 
     div = Divider(args.vcc, 214.0, args.rs, args.zin)
-    how = "varsayılan: INx-1–GND ölçümü"
+    how = "default: INx-1–GND measurement"
     if CONFIG.exists():
         try:
             div.load_json(json.loads(CONFIG.read_text(encoding="utf-8")))
-            how = f"kayıtlı ({CONFIG.name})"
+            how = f"saved ({CONFIG.name})"
         except (ValueError, KeyError, OSError, TypeError):
             pass
     if args.rb is not None:
         div.rb = args.rb
         for f in range(5):
             div._fit(f)
-        how = "argüman"
+        how = "argument"
 
     root = tk.Tk()
     app = OhmApp(root, gio.GloveLink(args.port, args.baud), gio.parse_map(args.map), div)

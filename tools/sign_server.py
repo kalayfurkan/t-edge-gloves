@@ -8,6 +8,7 @@ Only listens on 127.0.0.1. Endpoints:
     GET  /rec/<word>/<file>           -> a saved .csv / .json
     POST /api/save  {word, name, csv, meta}  -> writes recordings/<word>/<name> (+ .json)
     POST /api/delete {word, name}            -> removes recordings/<word>/<name> (+ .json)
+    POST /api/rename {word, name, new_word, new_who} -> relabels a take (CSV data untouched)
     POST /api/classify {word, name}          -> DTW guess for a saved take against every OTHER take
 Everything else is served from web/.
 """
@@ -65,6 +66,38 @@ def dtw_classify(word, name):
                 "config": DTW_CFG.describe()}
 
 
+def rename_take(word, name, new_word, new_who):
+    """New word and/or person for a saved take: renames the CSV + JSON and updates the labels in the JSON.
+    The measurements in the CSV are not touched. Returns the new file name."""
+    if not (WORD_RE.match(word) and NAME_RE.match(name) and name.endswith(".csv") and WORD_RE.match(new_word)):
+        raise ValueError("bad word or file name")
+    old = REC / word / name
+    if not old.is_file():
+        raise FileNotFoundError(f"{word}/{name} not found")
+    stamp = name[-19:-4]                                    # YYYYMMDD_HHMMSS
+    new_name = f"{new_word}_{new_who}_{stamp}.csv" if new_who else f"{new_word}_{stamp}.csv"
+    if not NAME_RE.match(new_name):
+        raise ValueError("bad or too long name")
+    new = REC / new_word / new_name
+    if new == old:
+        return new_name
+    if new.exists() and not new.samefile(old):
+        raise FileExistsError(f"{new_word}/{new_name} already exists")
+    new.parent.mkdir(exist_ok=True)
+    old.rename(new)
+    js = old.with_suffix(".json")
+    if js.is_file():
+        meta = json.loads(js.read_text(encoding="utf-8"))
+        meta["word"] = new_word
+        if new_who:
+            meta["who"] = new_who
+        js.rename(new.with_suffix(".json"))
+        new.with_suffix(".json").write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
+    if old.parent != new.parent and not any(old.parent.iterdir()):
+        old.parent.rmdir()
+    return new_name
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(WEB), **kw)
@@ -113,6 +146,15 @@ class Handler(SimpleHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/api/delete":
             return self._delete()
+        if path == "/api/rename":
+            try:
+                n = int(self.headers.get("Content-Length", "0"))
+                req = json.loads(self.rfile.read(n).decode("utf-8"))
+                new_name = rename_take(req["word"], req["name"], req["new_word"], req.get("new_who", ""))
+                print(f"renamed {req['word']}/{req['name']} -> {req['new_word']}/{new_name}", flush=True)
+                return self._json(200, {"ok": True, "word": req["new_word"], "name": new_name})
+            except Exception as e:
+                return self._json(500, {"error": str(e)})
         if path == "/api/classify":
             try:
                 n = int(self.headers.get("Content-Length", "0"))

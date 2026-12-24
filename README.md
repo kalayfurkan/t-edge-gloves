@@ -1,15 +1,15 @@
-# T-Edge sensörlü eldiven
+# T-Edge sensor glove
 
-İşaret dili tanıma için sensörlü eldiven: 5 parmakta iletken iplik bükülme sensörü, el yönelimi için BNO055,
-ESP32-S3 üzerinden Bluetooth ya da USB ile 125 Hz ham veri akışı.
+A sensor glove for sign language recognition: conductive-thread bend sensors on 5 fingers, a BNO055 for hand
+orientation, and a raw 125 Hz data stream from an ESP32-S3 over Bluetooth or USB.
 
-**Başla:** `python tools\sign_server.py`, açılan sayfada **Connect Bluetooth**, sonra **Calibrate**.
-Chrome ya da Edge gerekir.
+**Start:** double-click `Start recorder.bat` (or run `python tools\sign_server.py`), then on the page that opens click **Connect Bluetooth**, then **Calibrate**.
+Needs Chrome or Edge.
 
-- **Plan:** [docs/50 word target.md](<docs/50 word target.md>) — 50 kelime hedefi, yöntem, sonuçlar
-- **Donanım:** [docs/HARDWARE.md](docs/HARDWARE.md) · **Sensör testleri:** [docs/FINDINGS.md](docs/FINDINGS.md)
+- **Plan:** [docs/50 word target.md](<docs/50 word target.md>) — the 50-word target, method, results
+- **Hardware:** [docs/HARDWARE.md](docs/HARDWARE.md) · **Sensor tests:** [docs/FINDINGS.md](docs/FINDINGS.md)
 - **Firmware:** `firmware\flash.bat` (USB, COM6)
-- **Araçlar, komutlar, veri formatı:** [AGENTS.md](AGENTS.md)
+- **Tools, commands, data format:** [AGENTS.md](AGENTS.md)
 
-Gereken: Windows, Python 3. Model karşılaştırması için numpy ve scikit-learn; firmware için Arduino IDE 2 ve Adafruit
-BNO055 kütüphanesi.
+Requirements: Windows, Python 3. numpy and scikit-learn for the model comparison; Arduino IDE 2 and the Adafruit
+BNO055 library for the firmware.

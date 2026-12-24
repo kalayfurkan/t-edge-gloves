@@ -32,6 +32,9 @@
     border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; text-align: left; max-width: calc(100% - 24px); }
   #bannerTitle { font-size: 14px; font-weight: 700; }
   #bannerText { color: #c7cdd6; font-size: 12px; max-width: 280px; margin-top: 2px; white-space: pre-line; }
+  #calNote { display: none; position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 1; background: rgba(69,26,3,.95);
+    border: 1px solid var(--warn); border-radius: 10px; padding: 8px 12px; font-size: 14px; font-weight: 600; text-align: center; }
+  #calNote button { margin-left: 8px; }
   .imucal { display: flex; gap: 6px; margin-top: 4px; }
   .imucal span { flex: 1; text-align: center; border-radius: 5px; padding: 3px 0; font-size: 12px; font-weight: 600; background: #232a33; }
   #bannerPre { display: none; text-align: left; margin: 8px 0 0; font: 12px/1.45 ui-monospace, Consolas, monospace; color: #e2e8f0; }
@@ -57,6 +60,8 @@
   .take .tk-text .tk-when { color: var(--text); flex-shrink: 0; overflow: visible; }
   .take button.trash { background: transparent; border: 0; padding: 0 4px; margin-left: 6px; color: var(--muted); line-height: 0; }
   .take button.trash:hover { color: var(--bad); background: #3a1d1d; }
+  button.edit { background: transparent; border: 0; padding: 0 4px; margin-left: 6px; color: var(--muted); }
+  button.edit:hover { color: var(--text); }
   .take button.trash svg { width: 15px; height: 15px; }
   #speedCv { width: 100%; height: 70px; display: block; background: #12161b; border-radius: 4px; margin-top: 6px; }
   #seek { width: 100%; }
@@ -88,6 +93,7 @@
   <div id="left">
   <div id="view">
     <div id="hud">Drag: rotate · Wheel: zoom · Double-click: reset camera · Space: start / stop recording</div>
+    <div id="calNote">Fingers do not move yet: calibrate first.<button class="green" onclick="guidedStart()">Calibrate</button></div>
     <div id="banner">
       <div id="bannerTitle"></div>
       <div id="bannerText"></div>
@@ -107,7 +113,10 @@
       <select id="chKind"><option value="med">170 ms median (drives the hand)</option><option value="raw">raw</option></select>
       <select id="chScale"><option value="auto">auto scale</option><option value="100">100 mV</option><option value="200">200 mV</option><option value="400">400 mV</option><option value="800">800 mV</option></select>
       <label class="chk"><input type="checkbox" id="chCal" checked> calibration open/fist lines</label>
-      <span class="hint" style="margin:0">Live: last 6 s. Recording: whole take, click to seek. Click a finger name to hide it.</span>
+      <span class="hint" style="margin:0">Live: last 6 s. Recording: whole take, click to seek.</span>
+    </div>
+    <div class="row" id="showRow" style="margin-top:4px" title="Display only: every take still records all five fingers">
+      <span class="hint" style="margin:0">Show:</span>
     </div>
     <canvas id="fingerCv"></canvas>
   </div>
@@ -246,7 +255,7 @@ function qrot(q, v) {
 
 // ======================================================================== calibration
 // Nothing is applied when the page opens: an old calibration could belong to another person or another fit.
-// "Use last calibration" loads the newest one: from this browser, else from the newest recording on disk.
+// "Use last calibration" loads the newest one: from this browser or from the newest recording on disk.
 let fmap = [4, 1, 0, 2, 3];
 const cal = { open: null, closed: null, source: "", rounds: null, time: null, reused: false, demo: false };
 const mount = { B: [1, 0, 0, 0], source: "default" };
@@ -276,14 +285,14 @@ function showLastCal() {
   b.textContent = lastCal ? `Use last calibration (${niceTime(lastCal.t)})` : "Use last calibration";
   b.title = lastCal ? `Made ${niceTime(lastCal.t)}${lastCal.who ? " by " + lastCal.who : ""}. Good after a lost connection, as long as the glove stayed on.` : "No saved calibration yet";
 }
-async function findLastCal() {   // nothing in this browser: take the calibration stored with the newest recording
-  if (lastCal || !SERVER.on) return;
+async function findLastCal() {   // the calibration stored with the newest recording, if it is newer than the one in this browser
+  if (!SERVER.on) return;
   let best = null;
   for (const [w, fs] of Object.entries(LIB.words)) for (const f of fs) { const st = (/(\d{8}_\d{6})\.csv$/.exec(f) || [])[1]; if (st && (!best || st > best.st)) best = { st, w, f }; }
   if (!best) return;
   try {
     const m = await (await fetch(`/rec/${encodeURIComponent(best.w)}/${encodeURIComponent(best.f.replace(/\.csv$/, ".json"))}`, { cache: "no-store" })).json();
-    if (validCal(m)) lastCal = { v_open: m.v_open, v_closed: m.v_closed, rounds: m.cal_rounds || null, map: (m.map || []).join(","), t: m.cal_time || m.timestamp, who: m.who || "", mount_B: m.mount_B, head_q: m.head_q };
+    if (validCal(m) && (!lastCal || new Date(m.cal_time || m.timestamp) > new Date(lastCal.t))) lastCal = { v_open: m.v_open, v_closed: m.v_closed, rounds: m.cal_rounds || null, map: (m.map || []).join(","), t: m.cal_time || m.timestamp, who: m.who || "", mount_B: m.mount_B, head_q: m.head_q };
   } catch (e) {}
   showLastCal();
 }
@@ -298,7 +307,14 @@ function useLastCal() {
   if (Array.isArray(lastCal.head_q)) headQ = lastCal.head_q;
   const other = lastCal.who && currentWho() && lastCal.who !== currentWho();
   logLine(`Using the calibration from ${niceTime(lastCal.t)}${lastCal.who ? " (" + lastCal.who + ")" : ""}.${other ? " ⚠ It was made by " + lastCal.who + ", not " + currentWho() + "." : ""} If the hand points the wrong way, press Reset heading.`);
-  hideBanner();
+  const off = calMisfit();
+  if (off.length) showBanner("This calibration does not fit", `${off.join(", ")}: far outside its range now (glove refitted, or a different battery?).\nCalibrate again.`, [["Calibrate (5 rounds)", "green", guidedStart], ["Close", "", hideBanner]]);
+  else hideBanner();
+}
+// fingers whose voltage now is more than one whole open-fist range outside the calibration (signs reach about half a range outside)
+function calMisfit() {
+  if (performance.now() - S.lastRx > 1000) return [];
+  return ROWS5.map(([n], i) => { const u = (cal.open[i] - S.med[i]) / (cal.open[i] - cal.closed[i]); return S.med[i] != null && (u < -1 || u > 2) ? n : null; }).filter(Boolean);
 }
 function askCalibration() {   // shown once data flows after connecting
   if (cal.open && cal.closed && !cal.demo) { logLine("Calibration kept."); return; }
@@ -654,12 +670,13 @@ async function idbGet(k) { const db = await idb(); return new Promise(r => { con
 // Preferred: tools/sign_server.py serves this page and writes takes into recordings/ (no folder picking).
 // Fallback when the page is opened some other way: the browser's folder picker (Chrome/Edge, not inside embedded views).
 const SERVER = { on: false, folder: "" };
+const RECORDER_URL = "http://127.0.0.1:8770/sign_recorder.html";   // default address of tools/sign_server.py
 const hasStore = () => SERVER.on || !!dirH;
 const folderLabel = () => SERVER.on ? "recordings" : dirH ? dirH.name : "";
 async function pickFolder() {
   if (SERVER.on) { await refreshList(); return true; }
   if (!window.showDirectoryPicker) {
-    showBanner("Can't save from this window", "Start the recorder with:\n\npython tools\\sign_server.py\n\nIt opens the page and saves every take into recordings.", [["OK", "", hideBanner]]);
+    showBanner("Can't save from this window", "Double-click \"Start recorder.bat\" in the t-edge-gloves folder.\nIt opens the page and saves every take into recordings.", [["OK", "", hideBanner]]);
     return false;
   }
   try {
@@ -682,8 +699,13 @@ async function afterFolder() {
     if (r.ok) { const j = await r.json(); SERVER.on = true; SERVER.folder = j.folder || "";
                 $("btnFolder").textContent = "Saving to recordings"; $("btnFolder").disabled = true; await refreshList(); findLastCal(); return; }
   } catch (e) {}
+  if (location.host !== new URL(RECORDER_URL).host) {   // e.g. the .html file was double-clicked: move to the running recorder
+    try { await fetch(RECORDER_URL, { mode: "no-cors", cache: "no-store" }); if (!LINK.kind && !BLE.on && !demo) { location.replace(RECORDER_URL); return; } } catch (e) {}
+  }
   try { const saved = await idbGet("dir"); if (saved && (await saved.queryPermission({ mode: "readwrite" })) === "granted") { dirH = saved; await afterFolder(); }
         else if (saved) { $("btnFolder").textContent = "Allow folder (" + saved.name + ")"; } } catch (e) {}
+  if (!hasStore() && !LINK.kind && !BLE.on && !demo) showBanner("Recordings not loaded", "Double-click \"Start recorder.bat\" in the t-edge-gloves folder.\nIt opens this page with all recordings.",
+    [["Open recorder", "green", () => { location.href = RECORDER_URL; }], ["Close", "", hideBanner]]);
 })();
 
 const LIB = { words: {} };   // word -> [file names, newest first]
@@ -716,13 +738,17 @@ function renderTakes() {
   if (!words.length) { box.innerHTML = '<div class="hint">No recordings yet.</div>'; return; }
   for (const w of words) {
     const d = document.createElement("div"); d.className = "word";
-    d.innerHTML = `<b>${w} · ${LIB.words[w].length} take${LIB.words[w].length === 1 ? "" : "s"}</b>`;
+    d.innerHTML = `<b>${w} · ${LIB.words[w].length} take${LIB.words[w].length === 1 ? "" : "s"}</b>` +
+      (SERVER.on ? `<button class="edit" title="Rename this word (all its takes)">✎</button>` : "");
+    if (SERVER.on) d.querySelector("button.edit").onclick = () => renameWord(w);
     for (const fn of LIB.words[w]) {
       const r = document.createElement("div"); r.className = "take";
       if (P.take && P.take.word === w && P.take.name === fn) r.classList.add("sel");
       const who = whoOf(w, fn);
       r.innerHTML = `<div class="tk-text"><span class="tk-when">${stampNice(fn)}${who ? " · " + who : ""}</span><span title="${fn}">${fn}</span></div>` +
+        (SERVER.on ? `<button class="edit" title="Edit the word or person of this take">✎</button>` : "") +
         `<button class="trash" title="Delete this take (CSV + JSON)">${TRASH_SVG}</button>`;
+      if (SERVER.on) r.querySelector("button.edit").onclick = e => { e.stopPropagation(); editTake(w, fn); };
       r.onclick = () => openTake(w, fn);
       r.querySelector("button.trash").onclick = e => { e.stopPropagation(); confirmDelete(w, fn); };
       d.appendChild(r);
@@ -764,7 +790,7 @@ function currentWord() { return cleanWord($("wordNew").value) || $("wordSel").va
 function currentWho() { return cleanWord($("who").value).toLowerCase(); }
 function updateRecHint() {
   const w = currentWord(), n = w && LIB.words[w] ? LIB.words[w].length : 0;
-  $("recHint").innerHTML = !hasStore() ? 'Not saving anywhere yet. Start the recorder with <b>python tools\\sign_server.py</b> (or pick the recordings folder).'
+  $("recHint").innerHTML = !hasStore() ? 'Not saving anywhere yet. Double-click <b>Start recorder.bat</b> (or pick the recordings folder).'
     : !w ? `Saving to ${folderLabel()}. Pick a word or type a new one.`
     : !currentWho() ? `Saving to ${folderLabel()}. Fill in <b>Who</b> before recording.`
     : `Saving to ${folderLabel()} automatically. "${w}" has ${n} take${n === 1 ? "" : "s"}; recording as <b>${currentWho()}</b>. A take is at most ${MAX_REC_S} s.`;
@@ -904,6 +930,38 @@ function confirmDelete(word, name) {   // trash button in the take list
   if (R.on || R.pending) { logLine("Finish the current take first."); return; }
   if (!confirm(`Delete this take for good?\n\nrecordings\\${word}\\${name}\n(and its .json)\n\nThis cannot be undone.`)) return;
   deleteTake(word, name);
+}
+// Rename: only the labels change (folder, file name, "word" / "who" in the .json); the measurements stay as they are.
+async function renameTake(word, name, newWord, newWho) {
+  try {
+    const r = await fetch("/api/rename", { method: "POST", headers: { "Content-Type": "application/json" },
+                                           body: JSON.stringify({ word, name, new_word: newWord, new_who: newWho }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+    logLine(`Renamed: ${word}\\${name} → ${j.word}\\${j.name}`);
+    if (P.take && P.take.word === word && P.take.name === name) { hideBanner(); stopPlayer(); }
+    return true;
+  } catch (e) { logLine("Could not rename: " + e.message); return false; }
+}
+const busy = () => { if (R.on || R.pending) logLine("Finish the current take first."); return R.on || R.pending; };
+async function editTake(word, name) {
+  if (busy()) return;
+  const w = cleanWord(prompt("Word for this take:", word));
+  if (!w) return;
+  const oldWho = whoOf(word, name), answer = prompt("Who signed it:", oldWho);
+  if (answer == null) return;
+  const who = cleanWord(answer).toLowerCase() || oldWho;
+  if (w === word && who === oldWho) return;
+  await renameTake(word, name, w, who);
+  await refreshList();
+}
+async function renameWord(word) {
+  if (busy()) return;
+  const n = LIB.words[word].length, w = cleanWord(prompt(`New name for "${word}" (${n} take${n === 1 ? "" : "s"}):`, word));
+  if (!w || w === word) return;
+  if (LIB.words[w] && !confirm(`"${w}" already exists. Move these takes into it?`)) return;
+  for (const fn of [...LIB.words[word]]) await renameTake(word, fn, w, whoOf(word, fn));
+  await refreshList();
 }
 function rememberWho(who) {
   try {
@@ -1096,6 +1154,24 @@ function drawSpeed(k) {
 // a playhead. Optional dashed lines = calibration open (long dashes) and fist (short dashes) levels of each finger.
 const CH = { show: [true, true, true, true, true], legend: [] };
 const FNAMES = ["Thumb", "Index", "Middle", "Ring", "Pinky"];
+// Finger switches (like "Show:" in flex_diag): graph only, the recording and the model always use all five.
+try { const s = JSON.parse(localStorage.getItem("tedge_show")); if (Array.isArray(s) && s.length === 5) CH.show = s.map(Boolean); } catch (e) {}
+const showBoxes = FNAMES.map((name, i) => {
+  const l = document.createElement("label"); l.className = "chk";
+  l.innerHTML = `<input type="checkbox"><b style="color:${FCOL5[i]}">${name}</b>`;
+  $("showRow").appendChild(l);
+  const c = l.querySelector("input"); c.onchange = () => setShown(i, c.checked);
+  return c;
+});
+function saveShown() {
+  showBoxes.forEach((c, i) => { c.checked = CH.show[i]; });
+  try { localStorage.setItem("tedge_show", JSON.stringify(CH.show)); } catch (e) {}
+}
+function setShown(i, on) { CH.show[i] = on; saveShown(); }
+const allBtn = document.createElement("button"); allBtn.textContent = "All"; allBtn.style.padding = "1px 8px";
+allBtn.onclick = () => { CH.show.fill(true); saveShown(); };
+$("showRow").appendChild(allBtn);
+saveShown();
 let graphOn = true;
 try { graphOn = localStorage.getItem("tedge_graph") !== "0"; } catch (e) {}
 function setGraph(on) {
@@ -1183,7 +1259,7 @@ function drawLegend(g, x1, y0, ys, now, take) {
   cv.addEventListener("pointerdown", e => {
     const [x, y] = at(e);
     const hit = CH.legend.find(L => x >= L.x && x <= L.x + L.w && y >= L.y && y <= L.y + L.h);
-    if (hit) { CH.show[hit.i] = !CH.show[hit.i]; return; }
+    if (hit) { setShown(hit.i, !CH.show[hit.i]); return; }
     if (P.take && CH.plot && x >= CH.plot.x0 && x <= CH.plot.x1) { seeking = true; cv.setPointerCapture(e.pointerId); seek(x); }
   });
   cv.addEventListener("pointermove", e => { if (seeking) seek(at(e)[0]); });
@@ -1287,6 +1363,7 @@ function updatePanel(g, f5, speed) {
   cs.textContent = cal.open && cal.closed ? `Calibrated (${cal.source}). Axes: ${mount.source}.`
     : cal.open ? "Open hand captured, Fist still needed." : "Not calibrated: Calibrate, or use the last calibration if the glove stayed on.";
   cs.style.color = cal.open && cal.closed ? "" : "var(--warn)";
+  $("calNote").style.display = live && !(cal.open && cal.closed) && !G.active && !capt.mode && !P.take ? "block" : "none";
   if (R.on && R.frames.length) $("bannerText").textContent = `Do the sign, then press Stop (or Space).\n${((R.frames[R.frames.length - 1].t_ms - R.frames[0].t_ms) / 1000).toFixed(1)} s / ${MAX_REC_S} s`;
 }
 function loop() {
