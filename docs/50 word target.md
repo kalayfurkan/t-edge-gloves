@@ -8,7 +8,8 @@ Written 22 December 2026, based on 40 takes: 10 words, Furkan 3 takes each, Fuat
 **Update, 23 December 2026:** on 80 new takes from Fuat, one fused model beat DTW plus a second opinion. See
 [model ideas.md](<model ideas.md>). The goal and the test rules below still hold.
 
-**Update, 24 December 2026:** 31 words × 5 takes from Fuat. The fused model got 30/31 on the final test; about 20 words are left to the goal.
+**Update, 24 December 2026:** 31 words × 5 takes from Fuat. The fused model got 30/31 on the final test; 19 words are left to the goal.
+The current plan and the confused words are in [model ideas.md](<model ideas.md>), "Next"; the stages and counts below are from 22 December.
 
 ## Where we are
 
@@ -85,7 +86,7 @@ rotation measured from the rest pose: **35/40**, projected 77% at 50 words. The 
 Words are still chosen while recording. The rules:
 
 1. **At least 2.5× apart.** Compare the distance to the nearest other word with the usual distance between two takes
-   of the same word. Closest pair today: *me / you* at 2.8×.
+   of the same word. Closest pair on the first 10 words: *me / you* at 2.8×. On 31 words, 8 pairs are below 2.5×.
 
    | Apart | Chance of mixing the two up |
    |---|---|

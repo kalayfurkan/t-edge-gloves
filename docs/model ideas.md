@@ -362,12 +362,36 @@ correct it. The open/fist calibration could become a backup.
 
 ## Next
 
+**Direction (Fuat, 25 December):** grow to 50 words and probably record more takes of the confused words. CNNs are set aside for now.
+Suggested order, not decided yet: item 1 with a "too close" warning, then 3–5 more takes of the confused words, then the 19 new words.
+
 1. **Put the fused model in the recorder.** So far it has only seen saved takes. `sign_server.py` uses `dtw_core.py`, which is pure
-   Python; the fused model needs numpy and numba.
+   Python; the fused model needs numpy and numba (`Fused` in `tools/word_lab/models.py`, input from `Clean` / `batch` in `data.py`, rejection limit as in
+   `tests.untaught`). Keep the old DTW as a fallback. Also show the closest existing word when a new word is recorded and warn below 2.5×;
+   the recorder does not do that yet. The version for live use may be trained on all 5 takes only if Fuat agrees; until then takes 1–4.
 2. **Take 5 stays the test set, also for later models** (Fuat's rule, 25 December). Choose on takes 1–4, freeze with `exam.py --freeze "NAME"`, then run
    `exam.py`. A take 5 result never decides which model or setting is used, and take 5 is never trained on.
-3. **Words that are too close:** *see* / *let_me_see* and *soon_1* / *friday*. Sign one of each pair clearly differently or swap it for another
-   word (Fuat's choice). When adding words, keep the 2.5× rule: 8 pairs are below it now.
+3. **Words that are too close.** Mistakes of the fused DTW in the five naming tests on takes 1–4 (42 in 1,708 answers; the same 124 takes are
+   reused and some tests are hard on purpose, so this is a ranking, not an accuracy):
+
+   | Signed | Read as | Mistakes |
+   |---|---|---|
+   | see | let_me_see | 16 |
+   | soon_1 | thank_you | 9 |
+   | friday | soon_1 | 6 |
+   | let_me_see | see | 5 |
+   | soon_1 | friday | 3 |
+   | I_love_you | oh_I_see | 2 |
+   | light_2 | soon_1 | 1 |
+
+   The second measure is the distance (`closest_words` in `compare.py`, recorder's DTW): between two words, divided by the usual distance between two takes
+   of one word. More takes do help: 4.3% mistakes with 1 training take per word, 1.1% with 2. So first record 3–5 more takes of *see*, *let_me_see*,
+   *soon_1*, *friday*, *thank_you*, recalibrated between rounds. If a pair still gets mixed up, sign one clearly differently or swap it (Fuat's choice).
+   For new words keep the 2.5× rule: 8 pairs are below it now.
+   **New recordings and `tools/word_lab/`:** take 5 of every word stays the test take, and the scripts ignore take 6 and later. They also stop when
+   there are not exactly 31 words × 5 (`Plan` in `data.py`; `--as-is` goes on anyway). So `data.py` needs a small change before more takes count as
+   training. Any edit to `data.py`, `models.py` or `tests.py` makes the saved results outdated and compare + tune run again (about 20 minutes).
+   The top of `data.py` still says take 5 is opened only once; the rule in item 2 replaces that.
 4. **To do, when a CNN is trained: finger speed as input** (Fuat's idea). Tried on the present models on 25 December: no gain (see "31 words"). Fuat
    expects it to help a CNN, so keep it for then: give the CNN values, speed, and both. `finger_speed()` and `add()` in `tools/word_lab/speed.py` make
    the input. **Not now:** there are 4 training takes per word from one person. The convolution model with 1,500 fixed random filters is the CNN's
@@ -385,7 +409,22 @@ correct it. The open/fist calibration could become a backup.
    - Rejecting untaught words can stay with DTW's distance.
 6. **Longer cut of the sign** (lead from `cut.py`, see "31 words"): find the start and end without the 170 ms median, or keep a margin around
    the cut. Choose it on takes 1–4, confirm it on new recordings.
-7. **Check three odd finger readings** (finger or sensor?). Held value after scale correction, 0 = straight, 1 = fist. The fused model
+7. **Clustering: not tried.** All takes have labels, so it is not expected to beat the present models at naming signs. Possible uses: find groups of
+   similar words for item 5, find two ways of signing one word (needs about 10 takes per word), spot odd takes.
+8. **How many takes would other models need?** Estimates from experience, not measured; one signer, several calibrations. The fused DTW is already a
+   nearest class mean: one averaged template per word.
+
+   | Model | Takes per word worth trying | Comfortable |
+   |---|---|---|
+   | Nearest class mean | 3–5 | 5–10 |
+   | Gaussian, one spread for all words | 5–10 | 15–20 |
+   | Gaussian, own spread per word | 20–30 | 50+ |
+   | Simple 1D CNN | 15–20 plus altered copies | 50+ |
+   | Multi-head 1D CNN | 30 | 100 |
+
+   Different calibrations matter more than the count. For item 5, about 15 more takes of only the 8 confused words (about 120 recordings) would
+   give a small CNN a fair try.
+9. **Check three odd finger readings** (finger or sensor?). Held value after scale correction, 0 = straight, 1 = fist. The fused model
    recognises all three takes, so do not delete them.
 
 | | Round 1 | Round 2 | Round 3 | Round 4 |

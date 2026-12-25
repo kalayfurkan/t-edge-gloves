@@ -8,7 +8,7 @@ test rules: [docs/50 word target.md](<docs/50 word target.md>). **Read it before
 not a limit. New models that could be added to DTW: [docs/model ideas.md](<docs/model ideas.md>).
 Hardware: [docs/HARDWARE.md](docs/HARDWARE.md). Sensor tests: [docs/FINDINGS.md](docs/FINDINGS.md).
 
-## Status (24 December 2026, night)
+## Status (25 December 2026)
 
 - **Data:** Fuat only, 31 words × 5 takes = 155 takes, complete and healthy (`tools/word_lab/check.py`). 20 words were recorded on the night
   of 22–23 December (takes 1–4) and on 24 December (take 5); 11 new words all on 24 December: dog, friday, hot, light_2, like, my, see,
@@ -29,8 +29,11 @@ Hardware: [docs/HARDWARE.md](docs/HARDWARE.md). Sensor tests: [docs/FINDINGS.md]
 - **Half of the fused DTW's mistakes on takes 1–4 are *see* / *let_me_see*,** most of the rest *soon_1* with *friday*, *thank_you*, *light_2*.
 - Short report: `docs/report/index.html` (the earlier one for 20 words × 4: `docs/report/20-words.html`). Details: `docs/model ideas.md`.
 - **Finger speed as input** (Fuat's idea): no gain in the present models; kept on the to-do list for when a CNN is trained (not now).
-- **Next** (details: `docs/model ideas.md`, "Next"): put the fused model into the recorder page and try it live; DTW narrows down to 2–4
-  similar words and a second model decides (Fuat's idea); a longer cut of the sign.
+- **Direction (Fuat, 25 December):** grow to 50 words and probably record more takes of the confused words. CNNs are set aside for now.
+- **Next** (details: `docs/model ideas.md`, "Next"; read it before recording or testing more): put the fused model into the recorder page with a "too
+  close to another word" warning and try it live; more takes of the confused words; DTW narrows down to 2–4 similar words and a second model
+  decides (Fuat's idea); a longer cut of the sign.
+- **New on 25 December, not yet tried with the glove:** Connect Bluetooth wakes the PC's Bluetooth; the recorder also starts the word browser.
 
 ## Working rules
 
@@ -64,7 +67,7 @@ Hardware: [docs/HARDWARE.md](docs/HARDWARE.md). Sensor tests: [docs/FINDINGS.md]
 firmware/GloveStream/       ESP32 firmware v6: raw stream, USB + Bluetooth, no filter
 firmware/flash.bat          build + upload (COM6) + write the first 8 s of output to flash_log.txt
 firmware/DTWFitCheck/       old C++ DTW trial for the ESP32 (memory/speed test); starting point for stage 5
-Start recorder.bat          double-click: starts tools/sign_server.py and opens the page
+Start recorder.bat          double-click: starts tools/sign_server.py and the word browser, opens both pages; closing the window stops both
 tools/sign_server.py        opens the recorder page, writes to recordings/, returns the DTW guess
 tools/dtw_core.py           DTW model: features, trimming, DTW, templates; pure Python
 tools/dtw_sign.py           DTW tests: eval, test, templates, split, compare, search, classify
@@ -76,6 +79,8 @@ tools/fusion_lab/           fused models and hard tests (also needs numba; fixed
 tools/flex_diag.py          sensor health: live plot + guided tests (USB)
 tools/flex_ohm.py           shows finger resistance (Ω) live (USB)
 tools/glove_io.py           USB connection and line parsing for those two tools
+words/                      ASL word browser with 200 videos (http://127.0.0.1:8000, keep this address: the shortlist is saved per address).
+                            Its own git repository (FuatKarakaya/ASL-Sign-Browser), ignored by this one; may be missing on other PCs
 web/sign_recorder.html      recorder page: connect, calibrate, record, replay, delete (uses three.min.js)
 recordings/<word>/          MODEL DATA: <word>_<person>_YYYYMMDD_HHMMSS.csv + .json
 old_recordings/             archive: the first 40 takes, not used anywhere
@@ -87,7 +92,7 @@ docs/report/                model report: what was tried on the 155 takes and th
 ## Commands (Windows, PowerShell)
 
 ```powershell
-python tools\sign_server.py                    # recorder page: http://127.0.0.1:8770 (Chrome or Edge)
+python tools\sign_server.py                    # recorder page: http://127.0.0.1:8770 (Chrome or Edge) + word browser; --no-words: without it
 python tools\dtw_sign.py eval                  # every take against all other takes
 python tools\dtw_sign.py templates --holdout person --who-default furkan   # new-person test (session: new wearing)
 #   --who-default: the first "you" take has no name; without this it leaks into the templates and the result looks better than it is
@@ -136,4 +141,8 @@ Order: thumb, index, middle, ring, pinky. `v` = raw volts (model input), `m` = a
 - **To do:** look into three odd takes (finger or sensor?): *deaf_1* round 1 thumb, *milk* round 3 thumb, *must* round 3
   index. Do not delete them; the model recognises all three.
 - **Middle finger contact fault** (glove side): downward jumps of 20–100 mV with the hand still. It did not affect results on 40 takes.
+- **The PC's Bluetooth sometimes stops hearing every device** (seen on Fuat's PC on 24 and 25 December), so the glove is missing from the list.
+  A Windows device search wakes it. The recorder starts one on **Connect Bluetooth** and while reconnecting (`/api/wake` in `sign_server.py`)
+  and stops it once connected. By hand: Windows Settings > Bluetooth > **Add device**. If other devices are heard but not the glove, check
+  the glove's battery.
 - Battery: type, running time and noise on battery are not documented. The firmware does not measure battery voltage.
