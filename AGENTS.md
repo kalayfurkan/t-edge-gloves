@@ -25,13 +25,15 @@ Hardware: [docs/HARDWARE.md](docs/HARDWARE.md). Sensor tests: [docs/FINDINGS.md]
   convolution average at naming signs. Do not present results on made-up words as accuracy.
 - **Take 5 of every word is the test set, also for later models** (Fuat, 25 December). Models and settings are chosen on takes 1–4 only; a take 5
   result never decides anything, and take 5 is never trained on. `exam.py` tests frozen models and keeps the answers of earlier ones.
-- The fused model is **not in the recorder page and has not been tried live with the glove**; the page still uses `dtw_core.py`.
+- **The recorder page guesses with the fused DTW** (`tools/live_model.py`), trained on all takes of Fuat **including take 5** (Fuat, 25 December: only to
+  show it live). It never counts for reports or decisions; those keep using `tools/word_lab/` with take 5 as the test. A saved take is guessed by
+  a model that learned all the others. Not yet tried live with the glove.
 - **Half of the fused DTW's mistakes on takes 1–4 are *see* / *let_me_see*,** most of the rest *soon_1* with *friday*, *thank_you*, *light_2*.
 - Short report: `docs/report/index.html` (the earlier one for 20 words × 4: `docs/report/20-words.html`). Details: `docs/model ideas.md`.
 - **Finger speed as input** (Fuat's idea): no gain in the present models; kept on the to-do list for when a CNN is trained (not now).
 - **Direction (Fuat, 25 December):** grow to 50 words and probably record more takes of the confused words. CNNs are set aside for now.
-- **Next** (details: `docs/model ideas.md`, "Next"; read it before recording or testing more): put the fused model into the recorder page with a "too
-  close to another word" warning and try it live; more takes of the confused words; DTW narrows down to 2–4 similar words and a second model
+- **Next** (details: `docs/model ideas.md`, "Next"; read it before recording or testing more): try the fused model live; a "too
+  close to another word" warning in the recorder; more takes of the confused words; DTW narrows down to 2–4 similar words and a second model
   decides (Fuat's idea); a longer cut of the sign.
 - **New on 25 December, not yet tried with the glove:** Connect Bluetooth wakes the PC's Bluetooth; the recorder also starts the word browser.
 
@@ -50,7 +52,8 @@ Hardware: [docs/HARDWARE.md](docs/HARDWARE.md). Sensor tests: [docs/FINDINGS.md]
 - `recordings/`, `old_recordings/` and `data/diagnostics/` are raw measurements: do not change or overwrite them.
 - Only one program can hold COM6 at a time, and only one client can connect over Bluetooth. If it is busy, tell the user;
   **do not kill processes** (except ones you started).
-- After a change, verify without the glove: `py_compile` + `dtw_sign.py eval` for Python; "Demo (no glove)" for the page.
+- After a change, verify without the glove: `py_compile` + `dtw_sign.py eval` for Python; for the page, open it on
+  another port with a copy of `recordings/` and feed readings to `handleLine("D,...")` from the browser console (the demo button was removed).
   If it was not tried with the glove, say so clearly.
 
 ## Hardware summary
@@ -68,7 +71,8 @@ firmware/GloveStream/       ESP32 firmware v6: raw stream, USB + Bluetooth, no f
 firmware/flash.bat          build + upload (COM6) + write the first 8 s of output to flash_log.txt
 firmware/DTWFitCheck/       old C++ DTW trial for the ESP32 (memory/speed test); starting point for stage 5
 Start recorder.bat          double-click: starts tools/sign_server.py and the word browser, opens both pages; closing the window stops both
-tools/sign_server.py        opens the recorder page, writes to recordings/, returns the DTW guess
+tools/sign_server.py        opens the recorder page, writes to recordings/, returns the guess
+tools/live_model.py         the recorder's model: fused DTW on all takes, for live use only (needs numpy, scipy, numba; without them the plain DTW)
 tools/dtw_core.py           DTW model: features, trimming, DTW, templates; pure Python
 tools/dtw_sign.py           DTW tests: eval, test, templates, split, compare, search, classify
 tools/model_lab.py          DTW / convolution / style translator comparison (needs numpy + scikit-learn)
@@ -119,7 +123,8 @@ layout: header of `GloveStream.ino`.
 
 - **Recording plan:** 3 takes per word per person, over at least 2 separate wearings (glove taken off and recalibrated).
   "Use last calibration" is only for when the glove stayed on the hand; takes with the same calibration count as the same wearing in tests.
-- **Choosing words:** there is no fixed list, words are picked while recording. The glove cannot measure where the hand is relative to
+- **Choosing words:** words are picked while recording, but only from the 200 signs of the word browser; the recorder refuses any other name
+  (page and server; without `words/` it accepts any). The folder of *hold_2* is `hold`. The glove cannot measure where the hand is relative to
   the body, or whether the fingers are spread or crossed. A new word should be at least 2.5 times as far from the nearest word as two
   takes of the same word typically are from each other.
 - **Templates are kept separate per person;** two people's takes are not merged into one average.

@@ -365,10 +365,9 @@ correct it. The open/fist calibration could become a backup.
 **Direction (Fuat, 25 December):** grow to 50 words and probably record more takes of the confused words. CNNs are set aside for now.
 Suggested order, not decided yet: item 1 with a "too close" warning, then 3–5 more takes of the confused words, then the 19 new words.
 
-1. **Put the fused model in the recorder.** So far it has only seen saved takes. `sign_server.py` uses `dtw_core.py`, which is pure
-   Python; the fused model needs numpy and numba (`Fused` in `tools/word_lab/models.py`, input from `Clean` / `batch` in `data.py`, rejection limit as in
-   `tests.untaught`). Keep the old DTW as a fallback. Also show the closest existing word when a new word is recorded and warn below 2.5×;
-   the recorder does not do that yet. The version for live use may be trained on all 5 takes only if Fuat agrees; until then takes 1–4.
+1. **Try the fused model live.** It is in the recorder since 25 December (`tools/live_model.py`), trained on all 5 takes, only for showing it live; it never counts
+   for reports or decisions. Still missing: show the closest existing word when a new word is recorded and warn below 2.5×, and "not one of my
+   words" (the model can do it, the page does not show it).
 2. **Take 5 stays the test set, also for later models** (Fuat's rule, 25 December). Choose on takes 1–4, freeze with `exam.py --freeze "NAME"`, then run
    `exam.py`. A take 5 result never decides which model or setting is used, and take 5 is never trained on.
 3. **Words that are too close.** Mistakes of the fused DTW in the five naming tests on takes 1–4 (42 in 1,708 answers; the same 124 takes are

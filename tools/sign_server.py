@@ -7,11 +7,15 @@
 Only listens on 127.0.0.1. Endpoints:
     GET  /api/list                    -> {"words": {word: [file.csv, ...newest first]}}
     GET  /rec/<word>/<file>           -> a saved .csv / .json
+    GET  /api/signs                   -> {"signs": {folder: {"name", "video"}}}: the 200 signs of the word browser; null without words/
+    GET  /video/<file>.mp4            -> a sign's video from words/
     POST /api/save  {word, name, csv, meta}  -> writes recordings/<word>/<name> (+ .json)
     POST /api/delete {word, name}            -> removes recordings/<word>/<name> (+ .json)
     POST /api/rename {word, name, new_word, new_who} -> relabels a take (CSV data untouched)
-    POST /api/classify {word, name}          -> DTW guess for a saved take against every OTHER take
+    POST /api/classify {word, name}          -> guess for a saved take, by a model that learned every OTHER take:
+                                                the fused DTW (live_model.py), or the plain DTW if numpy / numba are missing
     POST /api/wake {on}                      -> starts / stops a Windows search for Bluetooth devices (see wake_bluetooth)
+Only the 200 signs can be saved or used as a new name (any word if words/ is missing).
 Everything else is served from web/.
 """
 import argparse
@@ -32,6 +36,9 @@ WEB = ROOT / "web"
 REC = ROOT / "recordings"
 WORDS = ROOT / "words" / "server.py"                  # the ASL word browser, a git repository of its own; may be missing
 WORDS_PORT = 8000                                      # its shortlist is saved per address, so this must stay the same
+SIGNS = WORDS.parent / "data.js"                       # the 200 signs
+VIDEOS = WORDS.parent / "media" / "videos"
+FOLDER_OF = {"hold_2": "hold"}                         # signs whose recordings folder has another name
 WORD_RE = re.compile(r"^[\w-]{1,64}$")                 # letters (any language), digits, _ and -
 NAME_RE = re.compile(r"^[\w-]{1,64}_\d{8}_\d{6}\.(csv|json)$")
 
@@ -41,6 +48,39 @@ import dtw_core as dc  # noqa: E402
 DTW_CFG = dc.Config()
 _dtw_lock = threading.Lock()
 _takes = {}                                            # path -> (mtime, Take); features stay cached per take
+
+
+_live, _live_lock = None, threading.Lock()              # None = not loaded yet, False = not possible here
+
+
+def live_model():
+    """The fused DTW, or False when it cannot run on this PC."""
+    global _live
+    with _live_lock:
+        if _live is None:
+            try:
+                import live_model as lm
+                m = lm.LiveModel(REC)
+                m.refresh()
+                _live = m
+                print(f"model: {m.name}, learned {len(m.paths)} takes of {len(m.words)} words", flush=True)
+            except Exception as e:
+                _live = False
+                print(f"model: plain DTW, because the fused DTW cannot run here ({e})", flush=True)
+        return _live
+
+
+def classify(word, name):
+    path, m = REC / word / name, live_model()
+    if not m:
+        return dtw_classify(word, name)
+    if not path.is_file():
+        raise FileNotFoundError(f"{word}/{name} not found")
+    r = m.guess(dc.load_take(path, word=word))
+    r["correct"] = r["pred"] == word
+    r["own_rank"] = next((i + 1 for i, x in enumerate(r["ranked"]) if x["word"] == word), None)
+    r["ranked"] = r["ranked"][:5]
+    return r
 
 
 def dtw_classify(word, name):
@@ -67,10 +107,36 @@ def dtw_classify(word, name):
             raise ValueError("no other takes to compare with")
         ranked, margin = dc.classify(query, templates, DTW_CFG)
         own_rank = next((i + 1 for i, (w, _, _) in enumerate(ranked) if w == word), None)
-        return {"pred": ranked[0][0], "correct": ranked[0][0] == word, "margin": margin if margin != dc.INF else None,
+        return {"model": "DTW", "pred": ranked[0][0], "correct": ranked[0][0] == word, "margin": margin if margin != dc.INF else None,
                 "own_rank": own_rank, "ranked": [{"word": w, "score": round(sc, 4), "template": n} for w, sc, n in ranked[:5]],
                 "templates": len(templates), "words": len({t.word for t in templates}), "skipped": skipped,
                 "config": DTW_CFG.describe()}
+
+
+_signs = (None, None)                                   # (time of the file, signs)
+
+
+def signs():
+    """The 200 signs of the word browser: {recordings folder: {"name", "video"}}, or None if words/ is missing."""
+    global _signs
+    if not SIGNS.is_file():
+        return None
+    mt = SIGNS.stat().st_mtime
+    if _signs[0] != mt:
+        t = SIGNS.read_text(encoding="utf-8")
+        found = {}
+        for s in json.loads(t[t.index("{"):t.rindex("}") + 1])["signs"]:
+            folder = re.sub(r"[^\w-]+", "_", s["entryId"]).strip("_")          # this/it -> this_it, as in the page
+            video = pathlib.PurePosixPath(s.get("localVideo") or "").name
+            found[FOLDER_OF.get(folder, folder)] = {"name": s["entryId"], "video": f"/video/{video}" if video else None}
+        _signs = (mt, found)
+    return _signs[1]
+
+
+def check_sign(word):
+    known = signs()
+    if known is not None and word not in known:
+        raise ValueError(f'"{word}" is not one of the {len(known)} signs in the word browser')
 
 
 def rename_take(word, name, new_word, new_who):
@@ -81,6 +147,8 @@ def rename_take(word, name, new_word, new_who):
     old = REC / word / name
     if not old.is_file():
         raise FileNotFoundError(f"{word}/{name} not found")
+    if new_word != word:
+        check_sign(new_word)
     stamp = name[-19:-4]                                    # YYYYMMDD_HHMMSS
     new_name = f"{new_word}_{new_who}_{stamp}.csv" if new_who else f"{new_word}_{stamp}.csv"
     if not NAME_RE.match(new_name):
@@ -167,6 +235,10 @@ class Handler(SimpleHTTPRequestHandler):
                 for d in sorted(p for p in REC.iterdir() if p.is_dir()):
                     words[d.name] = sorted((f.name for f in d.glob("*.csv")), reverse=True)
             return self._json(200, {"words": words, "folder": str(REC)})
+        if path == "/api/signs":
+            return self._json(200, {"signs": signs()})
+        if path.startswith("/video/"):
+            return self._video(path[7:])
         if path.startswith("/rec/"):
             parts = path[5:].split("/")
             if len(parts) != 2 or not WORD_RE.match(parts[0]) or not NAME_RE.match(parts[1]):
@@ -182,6 +254,26 @@ class Handler(SimpleHTTPRequestHandler):
             self.wfile.write(data)
             return
         return super().do_GET()
+
+    def _video(self, name):
+        f = VIDEOS / name
+        if not re.fullmatch(r"[\w-]+\.mp4", name) or not f.is_file():
+            return self._json(404, {"error": "not found"})
+        data, m = f.read_bytes(), re.fullmatch(r"bytes=(\d+)-(\d*)", self.headers.get("Range", ""))
+        a, b = (int(m[1]), min(int(m[2] or len(data) - 1), len(data) - 1)) if m else (0, len(data) - 1)
+        if a > b:
+            return self._json(416, {"error": "bad range"})
+        self.send_response(206 if m else 200)
+        self.send_header("Content-Type", "video/mp4")
+        self.send_header("Accept-Ranges", "bytes")
+        if m:
+            self.send_header("Content-Range", f"bytes {a}-{b}/{len(data)}")
+        self.send_header("Content-Length", str(b - a + 1))
+        self.end_headers()
+        try:
+            self.wfile.write(data[a:b + 1])
+        except ConnectionError:                         # the page closed the video
+            pass
 
     def do_POST(self):
         path = urlparse(self.path).path
@@ -210,8 +302,8 @@ class Handler(SimpleHTTPRequestHandler):
                 word, name = req["word"], req["name"]
                 if not WORD_RE.match(word) or not NAME_RE.match(name) or not name.endswith(".csv"):
                     return self._json(400, {"error": "bad word or file name"})
-                r = dtw_classify(word, name)
-                print(f"dtw {word}/{name}: {r['pred']} ({'ok' if r['correct'] else 'MISS'}"
+                r = classify(word, name)
+                print(f"{r['model']} {word}/{name}: {r['pred']} ({'ok' if r['correct'] else 'MISS'}"
                       f"{', margin %.2fx' % r['margin'] if r['margin'] else ''})", flush=True)
                 return self._json(200, r)
             except Exception as e:
@@ -224,6 +316,7 @@ class Handler(SimpleHTTPRequestHandler):
             word, name = req["word"], req["name"]
             if not WORD_RE.match(word) or not NAME_RE.match(name) or not name.endswith(".csv"):
                 return self._json(400, {"error": "bad word or file name"})
+            check_sign(word)
             d = REC / word
             d.mkdir(parents=True, exist_ok=True)
             csv_path = d / name
@@ -288,6 +381,7 @@ def main():
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
     url = f"http://127.0.0.1:{a.port}/sign_recorder.html"
     print(f"Sign recorder: {url}  (saves to {REC})  Ctrl+C to stop", flush=True)
+    threading.Thread(target=live_model, daemon=True).start()    # learns the takes while the page opens
     words = None
     if not a.no_browser:
         words_url, words = (None, None) if a.no_words else start_words()
