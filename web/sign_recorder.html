@@ -102,6 +102,7 @@
   <button id="btnDisconnect" disabled>Disconnect</button>
   <button id="btnFolder" title="Pick the recordings folder">Pick recordings folder</button>
   <button id="btnGuided" class="green" title="5 rounds of open hand + fist: calibrates the fingers and the sensor axes together. Later rounds weigh more.">Calibrate (5 rounds)</button>
+  <button id="btnThumb" title="5 rounds of thumb open + thumb folded (with the other 4 fingers straight): updates only the thumb and keeps the other 4 fingers and sensor axes.">Calibrate thumb</button>
   <button id="btnLastCal" disabled title="No saved calibration yet">Use last calibration</button>
   <button id="btnOpen" title="Fingers only: open hand, fingers straight, hold still 1.5 s">Open hand</button>
   <button id="btnClosed" title="Tight fist, hold still 2 s">Fist</button>
@@ -334,7 +335,7 @@ function useLastCal() {
   const other = lastCal.who && currentWho() && lastCal.who !== currentWho();
   notice(`Using the calibration from ${niceTime(lastCal.t)}${lastCal.who ? " (" + lastCal.who + ")" : ""}.${other ? " ⚠ It was made by " + lastCal.who + ", not " + currentWho() + "." : ""} If the hand points the wrong way, press Reset heading.`);
   const off = calMisfit();
-  if (off.length) showBanner("This calibration does not fit", `${off.join(", ")}: far outside its range now (glove refitted, or a different battery?).\nCalibrate again.`, [["Calibrate (5 rounds)", "green", guidedStart], ["Close", "", hideBanner]]);
+  if (off.length) showBanner("This calibration does not fit", `${off.join(", ")}: far outside its range now (glove refitted, or a different battery?).\nCalibrate again.`, [["Calibrate (5 rounds)", "green", guidedStart], ["Calibrate thumb", "", thumbCalStart], ["Close", "", hideBanner]]);
   else hideBanner();
 }
 // fingers whose voltage now is more than one whole open-fist range outside the calibration (signs reach about half a range outside)
@@ -1510,37 +1511,55 @@ function buildMount(palmDown, fingersDown) {
   mount.B = quatFromBasis(xs, cross3(zs, xs), zs);
   mount.source = "calibrated";
 }
-const G = { active: false, timer: null, step: 0, round: 0, phase: "", t0: 0, flex: [], down: [0, 0, 0], q: null, res: {} };
+const G = { active: false, mode: "all", timer: null, step: 0, round: 0, phase: "", t0: 0, flex: [], down: [0, 0, 0], q: null, res: {} };
 const POSES = [
   { title: "OPEN HAND", key: "open", text: "Stretch your arm out in front of you.\nPalm facing the floor, hand level, fingers straight and together.\nThumb against the index finger.\nPress Capture (or Enter) when ready, then hold still for 2 s." },
   { title: "FIST", key: "closed", text: "Let your arm hang loosely at your side.\nMake a tight fist, thumb closed over the fingers.\nPress Capture (or Enter) when ready, then hold still for 2 s." },
 ];
+const THUMB_POSES = [
+  { title: "THUMB OPEN", key: "open", text: "Hold your hand open, 4 fingers straight.\nSpread your thumb out to the side, straight.\nPress Capture (or Enter) when ready, then hold still for 2 s." },
+  { title: "THUMB FOLDED", key: "closed", text: "Keep the 4 fingers straight and open.\nFold only your thumb flat across the palm.\nPress Capture (or Enter) when ready, then hold still for 2 s." },
+];
 const HOLD_S = 2.0, SETTLE_S = 0.5, ROUNDS = 5;
 const ROUND_W = [1, 2, 3, 4, 5];   // weight of round 1..ROUNDS (last round 5x the first)
+const activePoses = () => G.mode === "thumb" ? THUMB_POSES : POSES;
 const poseTitle = p => `Round ${G.round + 1} / ${ROUNDS} · ${p.title}`;
-function guidedStart() {   // always starts over
+function startGuided(mode) {   // mode: "all" (5 fingers + axes) | "thumb" (thumb only, keeps other 4 fingers + axes)
   clearInterval(G.timer);
   if (R.on || R.pending) { notice("Finish the current take first."); return; }
   if (performance.now() - S.lastRx > 1000) { notice("No data coming in: connect the glove first."); return; }
   stopPlayer();
-  Object.assign(G, { active: true, step: 0, round: 0, res: { open: [], closed: [] } });
+  Object.assign(G, { active: true, mode, step: 0, round: 0, res: { open: [], closed: [] } });
   capt.mode = null;
   guidedWait();
 }
+function guidedStart() { startGuided("all"); }   // always starts over
+function thumbCalStart() {
+  if (R.on || R.pending) { notice("Finish the current take first."); return; }
+  if (performance.now() - S.lastRx > 1000) { notice("No data coming in: connect the glove first."); return; }
+  if (!cal.open || !cal.closed) {
+    const b = [["Calibrate (5 rounds)", "green", guidedStart]];
+    if (lastCal) b.push([`Use last calibration (${niceTime(lastCal.t)})`, "", () => { useLastCal(); if (cal.open && cal.closed) startGuided("thumb"); }]);
+    b.push(["Close", "", hideBanner]);
+    showBanner("Calibrate all fingers first", "Thumb calibration updates only the thumb and keeps the other 4 fingers.\nCalibrate all fingers (or load the last calibration) first.", b);
+    return;
+  }
+  startGuided("thumb");
+}
 function guidedWait() {
-  const p = POSES[G.step];
+  const p = activePoses()[G.step];
   G.phase = "wait";
   showBanner(poseTitle(p), p.text, [["Capture", "green", guidedGo], ["Cancel", "", guidedCancel]]);
 }
 function guidedGo() {
   if (!G.active || G.phase !== "wait") return;
   Object.assign(G, { phase: "hold", t0: performance.now() / 1000, flex: [[], [], [], [], []], down: [0, 0, 0], q: null });
-  showBanner(poseTitle(POSES[G.step]), "Recording, hold still…", [["Cancel", "", guidedCancel]]);
+  showBanner(poseTitle(activePoses()[G.step]), "Recording, hold still…", [["Cancel", "", guidedCancel]]);
   clearInterval(G.timer);
   G.timer = setInterval(guidedTick, 40);
 }
 function guidedTick() {
-  const p = POSES[G.step], el = performance.now() / 1000 - G.t0;
+  const poses = activePoses(), p = poses[G.step], el = performance.now() / 1000 - G.t0;
   $("bannerText").textContent = `Recording, hold still… ${Math.max(0, HOLD_S + SETTLE_S - el).toFixed(1)} s`;
   if (el >= SETTLE_S) {   // the first 0.5 s is skipped: the small movement from pressing the button settles
     for (let i = 0; i < 5; i++) if (S.med[i] != null) G.flex[i].push(S.med[i]);
@@ -1551,7 +1570,7 @@ function guidedTick() {
     clearInterval(G.timer);
     G.res[p.key].push({ v: G.flex.map(a => a.length ? median(a) : null), down: G.down.slice(), q: G.q,
                         spread: G.flex.map(a => a.length ? Math.max(...a) - Math.min(...a) : 0) });
-    if (++G.step >= POSES.length) { G.step = 0; G.round++; }
+    if (++G.step >= poses.length) { G.step = 0; G.round++; }
     if (G.round < ROUNDS) guidedWait(); else guidedFinish();
   }
 }
@@ -1571,7 +1590,8 @@ function combineRounds(rs) {   // per finger: weighted mean over rounds; gravity
 function guidedFinish() {
   clearInterval(G.timer); G.active = false; G.phase = "";
   const o = combineRounds(G.res.open), c = combineRounds(G.res.closed);
-  const done = [["Close", "", hideBanner], ["Calibrate again", "green", guidedStart]];
+  if (G.mode === "thumb") { thumbFinish(o, c); return; }
+  const done = [["Close", "", hideBanner], ["Calibrate thumb", "", thumbCalStart], ["Calibrate again", "green", guidedStart]];
   if (o.v.some(v => v == null) || c.v.some(v => v == null)) { showBanner("Calibration failed", "Some fingers sent no data.", done); return; }
   cal.open = o.v; cal.closed = c.v; cal.source = `${ROUNDS}-round calibration (weighted)`;
   cal.rounds = { open: o.per, closed: c.per, weights: ROUND_W.slice(0, ROUNDS) };
@@ -1595,6 +1615,47 @@ function guidedFinish() {
   const table = calTable(o, c);
   logLine(`${ROUNDS}-round calibration: ${lines.join("; ")}\n${table}`);
   showBanner(bad.length || shaky.length || uneven.length || !axisOk ? "Calibration done, with warnings" : "Calibration done ✓", lines.join("\n"), done);
+  $("bannerPre").textContent = table; $("bannerPre").style.display = "block";
+}
+function thumbFinish(o, c) {
+  const done = [["Close", "", hideBanner], ["Calibrate thumb again", "green", thumbCalStart]];
+  if (o.v[0] == null || c.v[0] == null) { showBanner("Thumb calibration failed", "Thumb sent no data.", done); return; }
+  const prevSpan = cal.open[0] - cal.closed[0], span = o.v[0] - c.v[0];
+  cal.open = [o.v[0], ...cal.open.slice(1)];
+  cal.closed = [c.v[0], ...cal.closed.slice(1)];
+  const base = (cal.source || "calibrated").replace(/ \+ thumb.*$/, "");
+  cal.source = `${base} + thumb (${ROUNDS} rounds)`;
+  const prevO = cal.rounds && Array.isArray(cal.rounds.open) ? cal.rounds.open.slice(1) : [null, null, null, null];
+  const prevC = cal.rounds && Array.isArray(cal.rounds.closed) ? cal.rounds.closed.slice(1) : [null, null, null, null];
+  cal.rounds = { ...(cal.rounds || {}), open: [o.per[0], ...prevO], closed: [c.per[0], ...prevC], weights: ROUND_W.slice(0, ROUNDS), thumb_separate: true };
+  saveCal();
+  const others = [1, 2, 3, 4].map(i => cal.open[i] - cal.closed[i]);
+  const major = Math.sign(others.filter(s => Math.abs(s) >= 0.02).reduce((a, s) => a + Math.sign(s), 0)) || 1;
+  const bad = Math.abs(span) < 0.02 ? "Thumb: no response" : Math.sign(span) !== major ? "Thumb: reversed?" : "";
+  const shaky = Math.max(o.spread[0], c.spread[0]) > Math.abs(span) * 0.5;
+  const between = Math.max(o.rounds[0], c.rounds[0]);
+  const uneven = between > Math.abs(span) * 0.3;
+  const mv = a => a.map(x => (x * 1000).toFixed(0)).join(" / ");
+  const allSpans = cal.open.map((v, i) => v - cal.closed[i]);
+  const lines = [
+    `Thumb open - folded (mV): ${(span * 1000).toFixed(0)} (was ${(prevSpan * 1000).toFixed(0)})`,
+    `All fingers open - closed (mV): ${mv(allSpans)}`,
+    `Thumb between last 3 rounds (mV): ${(between * 1000).toFixed(0)}`,
+    "Index..Pinky and sensor axes kept unchanged",
+  ];
+  if (bad) lines.push("⚠ " + bad);
+  if (shaky) lines.push("⚠ Moved while capturing: Thumb");
+  if (uneven) lines.push("⚠ Rounds did not agree: Thumb");
+  const f = x => x == null ? "    –" : (x * 1000).toFixed(0).padStart(5);
+  const head = "Finger  pose" + o.per[0].map((_, k) => `R${k + 1}`.padStart(5)).join("") + "  =  result";
+  const table = [
+    `Weights R1..R${ROUNDS}: ${ROUND_W.slice(0, ROUNDS).join(", ")}`,
+    head,
+    `Thumb   open${o.per[0].map(f).join("")}  = ${f(o.v[0])}`,
+    `        fold${c.per[0].map(f).join("")}  = ${f(c.v[0])}   range ${f(span)}`,
+  ].join("\n");
+  logLine(`${ROUNDS}-round thumb calibration: ${lines.join("; ")}\n${table}`);
+  showBanner(bad || shaky || uneven ? "Thumb calibrated, with warnings" : "Thumb calibrated ✓", lines.join("\n"), done);
   $("bannerPre").textContent = table; $("bannerPre").style.display = "block";
 }
 // per finger: every round and the weighted result, open and fist, in mV
@@ -1630,6 +1691,7 @@ $("btnOpen").onclick = () => startCapture("open");
 $("btnClosed").onclick = () => startCapture("closed");
 $("btnHead").onclick = () => resetHeading();
 $("btnGuided").onclick = guidedStart;
+$("btnThumb").onclick = thumbCalStart;
 $("btnLastCal").onclick = useLastCal;
 $("btnRec").onclick = toggleRec;
 $("mrSel").value = mrMode;
