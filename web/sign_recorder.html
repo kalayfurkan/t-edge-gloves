@@ -26,6 +26,21 @@
   #videoBox .row { justify-content: space-between; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
   #videoBox button { padding: 0 7px; }
   #videoBox video { width: 100%; display: block; border-radius: 6px; background: #000; }
+  #videoBox .row > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #videoRate { padding: 1px 4px; font-size: 12px; }
+  #wordPick { flex: 1; min-width: 0; }
+  #wordBtn { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; }
+  #wordBtn .w, #wordList .w { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #wordBtn.empty .w { color: var(--muted); }
+  #wordBtn svg { flex-shrink: 0; color: var(--muted); }
+  .count { flex-shrink: 0; min-width: 24px; padding: 0 7px; border-radius: 10px; background: #323b47; color: #c7cdd6; font-size: 12px; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+  #wordList { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 5; max-height: 320px; overflow: auto; padding: 4px;
+    background: #1b2027; border: 1px solid #3a4350; border-radius: 8px; box-shadow: 0 10px 28px rgba(0,0,0,.5); }
+  #wordList .head { display: flex; justify-content: space-between; padding: 4px 8px; color: var(--muted); font-size: 12px; }
+  #wordList .opt { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 5px; cursor: pointer; }
+  #wordList .opt.cur { background: #1e3a5f; }
+  #wordList .opt.at { background: #2c3440; }
+  #wordList .opt.cur.at { background: #27496f; }
   #status { margin-left: auto; color: var(--muted); }
   main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; min-height: 0; }
   #left { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
@@ -99,7 +114,7 @@
   <div id="view">
     <div id="hud">Drag: rotate · Right-drag or Shift+drag: move · Wheel: zoom · Double-click: reset · Space: start / stop recording</div>
     <div id="toast" role="status"></div>
-    <div id="videoBox"><div class="row"><span id="videoName"></span><button id="videoClose" title="Close the video">✕</button></div><video id="signVideo" muted loop autoplay playsinline></video></div>
+    <div id="videoBox"><div class="row"><span id="videoName"></span><select id="videoRate" title="Video speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option></select><button id="videoClose" title="Close the video">✕</button></div><video id="signVideo" controls controlslist="nodownload noremoteplayback" disablepictureinpicture muted loop autoplay playsinline></video></div>
     <div id="calNote">Fingers do not move yet: calibrate first.<button class="green" onclick="guidedStart()">Calibrate</button></div>
     <div id="banner">
       <div id="bannerTitle"></div>
@@ -131,9 +146,13 @@
   <aside>
     <section class="panel">
       <h2>Record</h2>
-      <div class="row">
+      <div class="row" style="position:relative">
         <button id="btnVideo" class="icon" title="Show the video of this sign" aria-label="Show the video of this sign"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="M16 10.5l6-4v11l-6-4"/></svg></button>
-        <select id="wordSel" style="flex:1; min-width:0"><option value="">— pick a word —</option></select>
+        <select id="wordSel" hidden></select>
+        <div id="wordPick">
+          <button id="wordBtn" class="empty" aria-haspopup="listbox" aria-expanded="false" aria-controls="wordList"><span class="w">Pick a word</span><span class="count" style="display:none"></span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div id="wordList" role="listbox"></div>
+        </div>
         <input type="text" id="wordNew" list="signList" placeholder="or type a sign" style="flex:1; min-width:0">
         <datalist id="signList"></datalist>
       </div>
@@ -688,7 +707,7 @@ async function refreshList() {
     }
   }
   const sel = $("wordSel"), cur = sel.value;
-  sel.innerHTML = '<option value="">— pick a word —</option>' + Object.keys(LIB.words).sort().map(w => `<option value="${w}">${w} (${LIB.words[w].length})</option>`).join("");
+  sel.innerHTML = '<option value=""></option>' + Object.keys(LIB.words).sort((a, b) => a.localeCompare(b)).map(w => `<option value="${w}">${w}</option>`).join("");
   if (cur && LIB.words[cur]) sel.value = cur;
   renderTakes(); updateRecHint();
 }
@@ -790,8 +809,47 @@ function toggleVideo() {
   if ($("videoBox").style.display === "block") closeVideo();
   else if (!showVideo()) notice(!SIGNS.list ? "The videos are in the words folder, which was not found. Restart the recorder if it was open during an update." : currentWord() ? "No video for this word." : "Pick a word first.");
 }
+// the word list: a button and a popup in front of the hidden #wordSel, which keeps the chosen word
+const WL = { open: false, at: -1, typed: "", t: 0 };
+const wordOpts = () => [...$("wordList").querySelectorAll(".opt")];
+function showWordBtn() {
+  const w = $("wordNew").value.trim() ? "" : $("wordSel").value, b = $("wordBtn"), c = b.querySelector(".count"), n = (LIB.words[w] || []).length;
+  b.classList.toggle("empty", !w); b.querySelector(".w").textContent = w || "Pick a word";
+  c.style.display = w ? "" : "none"; c.textContent = n; c.title = `${n} recording${n === 1 ? "" : "s"}`;
+}
+function openWords() {
+  const cur = $("wordSel").value, words = [...$("wordSel").options].map(o => o.value).filter(Boolean);
+  $("wordList").innerHTML = '<div class="head"><span>Word</span><span>Recordings</span></div>' + (words.length ? "" : '<div class="head">No recordings yet</div>')
+    + words.map(w => `<div class="opt${w === cur ? " cur" : ""}" role="option" aria-selected="${w === cur}" data-w="${w}"><span class="w">${w}</span><span class="count">${(LIB.words[w] || []).length}</span></div>`).join("");
+  WL.open = true; WL.typed = ""; $("wordList").style.display = "block"; $("wordBtn").setAttribute("aria-expanded", "true");
+  atWord(Math.max(0, words.indexOf(cur)));
+}
+function closeWords() { WL.open = false; $("wordList").style.display = "none"; $("wordBtn").setAttribute("aria-expanded", "false"); }
+function atWord(i, scroll = true) {
+  const o = wordOpts(); if (!o.length) return;
+  WL.at = Math.max(0, Math.min(o.length - 1, i));
+  o.forEach((e, k) => e.classList.toggle("at", k === WL.at));
+  if (scroll) o[WL.at].scrollIntoView({ block: "nearest" });
+}
+function pickWord(w) { closeWords(); $("wordBtn").blur(); $("wordSel").value = w; $("wordSel").onchange(); }
+function wordKey(e) {   // only while the list is open: arrows, Enter, Escape, or type the first letters
+  if (!WL.open) { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); openWords(); } return; }
+  e.stopPropagation();
+  if (e.key === "Tab") { closeWords(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  e.preventDefault();
+  const o = wordOpts(), step = { ArrowDown: 1, ArrowUp: -1, PageDown: 8, PageUp: -8, Home: -1e4, End: 1e4 }[e.key];
+  if (step) atWord(WL.at + step);
+  else if (e.key === "Escape") closeWords();
+  else if (e.key === "Enter" || e.key === " ") { if (o[WL.at]) pickWord(o[WL.at].dataset.w); }
+  else if (e.key.length === 1) {
+    const now = performance.now(); WL.typed = (now - WL.t > 900 ? "" : WL.typed) + e.key.toLowerCase(); WL.t = now;
+    const i = o.findIndex(x => x.dataset.w.toLowerCase().startsWith(WL.typed)); if (i >= 0) atWord(i);
+  }
+}
 function currentWho() { return cleanWord($("who").value).toLowerCase(); }
 function updateRecHint() {
+  showWordBtn();
   const w = currentWord(), n = w && LIB.words[w] ? LIB.words[w].length : 0, bad = !w && $("wordNew").value.trim();
   $("recHint").style.color = bad ? "var(--bad)" : "";
   if (bad && SIGNS.list && Object.keys(SIGNS.byName).some(k => k.startsWith(cleanWord(bad).toLowerCase()))) { $("recHint").style.color = ""; $("recHint").textContent = "Pick the sign from the list."; return; }
@@ -1578,6 +1636,13 @@ $("mrSel").value = mrMode;
 $("mrSel").onchange = () => { mrMode = $("mrSel").value; buildFingerRows(); try { localStorage.setItem("tedge_mr_mode", mrMode); } catch (e) {} };
 $("wordSel").onchange = () => { $("wordNew").value = ""; wordChanged(); };
 $("wordNew").oninput = wordChanged;
+$("wordBtn").onclick = () => WL.open ? closeWords() : openWords();
+$("wordPick").onkeydown = wordKey;
+$("wordList").onmousedown = e => e.preventDefault();   // keep the focus on the button, so the keys go on working
+$("wordList").onmousemove = e => { const o = e.target.closest(".opt"); if (o) atWord(wordOpts().indexOf(o), false); };
+$("wordList").onclick = e => { const o = e.target.closest(".opt"); if (o) pickWord(o.dataset.w); };
+document.addEventListener("mousedown", e => { if (WL.open && !$("wordPick").contains(e.target)) closeWords(); });
+$("videoRate").onchange = () => { const v = $("signVideo"); v.defaultPlaybackRate = v.playbackRate = +$("videoRate").value; $("videoRate").blur(); };
 $("btnVideo").onclick = toggleVideo;
 $("videoClose").onclick = closeVideo;
 $("btnPlay").onclick = () => {
