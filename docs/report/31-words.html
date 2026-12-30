@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Glove report, 31 words</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17181a);--ink:light-dark(#17181a,#ececec);--mute:light-dark(#5b5f66,#a5a9b0);--line:light-dark(#d9dbdf,#383b40);--hi:light-dark(#e8f0fb,#1f2c3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+main{max-width:1000px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:32px;line-height:1.15;margin:0 0 12px}h2{font-size:22px;line-height:1.25;margin:44px 0 10px}h3{font-size:17px;margin:22px 0 6px}
+p,li{max-width:74ch}p{margin:0 0 12px}ul,ol{margin:0 0 12px;padding-left:1.3em}li{margin-bottom:8px}
+.scroll{overflow-x:auto;margin:0 0 12px}table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:7px 14px 7px 0;border-bottom:1px solid var(--line)}th{font-weight:600;vertical-align:bottom}
+td:first-child,th:first-child{padding-left:8px}.n{white-space:nowrap;font-variant-numeric:tabular-nums}.hi td{background:var(--hi)}
+.f{padding:8px 12px;background:var(--hi);display:inline-block;max-width:100%}.group td{font-weight:600;padding-top:20px}
+</style>
+</head>
+<body><main>
+<h1>Glove signs: 31 words, and does finger speed help?</h1>
+<p><b>Earlier test on 31 words. The test on 50 words is in the <a href="index.html">newer report</a>.</b></p>
+<p>New since the 20-word report: 11 more words, a 5th recording of every word used only as a test, and tests of finger speed, points per sign and median windows. Calibration, the models and how the fused DTW works are explained in the <a href="20-words.html">20-word report</a>.</p>
+<ul>
+<li><b>Final test:</b> the fused DTW, chosen beforehand, got 30 of 31 signs right. The recorder’s DTW got 29, the other four models 31. That is too close to say which one names signs best.</li>
+<li><b>The fused DTW stays the pick.</b> It rejects untaught words best, and on recordings 1–4 it survives an old calibration much better than the recorder’s DTW.</li>
+<li><b>Finger speed</b> does not improve any of our models.</li>
+<li><b>More points per sign</b> do not help. <b>Other median windows</b> show no clear gain, but cutting the sign less tightly might.</li>
+</ul>
+<p>All 155 recordings are signed by Fuat. Nothing here has been tried live with the glove.</p>
+
+<h2>Recordings</h2>
+<p>31 words × 5 recordings, made with 12 calibrations. New words: dog, friday, hot, light_2, like, my, see, soon_1, where, who, will.</p>
+<p><b>Recordings 1–4</b> of every word are for training and for choosing models and settings. <b>Recording 5</b> is only for testing. Its results never decide which model we use.</p>
+
+<h2>Final test on recording 5</h2>
+<p>Each model learned recordings 1–4 and was asked about recording 5 of each word.</p>
+<ul>
+<li><b>Old calibration:</b> the average of the earlier calibrations is used instead of the sign’s own, as if the glove was put on without calibrating.</li>
+<li><b>Untaught words wrongly accepted:</b> the word was left out of training, so the model should reject the sign.</li>
+<li><b>Taught signs accepted:</b> the limit that rejects untaught words must let taught ones through. It was set on recordings 1–4 so that 95% of the taught signs pass.</li>
+</ul>
+<div class="scroll"><table>
+<tr><th>Model</th><th>Fresh calibration, signs right</th><th>Old calibration, signs right</th><th>Untaught words wrongly accepted (lower is better)</th><th>Taught signs accepted (higher is better)</th></tr>
+<tr class="hi"><td><b>Fused DTW (the pick)</b></td><td class="n">30 of 31</td><td class="n">30 of 31</td><td class="n">2 of 31</td><td class="n">28 of 31</td></tr>
+<tr><td>DTW and convolution, averaged</td><td class="n">31 of 31</td><td class="n">31 of 31</td><td class="n">7 of 31</td><td class="n">30 of 31</td></tr>
+<tr><td>DTW, finger values limited to 0–1</td><td class="n">31 of 31</td><td class="n">31 of 31</td><td class="n">3 of 31</td><td class="n">26 of 31</td></tr>
+<tr><td>Convolution</td><td class="n">31 of 31</td><td class="n">31 of 31</td><td class="n">15 of 31</td><td class="n">30 of 31</td></tr>
+<tr><td>Trees</td><td class="n">31 of 31</td><td class="n">31 of 31</td><td class="n">10 of 31</td><td class="n">30 of 31</td></tr>
+<tr><td>DTW in the recorder now</td><td class="n">29 of 31</td><td class="n">30 of 31</td><td class="n">6 of 31</td><td class="n">23 of 31</td></tr>
+</table></div>
+<p>30 of 31 means that the true share is probably above 86%, 31 of 31 above 90%. The 20 older words were learned on 22–23 December and tested on the 24th: the fused DTW got 20 of 20, the recorder’s DTW 18 of 20.</p>
+
+<h2>Choosing the model on recordings 1–4</h2>
+<p>Three tests are new:</p>
+<ul>
+<li><b>Taught from 1 or 2 recordings:</b> the model gets only 1 (or 2) recordings per word and is tested on the others.</li>
+<li><b>Words taught with different calibrations:</b> “milk” was taught only with earlier calibrations, “hold” also with today’s. A new “milk” must still be read as “milk”, although “hold” matches the glove as it sits now better.</li>
+</ul>
+<p><b>Average error</b> is the mean of the six error rates. <b>Chance it is luck</b> is how often two equally good models would show a gap this big. The rule, set before testing: the pick changes only for a lower average error with less than 1% chance of luck.</p>
+<div class="scroll"><table>
+<tr><th>Model</th><th>Fresh calibration</th><th>Old calibration</th><th>Taught from 1 recording</th><th>Taught from 2 recordings</th><th>Words taught with different calibrations</th><th>Untaught words wrongly accepted</th><th>Average error</th><th>Chance it is luck</th></tr>
+<tr class="hi"><td><b>Fused DTW (the pick)</b></td><td class="n">124 of 124</td><td class="n">123 of 124</td><td class="n">352 of 368</td><td class="n">360 of 364</td><td class="n">707 of 728</td><td class="n">9 of 124</td><td class="n">2.7%</td><td class="n"></td></tr>
+<tr><td>DTW and convolution, averaged</td><td class="n">122 of 124</td><td class="n">122 of 124</td><td class="n">357 of 368</td><td class="n">360 of 364</td><td class="n">715 of 728</td><td class="n">27 of 124</td><td class="n">5.1%</td><td class="n">7.4%</td></tr>
+<tr><td>DTW, finger values limited to 0–1</td><td class="n">121 of 124</td><td class="n">112 of 124</td><td class="n">352 of 368</td><td class="n">359 of 364</td><td class="n">707 of 728</td><td class="n">12 of 124</td><td class="n">5.1%</td><td class="n">0.1%</td></tr>
+<tr><td>Convolution</td><td class="n">123 of 124</td><td class="n">119 of 124</td><td class="n">354 of 368</td><td class="n">361 of 364</td><td class="n">713 of 728</td><td class="n">49 of 124</td><td class="n">8.5%</td><td class="n">0.1%</td></tr>
+<tr><td>Trees</td><td class="n">122 of 124</td><td class="n">117 of 124</td><td class="n">349 of 368</td><td class="n">357 of 364</td><td class="n">700 of 728</td><td class="n">25 of 124</td><td class="n">6.4%</td><td class="n">0.6%</td></tr>
+<tr><td>DTW in the recorder now</td><td class="n">123 of 124</td><td class="n">108 of 124</td><td class="n">342 of 368</td><td class="n">353 of 364</td><td class="n">702 of 728</td><td class="n">19 of 124</td><td class="n">7.1%</td><td class="n">under 0.1%</td></tr>
+</table></div>
+
+<h2>Finger speed as input</h2>
+<p>Until now the models got how far each finger is bent. Here they also get, or only get, how fast each finger bends or straightens at each of the 50 points. The speed is the slope of the bend signal, smoothed over 100 ms. It is scaled so that speed and finger values count the same. Example: a finger that closes and then stays closed has a speed only while it closes, and 0 after that.</p>
+<p>Average error over the six tests, recordings 1–4:</p>
+<div class="scroll"><table>
+<tr><th>Average error</th><th>Finger values only (now)</th><th>Speed instead of values</th><th>Values and speed</th><th>Speed counts half</th><th>Speed counts double</th></tr>
+<tr><td>Fused DTW</td><td class="n"><b>2.7%</b></td><td class="n">6.4%</td><td class="n">3.2%</td><td class="n">3.2%</td><td class="n">5.4%</td></tr>
+<tr><td>DTW and convolution, averaged</td><td class="n"><b>5.1%</b></td><td class="n">6.3%</td><td class="n">4.9%</td><td class="n">4.7%</td><td class="n">5.6%</td></tr>
+<tr><td>DTW, finger values limited to 0–1</td><td class="n"><b>5.1%</b></td><td class="n">7.1%</td><td class="n">5.9%</td><td class="n">5.2%</td><td class="n">8.1%</td></tr>
+<tr><td>Convolution</td><td class="n"><b>8.5%</b></td><td class="n">9.7%</td><td class="n">9.1%</td><td class="n">8.6%</td><td class="n">10.0%</td></tr>
+<tr><td>Trees</td><td class="n"><b>6.4%</b></td><td class="n">8.8%</td><td class="n">6.4%</td><td class="n">6.4%</td><td class="n">6.4%</td></tr>
+<tr><td>Fused DTW that sees only the fingers</td><td class="n"><b>30.9%</b></td><td class="n">47.7%</td><td class="n">34.2%</td><td class="n">not tested</td><td class="n">not tested</td></tr>
+</table></div>
+<ul>
+<li><b>Speed instead of the finger values comes out worse in every model.</b> A finger that is held still has speed 0 whether it is straight or bent, so the hand shape is lost. This is clearest when the model sees only the fingers (under 0.1% chance of luck). With rotation and acceleration the gap is smaller and could be luck (4% to 45%).</li>
+<li><b>Values and speed together bring no gain.</b> The small improvements for the average of DTW and convolution and for the trees are within luck (43% or more). The trees already got the change from point to point.</li>
+<li>Smoothing over 50 or 200 ms, or measuring speed per second instead of per sign length, changes none of this.</li>
+</ul>
+<p>Speed does solve one problem. A wrong calibration that shifts a finger’s values by a constant does not change its speed, so with speed instead of the values the plain DTW survives an old calibration (123 against 112 of 124). The price is more untaught words accepted. The fused DTW already corrects such shifts, so it gains nothing:</p>
+<div class="scroll"><table>
+<tr><th>Model</th><th>Fresh calibration</th><th>Old calibration</th><th>Taught from 1 recording</th><th>Taught from 2 recordings</th><th>Words taught with different calibrations</th><th>Untaught words wrongly accepted</th><th>Average error</th><th>Chance it is luck</th></tr>
+<tr><td>Fused DTW, finger values only</td><td class="n">124 of 124</td><td class="n">123 of 124</td><td class="n">352 of 368</td><td class="n">360 of 364</td><td class="n">707 of 728</td><td class="n">9 of 124</td><td class="n">2.7%</td><td class="n"></td></tr>
+<tr><td>Fused DTW, values and speed (half)</td><td class="n">124 of 124</td><td class="n">123 of 124</td><td class="n">350 of 368</td><td class="n">361 of 364</td><td class="n">707 of 728</td><td class="n">12 of 124</td><td class="n">3.2%</td><td class="n">26%</td></tr>
+<tr><td>Plain DTW (0–1), finger values only</td><td class="n">121 of 124</td><td class="n">112 of 124</td><td class="n">352 of 368</td><td class="n">359 of 364</td><td class="n">707 of 728</td><td class="n">12 of 124</td><td class="n">5.1%</td><td class="n"></td></tr>
+<tr><td>Plain DTW (0–1), speed instead of values</td><td class="n">122 of 124</td><td class="n">123 of 124</td><td class="n">343 of 368</td><td class="n">357 of 364</td><td class="n">699 of 728</td><td class="n">34 of 124</td><td class="n">7.1%</td><td class="n">19%</td></tr>
+</table></div>
+<p>The best speed versions, chosen on recordings 1–4, on recording 5:</p>
+<div class="scroll"><table>
+<tr><th>Model</th><th>Fresh calibration, signs right</th><th>Old calibration, signs right</th><th>Untaught words wrongly accepted</th><th>Taught signs accepted</th></tr>
+<tr><td>Fused DTW, finger values only</td><td class="n">30 of 31</td><td class="n">30 of 31</td><td class="n">2 of 31</td><td class="n">28 of 31</td></tr>
+<tr><td>Fused DTW, values and speed (half)</td><td class="n">31 of 31</td><td class="n">31 of 31</td><td class="n">2 of 31</td><td class="n">29 of 31</td></tr>
+<tr><td>Fused DTW, speed instead of values</td><td class="n">31 of 31</td><td class="n">31 of 31</td><td class="n">3 of 31</td><td class="n">30 of 31</td></tr>
+<tr><td>DTW and convolution, averaged, finger values only</td><td class="n">31 of 31</td><td class="n">31 of 31</td><td class="n">7 of 31</td><td class="n">30 of 31</td></tr>
+<tr><td>DTW and convolution, averaged, values and speed (half)</td><td class="n">31 of 31</td><td class="n">31 of 31</td><td class="n">7 of 31</td><td class="n">30 of 31</td></tr>
+<tr><td>DTW and convolution, averaged, speed instead of values</td><td class="n">31 of 31</td><td class="n">31 of 31</td><td class="n">8 of 31</td><td class="n">30 of 31</td></tr>
+<tr><td>Plain DTW (0–1), finger values only</td><td class="n">31 of 31</td><td class="n">31 of 31</td><td class="n">3 of 31</td><td class="n">26 of 31</td></tr>
+<tr><td>Plain DTW (0–1), values and speed (half)</td><td class="n">31 of 31</td><td class="n">30 of 31</td><td class="n">3 of 31</td><td class="n">28 of 31</td></tr>
+<tr><td>Plain DTW (0–1), speed instead of values</td><td class="n">30 of 31</td><td class="n">30 of 31</td><td class="n">5 of 31</td><td class="n">31 of 31</td></tr>
+</table></div>
+<p>The fused DTW with speed gets one more sign right here. That is one sign, and on recordings 1–4 it was slightly worse, so the pick stays without speed.</p>
+<p>A CNN may still use speed, because its filters combine both inputs in a way that DTW cannot. In our convolution model with random filters, speed did not help.</p>
+
+<h2>Points per sign</h2>
+<p>Average error, recordings 1–4. Bold is what the model uses now. “Placed by movement” puts more points where the hand moves fast.</p>
+<div class="scroll"><table>
+<tr><th>Average error</th><th>25 points</th><th>50 points</th><th>75 points</th><th>100 points</th><th>150 points</th><th>50 points, half placed by movement</th><th>50 points, 90% placed by movement</th></tr>
+<tr><td>Fused DTW</td><td class="n">3.3%</td><td class="n"><b>2.7%</b></td><td class="n">2.7%</td><td class="n">2.7%</td><td class="n">2.7%</td><td class="n">3.4%</td><td class="n">5.1%</td></tr>
+<tr><td>DTW and convolution, averaged</td><td class="n">4.0%</td><td class="n"><b>5.1%</b></td><td class="n">4.8%</td><td class="n">5.0%</td><td class="n">4.9%</td><td class="n">6.4%</td><td class="n">7.9%</td></tr>
+<tr><td>DTW, finger values limited to 0–1</td><td class="n">5.8%</td><td class="n"><b>5.1%</b></td><td class="n">5.0%</td><td class="n">5.0%</td><td class="n">4.9%</td><td class="n">7.2%</td><td class="n">9.7%</td></tr>
+<tr><td>DTW in the recorder now</td><td class="n">8.4%</td><td class="n">7.6%</td><td class="n">7.4%</td><td class="n"><b>7.1%</b></td><td class="n">7.4%</td><td class="n">not tested</td><td class="n">not tested</td></tr>
+</table></div>
+<p>For the fused DTW, 75, 100 and 150 points gave exactly the same answers as 50. Placing points by movement made every model worse. The average of DTW and convolution is better with 25 points than with 50 (0.8% chance of luck), but still behind the fused DTW.</p>
+
+<h2>Median window</h2>
+<p>Average error, recordings 1–4. The median removes short jumps from the finger readings.</p>
+<div class="scroll"><table>
+<tr><th>Average error</th><th>No median</th><th>50 ms</th><th>100 ms</th><th>170 ms</th><th>250 ms</th><th>350 ms</th></tr>
+<tr><td>Fused DTW</td><td class="n">2.2%</td><td class="n">2.8%</td><td class="n">2.8%</td><td class="n"><b>2.7%</b></td><td class="n">3.0%</td><td class="n">3.3%</td></tr>
+<tr><td>DTW and convolution, averaged</td><td class="n">3.5%</td><td class="n">4.8%</td><td class="n">4.9%</td><td class="n"><b>5.1%</b></td><td class="n">4.7%</td><td class="n">4.6%</td></tr>
+<tr><td>DTW, finger values limited to 0–1</td><td class="n">4.4%</td><td class="n">4.8%</td><td class="n">5.0%</td><td class="n"><b>5.1%</b></td><td class="n">5.2%</td><td class="n">5.2%</td></tr>
+<tr><td>DTW in the recorder now</td><td class="n">6.6%</td><td class="n">6.9%</td><td class="n">7.0%</td><td class="n"><b>7.1%</b></td><td class="n">7.2%</td><td class="n">7.9%</td></tr>
+<tr><td>Fused DTW that sees only the fingers</td><td class="n">31.7%</td><td class="n">30.5%</td><td class="n">30.8%</td><td class="n"><b>30.9%</b></td><td class="n">33.0%</td><td class="n">34.5%</td></tr>
+</table></div>
+<p>No window passed the rule. No median at all looks best, with a 19% chance of luck for the fused DTW and 4% for the average of DTW and convolution. But the median also decides where the sign is cut: without it, 1.9 seconds are kept on average instead of 1.5. Tested separately:</p>
+<div class="scroll"><table>
+<tr><th>Average error</th><th>Usual: 170 ms for both</th><th>No median for the values, usual cut</th><th>170 ms for the values, longer cut</th><th>No median for both</th></tr>
+<tr><td>Fused DTW</td><td class="n">2.7%</td><td class="n">2.8%</td><td class="n">2.4%</td><td class="n">2.2%</td></tr>
+<tr><td>DTW and convolution, averaged</td><td class="n">5.1%</td><td class="n">4.5%</td><td class="n">3.2%</td><td class="n">3.5%</td></tr>
+<tr><td>DTW, finger values limited to 0–1</td><td class="n">5.1%</td><td class="n">4.7%</td><td class="n">4.5%</td><td class="n">4.4%</td></tr>
+</table></div>
+<p>For the first two models most of the gain comes from the longer cut. We found this after seeing the results above, so it still has to be confirmed on new recordings.</p>
+
+<h2>Older ideas, tested again on 31 words</h2>
+<p>None beat the fused DTW. Closest: DTW lines the sign up in time, then convolution decides (2.9% average error, but 16 of 124 untaught words accepted and about 40 times slower). Clearly worse: comparing only the stable parts of a word, 400 small DTWs that vote, attention instead of DTW, and trees on corrected finger values. 22 other settings of the fused DTW gave 2.4% to 4.7%; the best one (acceleration counts double) has a 37% chance of being luck.</p>
+</main></body>
+</html>

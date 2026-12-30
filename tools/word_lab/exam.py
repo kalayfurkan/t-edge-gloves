@@ -1,32 +1,34 @@
-"""Last step: the test on take 5, the test set of this project.
+"""Last step: the test on the test takes (one per word, see data.py). They are opened once, for one frozen choice.
 
-    python tools\\word_lab\\exam.py --freeze "NAME" ["NAME" ...]   names from compare.py, tune.py, old_ideas.py or speed.py; writes frozen.json
-    python tools\\word_lab\\exam.py                                tests what is frozen, adds it to results/exam.json, shows all results
+    python tools\\word_lab\\exam.py --freeze "NAME"     NAME = the model chosen by the rule in tests.py. Writes results_50/frozen.json.
+                                                      Its parts and all models of models.SPECS are frozen with it, for information only
+    python tools\\word_lab\\exam.py                     opens the test takes, asks the frozen models, writes results_50/exam.json, shows the results
+    python tools\\word_lab\\exam.py --later "NAME"      after the test: one more model for information (a CNN, say). The choice cannot change any more
 
-Take 5 tells how good a model is. It never decides which model or setting is used: that happens on takes 1-4, before freezing
-(Fuat's rule, 25 December 2026). So take 5 can be used again for later models. It is never trained on.
+  MAIN RESULT  The share of the test takes that the chosen model names right, trained on all training takes.
+  strict       the same, but each test take is asked to a model that never learned a take of the same wearing (same calibration)
+  old          as the main result, with the test take's calibration replaced by the average of the other wearings
+  untaught     four words at a time are never taught. The limit comes from the training takes, so both numbers are honest: taught signs that
+               pass and untaught signs that pass.
+Breakdowns of the main result, fixed before the test: per person, per word, which word was read as which.
 
-The frozen file holds the models, their settings, the training takes and a fingerprint of the code. The exam refuses to run when any
-of them changed. A model that was asked before keeps its answers and is not asked again.
-First run, 24 December: "Fused DTW" frozen as the pick, the other models of models.SPECS for comparison.
-
-  fresh       trained on takes 1-4 of all words, asked about take 5. This is the result.
-  strict      the same, but without every training take that shares a calibration with the asked take. (The 5th takes of the old words
-              were made in the same wearing as some takes of the new words.)
-  old         as fresh, with take 5's calibration replaced by the average of the other wearings
-  untaught    four words at a time are never taught. The limit comes from takes 1-4, so both numbers are honest: taught signs
-              that pass and untaught signs that pass."""
+frozen.json holds the choice, its settings, the training and test takes and a fingerprint of the code. The exam refuses to run when any
+of them changed. The test never decides which model or setting is used: that happens on the training takes."""
 import json
 import os
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
 
-from data import JOBS, THREADS, Clean, Data, arguments, batch, fingerprint, label, load, plan
+from data import JOBS, THREADS, Clean, arguments, batch, fingerprint, label, load, plan, scan, test_list
 import numpy as np
 import models
 import speed
 import tests
+
+MAIN = "share of the test takes named right by the chosen model, trained on all training takes"
+BREAKDOWNS = ["per person", "per word", "which word was read as which"]
+EXTRA = ["strict: without the training takes of the same wearing", "all other models, for information only", "old calibration", "untaught words"]
 
 
 def lower_bound(right, n):
@@ -35,67 +37,78 @@ def lower_bound(right, n):
     return beta.ppf(.05, right, n - right + 1) if right else 0.
 
 
-def code(spec):
-    return fingerprint() + (fingerprint("speed.py") if speed.has_speed(spec) else "")
+def compared(p):
+    """All models that were compared on the training takes, in one tests.Results."""
+    r = tests.Results(p, "compare")
+    for name in ("tune_convolution", "tune_dtw", "tune_fused", "tune_mix", "old_ideas", "speed"):
+        more = tests.Results(p, name).r
+        if more:
+            if more["takes"] != r.r["takes"]:
+                sys.exit(f"{name}.json and compare.json belong to different recordings.")
+            for n, m in more["models"].items():
+                if n in r.r["models"] and r.r["models"][n]["spec"] != m["spec"]:
+                    sys.exit(f"\"{n}\" stands for different settings in different result files.")
+                r.r["models"][n] = m
+    old = [n for n, m in r.r["models"].items() if m["code"] != tests.code(m["spec"])]
+    if old:
+        sys.exit(f"{len(old)} models were compared with other code, for example \"{old[0]}\". Run their script again.")
+    return r
 
 
-def freeze(p, names, clean):
-    frozen = {}
-    for name in names:
-        found = [models.SPECS[name]] if name in models.SPECS else []
-        for f in ("compare", "tune", "old_ideas", "speed"):
-            if (p.out / f"{f}.json").exists():
-                done = json.loads((p.out / f"{f}.json").read_text(encoding="utf-8"))["models"]
-                found += [done[name]["spec"]] if name in done else []
-        if not found:
-            sys.exit(f"No model called \"{name}\" has been compared on takes 1-4. Known: " + ", ".join(models.SPECS) + " and every version in results/tune.json and speed.json")
-        if any(x != found[0] for x in found):
-            sys.exit(f"\"{name}\" stands for different settings in different result files: {found}")
-        frozen[name] = dict(spec=found[0], code=code(found[0]))
-    r = dict(models=frozen, exam=fingerprint("exam.py"), training=[c.rec.path.stem for c in clean], time=time.strftime("%Y-%m-%d %H:%M"))
+def freeze(p, name, clean):
+    if (p.out / "exam.json").exists():
+        sys.exit("The test takes were opened already. The choice is closed; --later adds a model for information.")
+    r = compared(p)
+    if name not in r.r["models"]:
+        sys.exit(f"No model called \"{name}\" has been compared on the training takes.")
+    first = r.ranking()[0]
+    if name != first:
+        sys.exit(f"By the rule in tests.py the choice is \"{first}\", not \"{name}\".")
+    chosen = {name: r.r["models"][name]["spec"]}
+    parts = {n: m["spec"] for n, m in r.r["models"].items() if m["spec"] in chosen[name].get("models", [])}      # what the chosen average is made of
+    frozen = {n: dict(spec=x, code=tests.code(x)) for n, x in (chosen | parts | models.SPECS | models.PEOPLE).items()}
+    r = dict(chosen=name, settings=chosen[name], main_result=MAIN, breakdowns=BREAKDOWNS, extra_results=EXTRA, time=time.strftime("%Y-%m-%d %H:%M"), exam=fingerprint("exam.py"),
+             training=[c.rec.path.stem for c in clean], test=test_list(scan(p)), models=frozen)
     (p.out / "frozen.json").write_text(json.dumps(r, indent=1), encoding="utf-8")
-    print(f"Frozen: {', '.join(frozen)}\nTrained on {len(clean)} takes. Next: python tools\\word_lab\\exam.py")
+    print(f"Frozen: {name}\n{json.dumps(chosen[name])}\nTrained on {len(clean)} takes, {len(r['test'])} test takes, {len(frozen) - 1} other models for information. Next: python tools\\word_lab\\exam.py")
 
 
 class Exam:
-    """Training takes and the locked takes as arrays that share word and wearing numbers."""
+    """Training takes and test takes as arrays that share word and wearing numbers."""
 
     def __init__(e, clean, last, spec):
         n, *how = models.sampling(spec)
-        e.d = Data(clean, n, *how)
+        e.d = tests.arrays(clean, spec)
         e.S, e.nw = e.d.S, len(e.d.words)
-        wearings = e.d.wearings + sorted({c.wearing for c in last} - set(e.d.wearings))
-        e.te = batch(last, e.d.words, wearings, n, None, *how)
-        e.old = batch(last, e.d.words, wearings, n, e.d.other_calibration, *how)
+        same = e.d.words, e.d.people, e.d.wearings + sorted({c.wearing for c in last} - set(e.d.wearings)), n
+        e.te, e.old = batch(last, *same, None, *how), batch(last, *same, e.d.other_calibration, *how)
         if speed.has_speed(spec):
-            size = speed.add(e.S, clean, None, *speed.preparation(spec))
-            speed.add(e.te, last, None, *speed.preparation(spec), size)
-            speed.add(e.old, last, e.d.other_calibration, *speed.preparation(spec), size)
+            speed.add(e.te, last, None, *speed.preparation(spec), e.d.factor)
+            speed.add(e.old, last, e.d.other_calibration, *speed.preparation(spec), e.d.factor)
 
     def run(e, spec):
-        S, te, everything = e.S, e.te, np.arange(len(e.S))
-        clash = np.zeros(len(S), bool)                             # an earlier take of the same word in the same wearing: never trained on
-        for y, w in zip(te["y"], te["wear"]):
-            clash |= (S["y"] == y) & (S["wear"] == w)
-        tr = everything[~clash]
-        m = speed.make(spec)
-        m.prepare(S)
-        m.fit(S.take(tr), e.nw)
-        out = {"fresh": m.score(te).argmax(1).tolist(), "old": m.score(e.old).argmax(1).tolist(), "left out": int(clash.sum())}
+        S, te, y, all_ = e.S, e.te, e.te["y"], np.arange(len(e.te))
+        learn = lambda ix: tests.make(spec).fit(S.take(ix), e.nw)
+        tests.make(spec).prepare(S)
+        m, asked = learn(np.arange(len(S))), te.blind(all_)
+        out = dict(main=m.answer(asked)[0].tolist(), old=m.answer(e.old.blind(all_))[0].tolist())
+        score = m.score(asked)
+        out["place of the right word"] = [int((x > x[k]).sum()) + 1 for x, k in zip(score, y)]
         said = np.zeros(len(te), int)
         for w in np.unique(te["wear"]):
             q = np.where(te["wear"] == w)[0]
-            said[q] = speed.make(spec).fit(S.take(everything[S["wear"] != w]), e.nw).score(te.take(q)).argmax(1)
+            said[q] = learn(S["wear"] != w).answer(te.blind(q))[0]
         out["strict"] = said.tolist()
-        known, _ = tests.untaught(lambda: speed.make(spec), S, e.nw)
-        limit = float(np.percentile(known, 5))
-        taught, new = np.zeros(len(te), int), np.zeros(len(te), int)
+        known, _ = tests.untaught(lambda: tests.make(spec), S, e.nw)
+        sure, i = (np.array(x) for x in zip(*known))
+        at = tests.limit(sure, tests.balanced(S["y"][i], S["who"][i]))
+        taught, new = np.zeros(len(te)), np.zeros(len(te), int)
         groups = tests.word_groups(e.nw)
         for g in groups:
-            best = speed.make(spec).fit(S.take(tr[~np.isin(S["y"][tr], g)]), e.nw).score(te).max(1)
-            out_of = np.isin(te["y"], g)
-            new[out_of] = best[out_of] >= limit
-            taught[~out_of] += best[~out_of] >= limit
+            passed = learn(~np.isin(S["y"], g)).answer(asked)[1] >= at
+            out_of = np.isin(y, g)
+            new[out_of] = passed[out_of]
+            taught[~out_of] += passed[~out_of]
         out["untaught passed"], out["taught passed"] = new.tolist(), (taught / (len(groups) - 1)).round(3).tolist()
         return out
 
@@ -107,53 +120,64 @@ def ask(a):
 
 
 def main():
-    ap = arguments("Freeze models, then test them on take 5")
-    ap.add_argument("--freeze", metavar="NAME", nargs="+", help="the models that will be tested")
+    ap = arguments("Freeze the chosen model, then test it on the test takes")
+    ap.add_argument("--freeze", metavar="NAME", help="the chosen model")
+    ap.add_argument("--later", metavar="NAME", help="after the test: another compared model, for information only")
     a = ap.parse_args()
     p = plan(a)
     if a.practice:
-        p.test = 4                                                 # the exam of 23 December again: learn rounds 1-3, asked about round 4
+        p.test_before = "9"                                        # learn rounds 1-3, asked about round 4
     clean = [Clean(r, t) for r, t in load(p)]
     if a.freeze:
         return freeze(p, a.freeze, clean)
-    done = p.out / "exam.json"
+    done, file = p.out / "exam.json", p.out / "frozen.json"
+    if not file.exists():
+        sys.exit("Freeze the chosen model first. The test takes stay closed until then.")
+    frozen = json.loads(file.read_text(encoding="utf-8"))
     r = json.loads(done.read_text(encoding="utf-8")) if done.exists() else {}
-    if not (p.out / "frozen.json").exists():
-        sys.exit(f"Freeze a model first. Take {p.test} stays closed until then.")
-    frozen = json.loads((p.out / "frozen.json").read_text(encoding="utf-8"))
     todo = {n: m["spec"] for n, m in frozen["models"].items() if n not in r.get("models", {})}
+    if a.later:
+        if not r:
+            sys.exit("--later is for models that are tested after the frozen ones.")
+        todo = {a.later: compared(p).r["models"][a.later]["spec"]}
     if todo:
-        for what, now in (("code", {n: code(m["spec"]) for n, m in frozen["models"].items()}), ("exam", fingerprint("exam.py")), ("training", [c.rec.path.stem for c in clean])):
-            if (frozen[what] if what != "code" else {n: m["code"] for n, m in frozen["models"].items()}) != now:
-                sys.exit(f"The {what} changed after freezing. Freeze again before opening take {p.test}.")
-        last = [Clean(r, t) for r, t in load(p, locked=True)]      # only here is take 5 opened
-        takes = [c.rec.path.stem for c in last]
-        if r and r["takes"] != takes:
-            sys.exit(f"{done} belongs to other recordings.")
-        r = r or dict(takes=takes, wearing=[label(c.wearing, last) for c in last], models={}, tested={})
+        now = dict(training=[c.rec.path.stem for c in clean], test=test_list(scan(p)))
+        now |= {} if a.later else dict(exam=fingerprint("exam.py"), models={n: dict(spec=m["spec"], code=tests.code(m["spec"])) for n, m in frozen["models"].items()})
+        for what, x in now.items():
+            if frozen[what] != x:
+                sys.exit(f"Changed after freezing: {what}. The test takes stay closed.")
+        last = [Clean(x, t) for x, t in load(p, locked=True)]      # only here are the test takes opened
+        r = r or dict(opened=time.strftime("%Y-%m-%d %H:%M"), chosen=frozen["chosen"], main_result=frozen["main_result"], takes=[c.rec.path.stem for c in last], who=[c.rec.who for c in last],
+                      wearing=[label(c.wearing, clean + last) for c in last], models={}, tested={})
         os.environ.update({k: "1" for k in THREADS})                # one core per model, all models at once
         with ProcessPoolExecutor(min(JOBS, len(todo))) as pool:
             for name, (words, word, answers) in zip(todo, pool.map(ask, [(clean, last, spec) for spec in todo.values()])):
                 r["words"], r["word"], r["models"][name] = words, word, answers
-                r["tested"][name] = dict(frozen=frozen["time"], spec=todo[name], code=frozen["models"][name]["code"])
+                r["tested"][name] = dict(time=time.strftime("%Y-%m-%d %H:%M"), role="the choice" if name == frozen["chosen"] else "later, for information" if a.later else "for information",
+                                         spec=todo[name], code=tests.code(todo[name]))
         done.write_text(json.dumps(r), encoding="utf-8")
-    report(r, p.test)
+    report(r)
 
 
-def report(r, test):
-    y, n, words = np.array(r["word"]), len(r["word"]), r["words"]
-    print(f"\nTake {test}, {n} signs. Every model was frozen before it was asked.\n")
-    w = max(map(len, r["models"])) + 2
-    print(f"{'signs right':{w}}{'fresh':>8}{'strict':>8}{'old':>8}{'untaught let in':>17}{'taught let in':>15}{'true share above':>18}   frozen")
-    for name, m in r["models"].items():
-        k = [int((np.array(m[t]) == y).sum()) for t in ("fresh", "strict", "old")]
-        print(f"{name:{w}}" + "".join(f"{f'{x}/{n}':>8}" for x in k) + f"{sum(m['untaught passed']):>14}/{n}{sum(m['taught passed']):>12.0f}/{n}{100 * lower_bound(k[0], n):>17.0f}%   {r['tested'][name]['frozen']}")
-    print()
-    for name, m in r["models"].items():
-        for t in ("fresh", "old"):
-            bad = [f"{words[a]} read as {words[b]}" for a, b in zip(y, m[t]) if a != b]
-            if bad:
-                print(f"   {name}, {t}: " + ", ".join(bad))
+def report(r):
+    y, n, words, who, best = np.array(r["word"]), len(r["word"]), r["words"], np.array(r["who"]), r["chosen"]
+    right = lambda m, t: np.array(m[t]) == y
+    k = int(right(r["models"][best], "main").sum())
+    print(f"\nTest takes opened {r['opened']}: {n} signs, " + ", ".join(f"{(who == p).sum()} by {p}" for p in sorted(set(who))) +
+          f"\n\nMAIN RESULT: {best} names {k} of {n} right ({100 * k / n:.0f}%). The true share is above {100 * lower_bound(k, n):.0f}% with 95% certainty.")
+    w = max(map(len, r["models"])) + 4
+    print(f"\n{'signs right':{w}}{'main':>8}" + "".join(f"{p:>8}" for p in sorted(set(who))) + f"{'strict':>8}{'old':>8}{'untaught let in':>17}{'taught let in':>15}")
+    for name, m in sorted(r["models"].items(), key=lambda x: x[0] != best):
+        got = {t: f"{right(m, t).sum()}/{n}" for t in ("main", "strict", "old")}
+        by = [f"{right(m, 'main')[who == p].sum()}/{(who == p).sum()}" for p in sorted(set(who))]
+        print(f"{('* ' if name == best else '  ') + name:{w}}{got['main']:>8}" + "".join(f"{x:>8}" for x in by) +
+              f"{got['strict']:>8}{got['old']:>8}{sum(m['untaught passed']):>14}/{n}{sum(m['taught passed']):>12.0f}/{n}")
+    print("* = the choice. All others are for information only.\n")
+    m = r["models"][best]
+    for t in ("main", "strict", "old"):
+        print(f"{t}: " + (", ".join(f"{words[a]} ({p}) read as {words[b]}" for a, b, p in zip(y, m[t], who) if a != b) or "no mistakes"))
+    second = [f"{words[a]}: place {x}" for a, x in zip(y, m["place of the right word"]) if x > 1]
+    print("place of the right word where it was not first: " + (", ".join(second) or "-"))
 
 
 if __name__ == "__main__":

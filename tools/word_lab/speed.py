@@ -1,28 +1,22 @@
 """Finger speed as model input (Fuat's idea): how fast each finger bends, instead of how far it is bent, or next to it.
 
     python tools\\word_lab\\speed.py --check     with speed switched off, are the scores equal to models.py? (seconds)
-    python tools\\word_lab\\speed.py             every version on takes 1-4, the six tests of tests.py; writes results/speed.json
+    python tools\\word_lab\\speed.py             every version on the training takes, the tests of tests.py; writes results_50/speed.json
 
 How the speed is made, for every finger:
   1. raw volts, 50 ms median against contact jumps (the usual 170 ms median turns a fast bend into a step)
   2. slope, smoothed with a bell-shaped filter of "width" ms. This is a fixed convolution along time
   3. divided by the calibration (fist - open), so 1 = from open to fist. A constant error in the open volts does not change it
   4. per sign: times the length of the sign, so a slow and a fast version of a sign have the same speed curve. per second: not
-  5. one factor for all fingers, from takes 1-4, that makes speed as large as the finger values are. So weight 1 = counts the same
+  5. one factor for all fingers, from the training takes, that makes speed as large as the finger values are. So weight 1 = counts the same
 The cut and the points per sign are the same as for the finger values.
 
 spec = a spec of models.py + speed (weight, finger values have 1), bend (0 = speed instead of finger values), width, per."""
-import json
-import os
-import sys
-import time
-from concurrent.futures import ProcessPoolExecutor, as_completed
-
-from data import JOBS, THREADS, Clean, Data, arguments, fingerprint, load, plan, resample_evenly
+from data import Clean, Data, arguments, load, plan, resample_evenly
 import numpy as np
 from numba import njit, prange
 import models
-from models import SCALE, Average, Conv, Fused, Model, Trees, _back, by_word, filters, levels
+from models import SCALE, Average, Conv, Fused, Model, PerPerson, Trees, _back, by_word, filters, levels
 import tests
 
 BEND, MOTION, SPEED = slice(0, 5), slice(5, 17), slice(17, 22)     # channels of a sign
@@ -56,11 +50,10 @@ def add(S, clean, calibration, width, per, factor=None):
     return factor
 
 
-class SpeedData(Data):
-    def __init__(d, clean, n, width, per):
-        super().__init__(clean, n)
-        d.factor = add(d.S, clean, None, width, per)
-        add(d.old, clean, d.other_calibration, width, per, d.factor)
+def add_to(d, clean, width, per):
+    """Finger speed for both batches of a data.Data."""
+    d.factor = add(d.S, clean, None, width, per)
+    add(d.old, clean, d.other_calibration, width, per, d.factor)
 
 
 # ------------------------------------------------------------------------------------- DTW for any number of channels
@@ -174,23 +167,24 @@ def _priced(X, R, T, w, pa, pb, lo, hi, rad, rounds=3, c0=.35):
 
 
 # ---------------------------------------------------------------------------------------------- the models with speed
-def channel_weights(bend, speed, rotation=1., movement=.5):
+def channel_weights(bend, speed, rotation=1., movement=.5, share=1.):
     """Same scale as models.weights(): rotation, movement and the correction price keep their meaning when speed is added."""
-    return np.r_[[bend / 5] * 5, [rotation] * 9, [movement] * 3, [speed / 5] * 5] / (1 + rotation + movement)
+    return np.r_[[share * bend / 5] * 5, [rotation] * 9, [movement] * 3, [share * speed / 5] * 5] / (share + rotation + movement)
 
 
-def joined(S, fingers, bend, speed):
-    """For the models without DTW: channels scaled like the DTW cost. Speed instead of values takes the place of the values."""
-    v = S["speed own" if fingers == "own" else "speed"] * np.sqrt(speed / 12.5)
+def joined(S, fingers, bend, speed, scale=SCALE, X=None, gain=1.):
+    """For the models without DTW: channels scaled like the DTW cost. Speed instead of values takes the place of the values.
+    X, gain: an altered copy (models.worn_again) and how much its fingers were stretched; that stretches their speed as well."""
+    v = S["speed own" if fingers == "own" else "speed"] * (np.sqrt(speed) * scale[0]) * (1. if fingers == "own" else gain)
+    x = np.concatenate([S[fingers], S["motion"]], 2) if X is None else X
     if not bend:
-        return np.concatenate([v, S["motion"] * SCALE[5:]], 2)
-    x = np.concatenate([S[fingers], S["motion"]], 2) * SCALE
-    return np.concatenate([x, v], 2) if speed else x
+        return np.concatenate([v, x[:, :, 5:] * scale[5:]], 2)
+    return np.concatenate([x * scale, v], 2) if speed else x * scale
 
 
 class SpeedPlain(Model):
-    def __init__(s, fingers="01", window=.16, bend=1., speed=1.):
-        s.fingers, s.window, s.w = fingers, window, np.sqrt(channel_weights(bend, speed))
+    def __init__(s, fingers="01", window=.16, bend=1., speed=1., share=1., rotation=1., movement=.5):
+        s.fingers, s.window, s.w = fingers, window, np.sqrt(channel_weights(bend, speed, rotation, movement, share))
 
     def signal(s, S):
         return np.concatenate([S[s.fingers], S["motion"], S["speed"]], 2) * s.w
@@ -201,12 +195,24 @@ class SpeedPlain(Model):
 
 
 class SpeedConv(Conv):
-    def __init__(s, fingers="cut", seed=0, alpha=300., bend=1., speed=1.):
-        super().__init__(fingers, seed, alpha)
-        s.bend, s.speed, s.key = bend, speed, f"conv {fingers} {seed} {bend} {speed}"
+    def __init__(s, fingers="cut", seed=0, alpha=300., bend=1., speed=1., **settings):
+        super().__init__(fingers, seed, alpha, **settings)
+        s.bend, s.speed = bend, speed
+        s.key += f" {bend} {speed}"
 
-    def responses(s, S):
-        return S.add(s.key, lambda S: filters(joined(S, s.fingers, s.bend, s.speed), s.seed))
+    def responses(s, S, base=None):
+        return S.add(s.key, lambda S: filters(joined(S, s.fingers, s.bend, s.speed, s.scale), *s.how))
+
+    def altered(s, S):
+        rg = np.random.default_rng(7)
+
+        def copy(S):
+            start = rg.bit_generator.state                         # worn_again() draws the fingers' stretch first; the speed needs the same one
+            gain = np.exp(rg.normal(0, s.shake, (len(S), 1, 5)))
+            rg.bit_generator.state = start
+            X = models.worn_again(S, s.fingers, s.shake, rg)
+            return filters(joined(S, s.fingers, s.bend, s.speed, s.scale, X, gain), *s.how)
+        return S.add(f"{s.key} {s.copies} {s.shake}", lambda S: np.stack([copy(S) for _ in range(s.copies)], 1).astype(np.float32))
 
     prepare = responses
 
@@ -215,7 +221,7 @@ class SpeedTrees(Trees):
     def __init__(s, bend=1., speed=1.):
         s.bend, s.speed = bend, speed
 
-    def features(s, S):
+    def features(s, S, base=None):
         return S.add(f"levels {s.bend} {s.speed}", lambda S: levels(joined(S, "cut", s.bend, s.speed)))
 
     prepare = features
@@ -263,22 +269,30 @@ class SpeedFused(Fused):
 KINDS = {"plain": SpeedPlain, "conv": SpeedConv, "trees": SpeedTrees, "fused": SpeedFused}
 
 
+def inside(spec):
+    """The models a combined model is made of."""
+    return spec.get("models", []) + ([spec["model"]] if "model" in spec else [])
+
+
 def has_speed(spec):
-    return "speed" in spec or any(has_speed(m) for m in spec.get("models", []))
+    return "speed" in spec or any(map(has_speed, inside(spec)))
 
 
 def make(spec):
+    """models.make() for models with and without speed."""
     if not has_speed(spec):
         return models.make(spec)
     if spec["kind"] == "average":
-        return Average(*(make(m) for m in spec["models"]))
-    return KINDS[spec["kind"]](**{k: v for k, v in spec.items() if k not in ("kind", "width", "per")})
+        return Average(*map(make, spec["models"]), shares=spec.get("shares"), judge=spec.get("judge"))
+    if spec["kind"] == "per person":
+        return PerPerson(spec["model"], make)
+    return KINDS[spec["kind"]](**{k: v for k, v in spec.items() if k not in ("kind", "width", "per", *models.SAMPLING)})
 
 
 def preparation(spec):
-    """How SpeedData must prepare the takes: width in ms, per sign or per second."""
-    s = spec["models"][0] if spec["kind"] == "average" else spec
-    return s.get("width", 100.), s.get("per", "sign")
+    """How add_to() must prepare the takes: width in ms, per sign or per second."""
+    s = next((preparation(m) for m in inside(spec) if has_speed(m)), None)
+    return s or (spec.get("width", 100.), spec.get("per", "sign"))
 
 
 # ------------------------------------------------------------------------------------------------- the versions
@@ -292,7 +306,9 @@ HOW = {                                                            # name -> ben
 
 def with_speed(spec, bend, speed, width, per):
     if spec["kind"] == "average":
-        return dict(kind="average", models=[with_speed(m, bend, speed, width, per) for m in spec["models"]])
+        return spec | dict(models=[with_speed(m, bend, speed, width, per) for m in spec["models"]])
+    if spec["kind"] == "per person":
+        return spec | dict(model=with_speed(spec["model"], bend, speed, width, per))
     return spec | dict(bend=bend, speed=speed, width=width, per=per)
 
 
@@ -310,49 +326,10 @@ def versions():
                   "Fingers only, speed next to it": with_speed(only, *HOW["speed next to it"])}
 
 
-_clean, _data = None, {}
-
-
-def _start(clean):
-    global _clean
-    _clean = clean
-
-
-def _work(name, spec, part):
-    t0, key = time.time(), preparation(spec)
-    if key not in _data:
-        _data[key] = SpeedData(_clean, 50, *key)
-    return name, part, tests.run(lambda: make(spec), _data[key], part), time.time() - t0
-
-
-class Results(tests.Results):
-    def __init__(s, plan, name="speed"):
-        super().__init__(plan, name)
-        s.code = fingerprint() + fingerprint("speed.py")
-
-    def run(s, specs, clean):
-        takes, words = [c.rec.path.stem for c in clean], sorted({c.rec.word for c in clean})
-        if s.r.get("takes") != takes:
-            s.r = dict(takes=takes, words=words, word=[words.index(c.rec.word) for c in clean], models={})
-        done = s.r["models"]
-        todo = {n: x for n, x in specs.items() if n not in done or done[n]["code"] != s.code or done[n]["spec"] != x}
-        if not todo:
-            return
-        os.environ.update({k: "1" for k in THREADS})
-        got = {n: {} for n in todo}
-        with ProcessPoolExecutor(min(JOBS, 3 * len(todo)), initializer=_start, initargs=(clean,)) as pool:
-            for f in as_completed([pool.submit(_work, n, x, q) for q in tests.PARTS for n, x in todo.items()]):
-                name, part, r, seconds = f.result()
-                got[name][part] = r
-                if len(got[name]) == len(tests.PARTS):
-                    a, u, b = (got[name][q] for q in tests.PARTS)
-                    done[name] = dict(said=a["said"] | b["said"], take=a["take"] | b["take"], untaught=u["untaught"], ms=b["ms"], spec=todo[name], code=s.code)
-                    s.file.write_text(json.dumps(s.r), encoding="utf-8")
-
-
 def check(clean):
     """Speed switched off = the models of models.py."""
-    d, tr = SpeedData(clean, 50, 100., "sign"), None
+    d = Data(clean, 50)
+    add_to(d, clean, 100., "sign")
     tr = d.S["number"] != 2
     print("factor that makes speed as large as the finger values:", np.round(d.factor, 3), "| largest speed at the limit:", f"{100 * (abs(d.S['speed']) >= 1.6).mean():.2f}% of the values")
     for n, spec in FAMILIES.items():
@@ -361,18 +338,17 @@ def check(clean):
 
 
 def main():
-    ap = arguments("Finger speed instead of or next to the finger values, takes 1-4")
+    ap = arguments("Finger speed instead of or next to the finger values, training takes")
     ap.add_argument("--check", action="store_true", help="only compare the code with models.py")
     a = ap.parse_args()
     p = plan(a)
     clean = [Clean(r, t) for r, t in load(p)]
     if a.check:
         return check(clean)
-    r, v = Results(p), versions()
+    r, v = tests.Results(p, "speed"), versions()
     r.run(v, clean)
     for n in FAMILIES:
         r.table([k for k in v if k == n or k.startswith(n + ", speed") and "filters" not in k], against=n)
-        print("By the rule in tests.py:", r.pick(n, [k for k in v if k.startswith(n + ", speed") and "filters" not in k]))
     r.table([k for k in v if "filters" in k])
     r.table([k for k in v if k.startswith("Fingers only")], against="Fingers only")
 

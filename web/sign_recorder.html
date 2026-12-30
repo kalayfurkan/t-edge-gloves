@@ -957,7 +957,7 @@ async function savePending() {
     showBanner(`NOT saved: ${take.word}`, "Could not write: " + e.message, [["Try again", "green", savePending], ["✗ Delete", "red", discardPending]]);
   }
 }
-// Guess from tools/sign_server.py by a model that learned every OTHER take: the fused DTW (tools/live_model.py).
+// Guess from tools/sign_server.py by a model that learned every OTHER take of both people (tools/live_model.py).
 let dtwSeq = 0;
 async function dtwGuess(word, name) {
   const el = $("dtwInfo");
@@ -970,7 +970,7 @@ async function dtwGuess(word, name) {
     if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
     const next = j.ranked.find(x => x.word !== j.pred);
     const line = `${j.model || "DTW"} guess: ${j.pred} ${j.correct ? "✓" : "✗ (true: " + word + ", rank " + (j.own_rank || "-") + ")"}` +
-      (next ? ` · next ${next.word}, margin ${j.margin ? j.margin.toFixed(2) + "×" : "-"}` : "") + ` · ${j.templates} other takes`;
+      (next ? ` · next ${next.word}${j.margin ? ", margin " + j.margin.toFixed(2) + "×" : ""}` : "") + ` · ${j.templates} other takes`;
     if (my === dtwSeq) { el.textContent = line; el.style.color = j.correct ? "var(--ok)" : "var(--bad)"; }
     logLine(line);
     return line;

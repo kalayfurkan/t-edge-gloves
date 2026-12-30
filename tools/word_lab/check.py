@@ -2,8 +2,8 @@
 
     python tools\\word_lab\\check.py
 
-It also opens take 5, but only to see whether the file is technically fine (readings missing, a dead sensor, hand not flat at the start).
-It never compares take 5 with other takes and never asks a model about it. Limits come from the 80 good takes of 22-23 December."""
+It also opens the test takes, but only to see whether the file is technically fine (readings missing, a dead sensor, hand not flat at the start).
+It never compares them with other takes and never asks a model about them. Limits come from the 80 good takes of 22-23 December."""
 import csv
 import sys
 
@@ -77,10 +77,11 @@ def main():
         n = [c.rec.number for c in clean if c.wearing == w]
         print(f"   {label(w, clean):26} {len(n):3} takes: " + ", ".join(f"take {k} of {n.count(k)} word{'s' if n.count(k) > 1 else ''}" for k in sorted(set(n))))
     where = {(c.rec.word, c.rec.number): c.wearing for c in clean}
-    same = {w: [k for k in range(1, p.test) if where.get((w, k)) == where.get((w, p.test), 0)] for w in sorted({r.word for r in recs})}
+    test = {r.word: r.number for r in recs if r.test}
+    same = {w: [k for (v, k), wear in where.items() if v == w and k != t and wear == where.get((w, t))] for w, t in test.items()}
     same = {w: k for w, k in same.items() if k}
     if same:
-        print(f"\nTake {p.test} shares its calibration with an earlier take of the same word, so that earlier take is left out of the final test's training:")
+        print("\nThe test take shares its calibration with other takes of the same word. The final test learns these too; its strict version does not:")
         print("   " + ", ".join(f"{w} ({', '.join(map(str, k))})" for w, k in same.items()))
     print("\n" + ("Nothing to fix." if not todo else f"{len(todo)} things to look at:"))
     for _, x in todo:
