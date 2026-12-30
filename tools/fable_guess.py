@@ -4,7 +4,7 @@
     python tools\\fable_guess.py <recording.csv> --top 3
 
 The model always answers with one of its words, also for a movement that is none of them. The order of the guesses means something;
-its confidence does not (in the test it was 98 to 100 % for right and wrong answers alike), so no percentages are shown.
+its confidence is no safe warning (often 99 % or more for wrong answers too, see the report), so no percentages are shown.
 """
 import argparse
 import pathlib

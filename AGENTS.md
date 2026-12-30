@@ -31,13 +31,14 @@ Hardware: [docs/HARDWARE.md](docs/HARDWARE.md). Sensor tests: [docs/FINDINGS.md]
   **do not kill processes** (except ones you started).
 - After a change, verify without the glove (see "Commands") and say clearly if it was not tried with the glove.
 
-## Status (30 December 2026)
+## Status (31 December 2026)
 
-- **The model in use** is Fable's recipe, trained again on all 514 recordings (313 Fuat, 201 Furkan, the last one from 30 December 21:16) in
+- **The model in use** is Fable's recipe, trained again on all 513 recordings (313 Fuat, 200 Furkan, the last one from 30 December 21:16) in
   `runs/all_recordings/`. The recipe did not change: 133 numbers per recording (finger bend, tilt and hand direction in 8 time slices, plus movement
   statistics), then linear discriminant analysis with automatic shrinkage.
-- **Test:** the last recording of each word, not learned by the tested model: 48 of 50 right (Fuat 29/30, Furkan 19/20). Without the recordings
-  of the same glove session: 48 of 50. Fable's first model on the same 50: 44.
+- **Test:** the last recording of each word, not learned by the tested model: 50 of 50 right (Fuat 30, Furkan 20), also without the recordings of the
+  same glove session. Fable's first model on the same 50: 46. More telling, because it rests on 463 recordings: 97.4 % right for a known person in a new session,
+  81.2 % for a person never seen. The test was run twice, because two test recordings of the first run were faulty and were corrected (see the report).
 - `Try Fable model.bat` and `tools/fable_guess.py` use `runs/all_recordings/work/model.joblib`. Checked with recorded signals played through the
   page, **not yet with the glove**. It learned every recording there was, so its answer to a saved recording is not a test.
 - **Fable's first model** (`fable/`) had 251 recordings, up to 28 December 18:03, and was right on 65 of 68 recordings from three glove sessions it had
@@ -55,7 +56,7 @@ down, open the test once, train the delivered model on everything, write the rep
 - `03_final_test.py` compares with `fable/model.joblib`. To compare with the model in use instead, point `FABLE` in it to `runs/all_recordings/work`.
 - To use a new model on the page and in `fable_guess.py`: set `MODEL_DIR` in `tools/fable_guess.py`.
 - To repeat `runs/all_recordings` itself: `python tools\fable_run.py all_recordings --steps split dev choose test final`. It makes its data again from the
-  same 514 recordings.
+  same 513 recordings.
 
 ## Repo layout
 
@@ -125,9 +126,6 @@ person_2 = Furkan. Recordings with the same `cal_time` share a calibration id; i
 
 ## Open issues
 
-- **Two faulty recordings.** `tomorrow_fuat_20261230_203138` is very probably *water*, saved under the wrong word; in `yes_furkan_20261229_215629` the start is missing (it begins with a closed
-  fist). They were the two mistakes of the test. The model in use learned both; this makes no measurable difference
-  ([report](runs/all_recordings/REPORT.md)). A search of all 514 recordings for these two kinds of fault found no others.
 - **Middle finger contact fault** (glove side): downward jumps of 20–100 mV with the hand still. Details: FINDINGS.md.
 - **The PC's Bluetooth sometimes stops hearing every device**, so the glove is missing from the list. A Windows device search wakes it. The page
   starts one on **Connect Bluetooth** and while reconnecting (`/api/wake` in `sign_server.py`) and stops it once connected. By hand: Windows
