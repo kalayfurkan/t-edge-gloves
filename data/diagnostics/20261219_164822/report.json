@@ -1,0 +1,233 @@
+{
+  "free5": {
+    "cycles": 5,
+    "target": 5,
+    "duration_s": 24.06,
+    "rate_hz": 121.9,
+    "voters": [
+      "f0 Thumb",
+      "f1 Index",
+      "f2 Middle",
+      "f3 Ring",
+      "f4 Pinky"
+    ],
+    "fingers": [
+      {
+        "name": "f0 Thumb",
+        "input": "B0",
+        "voted": true,
+        "open_levels": [
+          1950.8,
+          1935.5,
+          1924.3,
+          1935.5,
+          1929.4,
+          1928.6
+        ],
+        "fist_levels": [
+          1826.5,
+          1810.0,
+          1821.8,
+          1808.5,
+          1810.8
+        ],
+        "steps": [
+          -124.3,
+          -125.5,
+          -102.5,
+          -127.0,
+          -118.6
+        ],
+        "step_mv": -119.6,
+        "step_first_mv": -124.3,
+        "step_last_mv": -118.6,
+        "open_drift_mv": -22.2,
+        "open_spread_mv": 26.5,
+        "fist_spread_mv": 18.0,
+        "margin_pct": -27,
+        "weak_cycles": 0,
+        "wrong_way_frames": 0,
+        "verdict": "OVERLAP"
+      },
+      {
+        "name": "f1 Index",
+        "input": "A1",
+        "voted": true,
+        "open_levels": [
+          1501.0,
+          1392.0,
+          1393.0,
+          1406.0,
+          1399.0,
+          1397.0
+        ],
+        "fist_levels": [
+          1290.0,
+          1280.0,
+          1292.0,
+          1283.0,
+          1280.0
+        ],
+        "steps": [
+          -211.0,
+          -112.0,
+          -101.0,
+          -123.0,
+          -119.0
+        ],
+        "step_mv": -133.2,
+        "step_first_mv": -211.0,
+        "step_last_mv": -119.0,
+        "open_drift_mv": -104.0,
+        "open_spread_mv": 109.0,
+        "fist_spread_mv": 12.0,
+        "margin_pct": -37,
+        "weak_cycles": 0,
+        "wrong_way_frames": 0,
+        "verdict": "OVERLAP"
+      },
+      {
+        "name": "f2 Middle",
+        "input": "A0",
+        "voted": true,
+        "open_levels": [
+          1294.0,
+          1236.0,
+          1273.5,
+          1228.0,
+          1249.0,
+          1249.0
+        ],
+        "fist_levels": [
+          1158.0,
+          1123.0,
+          1161.0,
+          1126.0,
+          1099.0
+        ],
+        "steps": [
+          -136.0,
+          -113.0,
+          -112.5,
+          -102.0,
+          -150.0
+        ],
+        "step_mv": -122.7,
+        "step_first_mv": -136.0,
+        "step_last_mv": -150.0,
+        "open_drift_mv": -45.0,
+        "open_spread_mv": 66.0,
+        "fist_spread_mv": 62.0,
+        "margin_pct": -51,
+        "weak_cycles": 0,
+        "wrong_way_frames": 0,
+        "verdict": "OVERLAP"
+      },
+      {
+        "name": "f3 Ring",
+        "input": "A2",
+        "voted": true,
+        "open_levels": [
+          1601.0,
+          1537.0,
+          1514.0,
+          1538.5,
+          1540.0,
+          1524.0
+        ],
+        "fist_levels": [
+          1348.0,
+          1352.0,
+          1350.0,
+          1351.0,
+          1318.0
+        ],
+        "steps": [
+          -253.0,
+          -185.0,
+          -164.0,
+          -187.5,
+          -222.0
+        ],
+        "step_mv": -202.3,
+        "step_first_mv": -253.0,
+        "step_last_mv": -222.0,
+        "open_drift_mv": -77.0,
+        "open_spread_mv": 87.0,
+        "fist_spread_mv": 34.0,
+        "margin_pct": -57,
+        "weak_cycles": 0,
+        "wrong_way_frames": 0,
+        "verdict": "OVERLAP"
+      },
+      {
+        "name": "f4 Pinky",
+        "input": "A3",
+        "voted": true,
+        "open_levels": [
+          1749.0,
+          1701.0,
+          1701.0,
+          1708.0,
+          1716.0,
+          1701.5
+        ],
+        "fist_levels": [
+          1532.0,
+          1521.0,
+          1532.0,
+          1526.0,
+          1522.0
+        ],
+        "steps": [
+          -217.0,
+          -180.0,
+          -169.0,
+          -182.0,
+          -194.0
+        ],
+        "step_mv": -188.4,
+        "step_first_mv": -217.0,
+        "step_last_mv": -194.0,
+        "open_drift_mv": -47.5,
+        "open_spread_mv": 48.0,
+        "fist_spread_mv": 11.0,
+        "margin_pct": -23,
+        "weak_cycles": 0,
+        "wrong_way_frames": 0,
+        "verdict": "OVERLAP"
+      }
+    ],
+    "fist_s": [
+      8.47,
+      2.17,
+      2.09,
+      1.97,
+      1.9
+    ],
+    "open_s": [
+      3.55,
+      0.59,
+      0.52,
+      0.84,
+      0.72,
+      1.15
+    ],
+    "cycle_s": [
+      9.08,
+      2.71,
+      2.95,
+      2.71
+    ]
+  },
+  "meta": {
+    "run": "20261219_164822",
+    "chips": "0x48=ADS1015  0x49=ADS1115",
+    "frames": 2935,
+    "dropped": 0,
+    "tests": [
+      "free5"
+    ],
+    "focus": null
+  }
+}

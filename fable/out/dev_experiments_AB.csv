@@ -1,0 +1,253 @@
+p1_new_session,n1,p2_new_person,n2,mean,stage,features,model,flex_mode,k,n_features
+0.786,140,0.519,27,0.652,A,end pose only (flex+tilt),logreg_C1,logr,8,8
+0.521,140,0.407,27,0.464,A,end pose only (flex+tilt),logreg_C0.1,logr,8,8
+0.829,140,0.407,27,0.618,A,end pose only (flex+tilt),logreg_C10,logr,8,8
+0.85,140,0.519,27,0.684,A,end pose only (flex+tilt),lda_shrink,logr,8,8
+0.85,140,0.407,27,0.629,A,end pose only (flex+tilt),knn1,logr,8,8
+0.836,140,0.481,27,0.659,A,end pose only (flex+tilt),svm_rbf_C10,logr,8,8
+0.536,140,0.444,27,0.49,A,end pose only (flex+tilt),svm_lin_C0.1,logr,8,8
+0.864,140,0.407,27,0.636,A,end pose only (flex+tilt),extratrees,logr,8,8
+0.793,140,0.444,27,0.619,A,end pose only (flex+tilt),randforest,logr,8,8
+0.907,140,0.593,27,0.75,A,end pose + heading,logreg_C1,logr,8,12
+0.714,140,0.63,27,0.672,A,end pose + heading,logreg_C0.1,logr,8,12
+0.921,140,0.556,27,0.738,A,end pose + heading,logreg_C10,logr,8,12
+0.914,140,0.667,27,0.79,A,end pose + heading,lda_shrink,logr,8,12
+0.921,140,0.593,27,0.757,A,end pose + heading,knn1,logr,8,12
+0.921,140,0.556,27,0.738,A,end pose + heading,svm_rbf_C10,logr,8,12
+0.857,140,0.63,27,0.743,A,end pose + heading,svm_lin_C0.1,logr,8,12
+0.921,140,0.667,27,0.794,A,end pose + heading,extratrees,logr,8,12
+0.886,140,0.63,27,0.758,A,end pose + heading,randforest,logr,8,12
+0.636,140,0.407,27,0.522,A,flex trajectory only,logreg_C1,logr,8,40
+0.593,140,0.407,27,0.5,A,flex trajectory only,logreg_C0.1,logr,8,40
+0.643,140,0.37,27,0.507,A,flex trajectory only,logreg_C10,logr,8,40
+0.664,140,0.481,27,0.573,A,flex trajectory only,lda_shrink,logr,8,40
+0.629,140,0.296,27,0.462,A,flex trajectory only,knn1,logr,8,40
+0.679,140,0.222,27,0.45,A,flex trajectory only,svm_rbf_C10,logr,8,40
+0.586,140,0.296,27,0.441,A,flex trajectory only,svm_lin_C0.1,logr,8,40
+0.664,140,0.407,27,0.536,A,flex trajectory only,extratrees,logr,8,40
+0.6,140,0.37,27,0.485,A,flex trajectory only,randforest,logr,8,40
+0.75,140,0.37,27,0.56,A,tilt trajectory only,logreg_C1,logr,8,24
+0.564,140,0.333,27,0.449,A,tilt trajectory only,logreg_C0.1,logr,8,24
+0.786,140,0.333,27,0.56,A,tilt trajectory only,logreg_C10,logr,8,24
+0.807,140,0.407,27,0.607,A,tilt trajectory only,lda_shrink,logr,8,24
+0.714,140,0.296,27,0.505,A,tilt trajectory only,knn1,logr,8,24
+0.771,140,0.333,27,0.552,A,tilt trajectory only,svm_rbf_C10,logr,8,24
+0.679,140,0.296,27,0.487,A,tilt trajectory only,svm_lin_C0.1,logr,8,24
+0.793,140,0.37,27,0.582,A,tilt trajectory only,extratrees,logr,8,24
+0.779,140,0.296,27,0.537,A,tilt trajectory only,randforest,logr,8,24
+0.929,140,0.556,27,0.742,A,flex+tilt trajectory,logreg_C1,logr,8,64
+0.893,140,0.519,27,0.706,A,flex+tilt trajectory,logreg_C0.1,logr,8,64
+0.929,140,0.519,27,0.724,A,flex+tilt trajectory,logreg_C10,logr,8,64
+0.936,140,0.63,27,0.783,A,flex+tilt trajectory,lda_shrink,logr,8,64
+0.907,140,0.556,27,0.731,A,flex+tilt trajectory,knn1,logr,8,64
+0.921,140,0.556,27,0.738,A,flex+tilt trajectory,svm_rbf_C10,logr,8,64
+0.943,140,0.63,27,0.786,A,flex+tilt trajectory,svm_lin_C0.1,logr,8,64
+0.95,140,0.778,27,0.864,A,flex+tilt trajectory,extratrees,logr,8,64
+0.914,140,0.63,27,0.772,A,flex+tilt trajectory,randforest,logr,8,64
+0.957,140,0.63,27,0.793,A,flex+tilt+heading trajectory,logreg_C1,logr,8,96
+0.957,140,0.593,27,0.775,A,flex+tilt+heading trajectory,logreg_C0.1,logr,8,96
+0.957,140,0.63,27,0.793,A,flex+tilt+heading trajectory,logreg_C10,logr,8,96
+0.971,140,0.741,27,0.856,A,flex+tilt+heading trajectory,lda_shrink,logr,8,96
+0.943,140,0.63,27,0.786,A,flex+tilt+heading trajectory,knn1,logr,8,96
+0.95,140,0.63,27,0.79,A,flex+tilt+heading trajectory,svm_rbf_C10,logr,8,96
+0.964,140,0.667,27,0.815,A,flex+tilt+heading trajectory,svm_lin_C0.1,logr,8,96
+0.971,140,0.778,27,0.875,A,flex+tilt+heading trajectory,extratrees,logr,8,96
+0.95,140,0.704,27,0.827,A,flex+tilt+heading trajectory,randforest,logr,8,96
+0.943,140,0.704,27,0.823,A,flex+tilt traj + gyro traj,logreg_C1,logr,8,88
+0.929,140,0.593,27,0.761,A,flex+tilt traj + gyro traj,logreg_C0.1,logr,8,88
+0.943,140,0.667,27,0.805,A,flex+tilt traj + gyro traj,logreg_C10,logr,8,88
+0.943,140,0.741,27,0.842,A,flex+tilt traj + gyro traj,lda_shrink,logr,8,88
+0.936,140,0.667,27,0.801,A,flex+tilt traj + gyro traj,knn1,logr,8,88
+0.943,140,0.63,27,0.786,A,flex+tilt traj + gyro traj,svm_rbf_C10,logr,8,88
+0.964,140,0.593,27,0.778,A,flex+tilt traj + gyro traj,svm_lin_C0.1,logr,8,88
+0.986,140,0.852,27,0.919,A,flex+tilt traj + gyro traj,extratrees,logr,8,88
+0.943,140,0.704,27,0.823,A,flex+tilt traj + gyro traj,randforest,logr,8,88
+0.921,140,0.593,27,0.757,A,flex+tilt traj + acc traj,logreg_C1,logr,8,88
+0.907,140,0.593,27,0.75,A,flex+tilt traj + acc traj,logreg_C0.1,logr,8,88
+0.921,140,0.63,27,0.776,A,flex+tilt traj + acc traj,logreg_C10,logr,8,88
+0.936,140,0.741,27,0.838,A,flex+tilt traj + acc traj,lda_shrink,logr,8,88
+0.886,140,0.667,27,0.776,A,flex+tilt traj + acc traj,knn1,logr,8,88
+0.914,140,0.556,27,0.735,A,flex+tilt traj + acc traj,svm_rbf_C10,logr,8,88
+0.943,140,0.741,27,0.842,A,flex+tilt traj + acc traj,svm_lin_C0.1,logr,8,88
+0.936,140,0.815,27,0.875,A,flex+tilt traj + acc traj,extratrees,logr,8,88
+0.921,140,0.593,27,0.757,A,flex+tilt traj + acc traj,randforest,logr,8,88
+0.921,140,0.667,27,0.794,A,flex+tilt traj + world acc traj,logreg_C1,logr,8,88
+0.9,140,0.63,27,0.765,A,flex+tilt traj + world acc traj,logreg_C0.1,logr,8,88
+0.914,140,0.667,27,0.79,A,flex+tilt traj + world acc traj,logreg_C10,logr,8,88
+0.943,140,0.741,27,0.842,A,flex+tilt traj + world acc traj,lda_shrink,logr,8,88
+0.907,140,0.778,27,0.842,A,flex+tilt traj + world acc traj,knn1,logr,8,88
+0.921,140,0.593,27,0.757,A,flex+tilt traj + world acc traj,svm_rbf_C10,logr,8,88
+0.936,140,0.815,27,0.875,A,flex+tilt traj + world acc traj,svm_lin_C0.1,logr,8,88
+0.957,140,0.815,27,0.886,A,flex+tilt traj + world acc traj,extratrees,logr,8,88
+0.921,140,0.519,27,0.72,A,flex+tilt traj + world acc traj,randforest,logr,8,88
+0.986,140,0.741,27,0.863,A,flex+tilt traj + movement stats,logreg_C1,logr,8,101
+0.971,140,0.778,27,0.875,A,flex+tilt traj + movement stats,logreg_C0.1,logr,8,101
+0.986,140,0.704,27,0.845,A,flex+tilt traj + movement stats,logreg_C10,logr,8,101
+0.993,140,0.852,27,0.922,A,flex+tilt traj + movement stats,lda_shrink,logr,8,101
+0.986,140,0.704,27,0.845,A,flex+tilt traj + movement stats,knn1,logr,8,101
+0.971,140,0.704,27,0.838,A,flex+tilt traj + movement stats,svm_rbf_C10,logr,8,101
+0.993,140,0.741,27,0.867,A,flex+tilt traj + movement stats,svm_lin_C0.1,logr,8,101
+0.986,140,0.778,27,0.882,A,flex+tilt traj + movement stats,extratrees,logr,8,101
+0.957,140,0.778,27,0.867,A,flex+tilt traj + movement stats,randforest,logr,8,101
+0.986,140,0.741,27,0.863,A,flex+tilt traj + stats + duration,logreg_C1,logr,8,102
+0.971,140,0.778,27,0.875,A,flex+tilt traj + stats + duration,logreg_C0.1,logr,8,102
+0.986,140,0.704,27,0.845,A,flex+tilt traj + stats + duration,logreg_C10,logr,8,102
+0.993,140,0.852,27,0.922,A,flex+tilt traj + stats + duration,lda_shrink,logr,8,102
+0.986,140,0.704,27,0.845,A,flex+tilt traj + stats + duration,knn1,logr,8,102
+0.979,140,0.704,27,0.841,A,flex+tilt traj + stats + duration,svm_rbf_C10,logr,8,102
+0.993,140,0.741,27,0.867,A,flex+tilt traj + stats + duration,svm_lin_C0.1,logr,8,102
+0.986,140,0.815,27,0.9,A,flex+tilt traj + stats + duration,extratrees,logr,8,102
+0.957,140,0.778,27,0.867,A,flex+tilt traj + stats + duration,randforest,logr,8,102
+0.979,140,0.667,27,0.823,A,flex+tilt traj + all stats,logreg_C1,logr,8,133
+0.964,140,0.741,27,0.853,A,flex+tilt traj + all stats,logreg_C0.1,logr,8,133
+0.979,140,0.667,27,0.823,A,flex+tilt traj + all stats,logreg_C10,logr,8,133
+0.993,140,0.852,27,0.922,A,flex+tilt traj + all stats,lda_shrink,logr,8,133
+0.971,140,0.667,27,0.819,A,flex+tilt traj + all stats,knn1,logr,8,133
+0.979,140,0.741,27,0.86,A,flex+tilt traj + all stats,svm_rbf_C10,logr,8,133
+0.993,140,0.741,27,0.867,A,flex+tilt traj + all stats,svm_lin_C0.1,logr,8,133
+0.993,140,0.889,27,0.941,A,flex+tilt traj + all stats,extratrees,logr,8,133
+0.95,140,0.704,27,0.827,A,flex+tilt traj + all stats,randforest,logr,8,133
+0.993,140,0.815,27,0.904,A,flex+tilt+heading traj + stats,logreg_C1,logr,8,133
+0.986,140,0.815,27,0.9,A,flex+tilt+heading traj + stats,logreg_C0.1,logr,8,133
+0.986,140,0.741,27,0.863,A,flex+tilt+heading traj + stats,logreg_C10,logr,8,133
+1.0,140,0.889,27,0.944,A,flex+tilt+heading traj + stats,lda_shrink,logr,8,133
+0.993,140,0.815,27,0.904,A,flex+tilt+heading traj + stats,knn1,logr,8,133
+1.0,140,0.815,27,0.907,A,flex+tilt+heading traj + stats,svm_rbf_C10,logr,8,133
+1.0,140,0.852,27,0.926,A,flex+tilt+heading traj + stats,svm_lin_C0.1,logr,8,133
+1.0,140,0.889,27,0.944,A,flex+tilt+heading traj + stats,extratrees,logr,8,133
+0.957,140,0.778,27,0.867,A,flex+tilt+heading traj + stats,randforest,logr,8,133
+0.979,140,0.778,27,0.878,A,flex+tilt+gyro traj + stats,logreg_C1,logr,8,125
+0.964,140,0.741,27,0.853,A,flex+tilt+gyro traj + stats,logreg_C0.1,logr,8,125
+0.971,140,0.778,27,0.875,A,flex+tilt+gyro traj + stats,logreg_C10,logr,8,125
+0.993,140,0.852,27,0.922,A,flex+tilt+gyro traj + stats,lda_shrink,logr,8,125
+0.971,140,0.815,27,0.893,A,flex+tilt+gyro traj + stats,knn1,logr,8,125
+0.979,140,0.667,27,0.823,A,flex+tilt+gyro traj + stats,svm_rbf_C10,logr,8,125
+0.993,140,0.852,27,0.922,A,flex+tilt+gyro traj + stats,svm_lin_C0.1,logr,8,125
+0.993,140,0.926,27,0.959,A,flex+tilt+gyro traj + stats,extratrees,logr,8,125
+0.957,140,0.778,27,0.867,A,flex+tilt+gyro traj + stats,randforest,logr,8,125
+0.964,140,0.778,27,0.871,A,summary stats only,logreg_C1,logr,8,69
+0.936,140,0.741,27,0.838,A,summary stats only,logreg_C0.1,logr,8,69
+0.971,140,0.741,27,0.856,A,summary stats only,logreg_C10,logr,8,69
+0.993,140,0.815,27,0.904,A,summary stats only,lda_shrink,logr,8,69
+0.95,140,0.667,27,0.808,A,summary stats only,knn1,logr,8,69
+0.957,140,0.63,27,0.793,A,summary stats only,svm_rbf_C10,logr,8,69
+0.971,140,0.667,27,0.819,A,summary stats only,svm_lin_C0.1,logr,8,69
+0.971,140,0.741,27,0.856,A,summary stats only,extratrees,logr,8,69
+0.943,140,0.704,27,0.823,A,summary stats only,randforest,logr,8,69
+0.957,140,0.815,27,0.886,A,everything,logreg_C1,logr,8,250
+0.957,140,0.852,27,0.904,A,everything,logreg_C0.1,logr,8,250
+0.971,140,0.852,27,0.912,A,everything,logreg_C10,logr,8,250
+0.979,140,0.889,27,0.934,A,everything,lda_shrink,logr,8,250
+0.971,140,0.815,27,0.893,A,everything,knn1,logr,8,250
+0.971,140,0.778,27,0.875,A,everything,svm_rbf_C10,logr,8,250
+0.993,140,0.889,27,0.941,A,everything,svm_lin_C0.1,logr,8,250
+0.993,140,0.852,27,0.922,A,everything,extratrees,logr,8,250
+0.971,140,0.852,27,0.912,A,everything,randforest,logr,8,250
+0.95,140,0.593,27,0.771,B,flex+tilt trajectory,logreg_C1,logr,4,32
+0.936,140,0.63,27,0.783,B,flex+tilt trajectory,lda_shrink,logr,4,32
+0.929,140,0.778,27,0.853,B,flex+tilt trajectory,extratrees,logr,4,32
+0.921,140,0.63,27,0.776,B,flex+tilt trajectory,svm_rbf_C10,logr,4,32
+0.979,140,0.778,27,0.878,B,flex+tilt traj + movement stats,logreg_C1,logr,4,69
+0.993,140,0.815,27,0.904,B,flex+tilt traj + movement stats,lda_shrink,logr,4,69
+0.986,140,0.852,27,0.919,B,flex+tilt traj + movement stats,extratrees,logr,4,69
+0.979,140,0.704,27,0.841,B,flex+tilt traj + movement stats,svm_rbf_C10,logr,4,69
+0.993,140,0.815,27,0.904,B,flex+tilt+heading traj + stats,logreg_C1,logr,4,85
+1.0,140,0.889,27,0.944,B,flex+tilt+heading traj + stats,lda_shrink,logr,4,85
+1.0,140,0.926,27,0.963,B,flex+tilt+heading traj + stats,extratrees,logr,4,85
+1.0,140,0.741,27,0.87,B,flex+tilt+heading traj + stats,svm_rbf_C10,logr,4,85
+0.929,140,0.556,27,0.742,B,flex+tilt trajectory,logreg_C1,logr,8,64
+0.936,140,0.63,27,0.783,B,flex+tilt trajectory,lda_shrink,logr,8,64
+0.95,140,0.778,27,0.864,B,flex+tilt trajectory,extratrees,logr,8,64
+0.921,140,0.556,27,0.738,B,flex+tilt trajectory,svm_rbf_C10,logr,8,64
+0.986,140,0.741,27,0.863,B,flex+tilt traj + movement stats,logreg_C1,logr,8,101
+0.993,140,0.852,27,0.922,B,flex+tilt traj + movement stats,lda_shrink,logr,8,101
+0.986,140,0.778,27,0.882,B,flex+tilt traj + movement stats,extratrees,logr,8,101
+0.971,140,0.704,27,0.838,B,flex+tilt traj + movement stats,svm_rbf_C10,logr,8,101
+0.993,140,0.815,27,0.904,B,flex+tilt+heading traj + stats,logreg_C1,logr,8,133
+1.0,140,0.889,27,0.944,B,flex+tilt+heading traj + stats,lda_shrink,logr,8,133
+1.0,140,0.889,27,0.944,B,flex+tilt+heading traj + stats,extratrees,logr,8,133
+1.0,140,0.815,27,0.907,B,flex+tilt+heading traj + stats,svm_rbf_C10,logr,8,133
+0.936,140,0.593,27,0.764,B,flex+tilt trajectory,logreg_C1,logr,12,96
+0.936,140,0.63,27,0.783,B,flex+tilt trajectory,lda_shrink,logr,12,96
+0.929,140,0.815,27,0.872,B,flex+tilt trajectory,extratrees,logr,12,96
+0.914,140,0.519,27,0.716,B,flex+tilt trajectory,svm_rbf_C10,logr,12,96
+0.979,140,0.704,27,0.841,B,flex+tilt traj + movement stats,logreg_C1,logr,12,133
+0.993,140,0.852,27,0.922,B,flex+tilt traj + movement stats,lda_shrink,logr,12,133
+0.993,140,0.778,27,0.885,B,flex+tilt traj + movement stats,extratrees,logr,12,133
+0.986,140,0.667,27,0.826,B,flex+tilt traj + movement stats,svm_rbf_C10,logr,12,133
+0.986,140,0.778,27,0.882,B,flex+tilt+heading traj + stats,logreg_C1,logr,12,181
+1.0,140,0.889,27,0.944,B,flex+tilt+heading traj + stats,lda_shrink,logr,12,181
+1.0,140,0.852,27,0.926,B,flex+tilt+heading traj + stats,extratrees,logr,12,181
+0.993,140,0.852,27,0.922,B,flex+tilt+heading traj + stats,svm_rbf_C10,logr,12,181
+0.936,140,0.556,27,0.746,B,flex+tilt trajectory,logreg_C1,delta,4,32
+0.943,140,0.63,27,0.786,B,flex+tilt trajectory,lda_shrink,delta,4,32
+0.921,140,0.741,27,0.831,B,flex+tilt trajectory,extratrees,delta,4,32
+0.9,140,0.63,27,0.765,B,flex+tilt trajectory,svm_rbf_C10,delta,4,32
+0.979,140,0.778,27,0.878,B,flex+tilt traj + movement stats,logreg_C1,delta,4,69
+0.993,140,0.815,27,0.904,B,flex+tilt traj + movement stats,lda_shrink,delta,4,69
+0.986,140,0.815,27,0.9,B,flex+tilt traj + movement stats,extratrees,delta,4,69
+0.971,140,0.704,27,0.838,B,flex+tilt traj + movement stats,svm_rbf_C10,delta,4,69
+0.993,140,0.815,27,0.904,B,flex+tilt+heading traj + stats,logreg_C1,delta,4,85
+1.0,140,0.852,27,0.926,B,flex+tilt+heading traj + stats,lda_shrink,delta,4,85
+0.993,140,0.889,27,0.941,B,flex+tilt+heading traj + stats,extratrees,delta,4,85
+1.0,140,0.741,27,0.87,B,flex+tilt+heading traj + stats,svm_rbf_C10,delta,4,85
+0.907,140,0.556,27,0.731,B,flex+tilt trajectory,logreg_C1,delta,8,64
+0.943,140,0.63,27,0.786,B,flex+tilt trajectory,lda_shrink,delta,8,64
+0.936,140,0.741,27,0.838,B,flex+tilt trajectory,extratrees,delta,8,64
+0.907,140,0.556,27,0.731,B,flex+tilt trajectory,svm_rbf_C10,delta,8,64
+0.986,140,0.741,27,0.863,B,flex+tilt traj + movement stats,logreg_C1,delta,8,101
+0.993,140,0.852,27,0.922,B,flex+tilt traj + movement stats,lda_shrink,delta,8,101
+0.986,140,0.815,27,0.9,B,flex+tilt traj + movement stats,extratrees,delta,8,101
+0.971,140,0.667,27,0.819,B,flex+tilt traj + movement stats,svm_rbf_C10,delta,8,101
+0.993,140,0.815,27,0.904,B,flex+tilt+heading traj + stats,logreg_C1,delta,8,133
+1.0,140,0.889,27,0.944,B,flex+tilt+heading traj + stats,lda_shrink,delta,8,133
+1.0,140,0.852,27,0.926,B,flex+tilt+heading traj + stats,extratrees,delta,8,133
+1.0,140,0.815,27,0.907,B,flex+tilt+heading traj + stats,svm_rbf_C10,delta,8,133
+0.907,140,0.593,27,0.75,B,flex+tilt trajectory,logreg_C1,delta,12,96
+0.936,140,0.63,27,0.783,B,flex+tilt trajectory,lda_shrink,delta,12,96
+0.936,140,0.704,27,0.82,B,flex+tilt trajectory,extratrees,delta,12,96
+0.893,140,0.519,27,0.706,B,flex+tilt trajectory,svm_rbf_C10,delta,12,96
+0.979,140,0.704,27,0.841,B,flex+tilt traj + movement stats,logreg_C1,delta,12,133
+0.993,140,0.852,27,0.922,B,flex+tilt traj + movement stats,lda_shrink,delta,12,133
+0.993,140,0.852,27,0.922,B,flex+tilt traj + movement stats,extratrees,delta,12,133
+0.979,140,0.667,27,0.823,B,flex+tilt traj + movement stats,svm_rbf_C10,delta,12,133
+0.986,140,0.778,27,0.882,B,flex+tilt+heading traj + stats,logreg_C1,delta,12,181
+1.0,140,0.889,27,0.944,B,flex+tilt+heading traj + stats,lda_shrink,delta,12,181
+0.993,140,0.852,27,0.922,B,flex+tilt+heading traj + stats,extratrees,delta,12,181
+0.993,140,0.778,27,0.885,B,flex+tilt+heading traj + stats,svm_rbf_C10,delta,12,181
+0.943,140,0.63,27,0.786,B,flex+tilt trajectory,logreg_C1,ratio,4,32
+0.936,140,0.63,27,0.783,B,flex+tilt trajectory,lda_shrink,ratio,4,32
+0.943,140,0.778,27,0.86,B,flex+tilt trajectory,extratrees,ratio,4,32
+0.929,140,0.63,27,0.779,B,flex+tilt trajectory,svm_rbf_C10,ratio,4,32
+0.979,140,0.778,27,0.878,B,flex+tilt traj + movement stats,logreg_C1,ratio,4,69
+0.993,140,0.852,27,0.922,B,flex+tilt traj + movement stats,lda_shrink,ratio,4,69
+0.986,140,0.852,27,0.919,B,flex+tilt traj + movement stats,extratrees,ratio,4,69
+0.979,140,0.741,27,0.86,B,flex+tilt traj + movement stats,svm_rbf_C10,ratio,4,69
+0.993,140,0.815,27,0.904,B,flex+tilt+heading traj + stats,logreg_C1,ratio,4,85
+1.0,140,0.889,27,0.944,B,flex+tilt+heading traj + stats,lda_shrink,ratio,4,85
+1.0,140,0.926,27,0.963,B,flex+tilt+heading traj + stats,extratrees,ratio,4,85
+1.0,140,0.741,27,0.87,B,flex+tilt+heading traj + stats,svm_rbf_C10,ratio,4,85
+0.936,140,0.556,27,0.746,B,flex+tilt trajectory,logreg_C1,ratio,8,64
+0.936,140,0.63,27,0.783,B,flex+tilt trajectory,lda_shrink,ratio,8,64
+0.943,140,0.667,27,0.805,B,flex+tilt trajectory,extratrees,ratio,8,64
+0.921,140,0.556,27,0.738,B,flex+tilt trajectory,svm_rbf_C10,ratio,8,64
+0.986,140,0.741,27,0.863,B,flex+tilt traj + movement stats,logreg_C1,ratio,8,101
+0.993,140,0.852,27,0.922,B,flex+tilt traj + movement stats,lda_shrink,ratio,8,101
+0.986,140,0.852,27,0.919,B,flex+tilt traj + movement stats,extratrees,ratio,8,101
+0.986,140,0.704,27,0.845,B,flex+tilt traj + movement stats,svm_rbf_C10,ratio,8,101
+0.993,140,0.815,27,0.904,B,flex+tilt+heading traj + stats,logreg_C1,ratio,8,133
+1.0,140,0.889,27,0.944,B,flex+tilt+heading traj + stats,lda_shrink,ratio,8,133
+1.0,140,0.852,27,0.926,B,flex+tilt+heading traj + stats,extratrees,ratio,8,133
+1.0,140,0.852,27,0.926,B,flex+tilt+heading traj + stats,svm_rbf_C10,ratio,8,133
+0.936,140,0.593,27,0.764,B,flex+tilt trajectory,logreg_C1,ratio,12,96
+0.943,140,0.667,27,0.805,B,flex+tilt trajectory,lda_shrink,ratio,12,96
+0.943,140,0.741,27,0.842,B,flex+tilt trajectory,extratrees,ratio,12,96
+0.914,140,0.519,27,0.716,B,flex+tilt trajectory,svm_rbf_C10,ratio,12,96
+0.979,140,0.704,27,0.841,B,flex+tilt traj + movement stats,logreg_C1,ratio,12,133
+0.993,140,0.852,27,0.922,B,flex+tilt traj + movement stats,lda_shrink,ratio,12,133
+0.993,140,0.889,27,0.941,B,flex+tilt traj + movement stats,extratrees,ratio,12,133
+0.986,140,0.704,27,0.845,B,flex+tilt traj + movement stats,svm_rbf_C10,ratio,12,133
+0.986,140,0.815,27,0.9,B,flex+tilt+heading traj + stats,logreg_C1,ratio,12,181
+1.0,140,0.889,27,0.944,B,flex+tilt+heading traj + stats,lda_shrink,ratio,12,181
+1.0,140,0.852,27,0.926,B,flex+tilt+heading traj + stats,extratrees,ratio,12,181
+0.993,140,0.815,27,0.904,B,flex+tilt+heading traj + stats,svm_rbf_C10,ratio,12,181

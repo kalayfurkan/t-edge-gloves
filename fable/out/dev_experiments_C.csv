@@ -1,0 +1,22 @@
+p1_new_session,n1,p2_new_person,n2,mean,stage,features,model,flex_mode,k,n_features
+1.0,140,0.889,27,0.944,C,base,lda_shrink,ratio,8,133
+0.971,140,0.926,27,0.949,C,base,lda_shrink=0.05,ratio,8,133
+1.0,140,0.889,27,0.944,C,base,lda_shrink=0.2,ratio,8,133
+1.0,140,0.889,27,0.944,C,base,lda_shrink=0.5,ratio,8,133
+1.0,140,0.852,27,0.926,C,base,extratrees seed 0,ratio,8,133
+0.993,140,0.852,27,0.922,C,base,extratrees seed 1,ratio,8,133
+0.993,140,0.852,27,0.922,C,base,extratrees seed 2,ratio,8,133
+1.0,140,0.889,27,0.944,C,base,lda+extratrees seed 0,ratio,8,133
+1.0,140,0.889,27,0.944,C,base,lda+extratrees seed 1,ratio,8,133
+1.0,140,0.889,27,0.944,C,base,lda+extratrees seed 2,ratio,8,133
+0.993,140,0.889,27,0.941,C,base + end_flex+end_up+end_head,lda_shrink,ratio,8,145
+0.993,140,0.889,27,0.941,C,base + end_flex+end_up+end_head,lda+extratrees seed 0,ratio,8,145
+1.0,140,0.889,27,0.944,C,base + dur,lda_shrink,ratio,8,134
+1.0,140,0.889,27,0.944,C,base + dur,lda+extratrees seed 0,ratio,8,134
+1.0,140,0.889,27,0.944,C,base + traj_gyr,lda_shrink,ratio,8,157
+1.0,140,0.889,27,0.944,C,base + traj_gyr,lda+extratrees seed 0,ratio,8,157
+1.0,140,0.889,27,0.944,C,base + stat_flex+stat_up,lda_shrink,ratio,8,165
+1.0,140,0.889,27,0.944,C,base + stat_flex+stat_up,lda+extratrees seed 0,ratio,8,165
+0.993,140,0.852,27,0.922,C,"base, flex / calibration range",lda_shrink,ratio,8,133
+0.993,140,0.852,27,0.922,C,"base, flex / calibration range",lda+extratrees seed 0,ratio,8,133
+0.943,140,0.63,27,0.786,C,"raw trajectories (flex, tilt, heading), 40 points",DTW nearest neighbour,ratio,40,480

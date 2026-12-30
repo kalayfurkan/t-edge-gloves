@@ -1,0 +1,18 @@
+group,correct,n,accuracy,ci95_low,ci95_high
+all test recordings,65,68,0.956,0.878,0.985
+person_1 (new session),31,31,1.0,0.89,1.0
+"  person_1, word only seen on other days",20,20,1.0,0.839,1.0
+"  person_1, word also recorded the same evening",11,11,1.0,0.741,1.0
+"person_2 (new session, 2 days after their dev session)",34,37,0.919,0.787,0.972
+"  person_2, word seen once from person_2 in dev",28,28,1.0,0.879,1.0
+"  person_2, word seen only from person_1 in dev",6,9,0.667,0.354,0.879
+"top-3 contains the right word, all",68,68,1.0,0.947,1.0
+"top-3, person_1",31,31,1.0,0.89,1.0
+"top-3, person_2",37,37,1.0,0.906,1.0
+person transfer: trained on person_1 dev only -> person_2 test,31,37,0.838,0.689,0.923
+"NOT CHOSEN: extra trees, all",63,68,0.926,0.839,0.968
+"NOT CHOSEN: extra trees, person_1",31,31,1.0,0.89,1.0
+"NOT CHOSEN: extra trees, person_2",32,37,0.865,0.72,0.941
+"NOT CHOSEN: LDA + extra trees average, all",65,68,0.956,0.878,0.985
+"NOT CHOSEN: LDA + extra trees average, person_1",31,31,1.0,0.89,1.0
+"NOT CHOSEN: LDA + extra trees average, person_2",34,37,0.919,0.787,0.972

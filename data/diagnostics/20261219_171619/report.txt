@@ -1,0 +1,36 @@
+MANUAL OPEN / FIST TEST (button-paced)   20261219_171619
+frames=7476  dropped=1  cycles=10  ADCs: 0x48=ADS1015  0x49=ADS1115
+Each pose is recorded 3 s after your press; the first 1.5 s of each are left out (sensor still settling).
+Hold lengths (s): fist1=2.95  fist2=2.94  fist3=3.01  fist4=2.97  fist5=3.03  fist6=2.99  fist7=2.98  fist8=3.03  fist9=3.01  fist10=3.02  open1=3.04  open2=3.02  open3=3.01  open4=2.96  open5=2.99  open6=2.98  open7=2.94  open8=2.99  open9=3.03  open10=2.97
+
+PER CYCLE (mV, median of each hold)
+  f0 Thumb   [B0]  open :    1965    1962    1974    1970    1979    1972    1972    1967    1971    1977
+                   fist :    1922    1936    1933    1931    1929    1933    1921    1939    1934    1928
+                   step :     -44     -27     -41     -39     -50     -40     -50     -28     -37     -48
+  f1 Index   [A1]  open :    1538    1530    1525    1523    1535    1538    1521    1540    1548    1541
+                   fist :    1371    1370    1365    1354    1354    1346    1341    1353    1346    1349
+                   step :    -167    -160    -160    -169    -181    -192    -180    -187    -202    -192
+  f2 Middle  [A0]  open :    1308    1330    1287    1317    1328    1314    1303    1330    1319    1238
+                   fist :    1079    1117    1087    1130    1092    1096    1089    1084    1112    1005
+                   step :    -229    -213    -200    -187    -236    -218    -214    -246    -207    -233
+  f3 Ring    [A2]  open :    1481    1412    1457    1382    1379    1407    1449    1422    1403    1395
+                   fist :    1286    1275    1273    1204    1258    1208    1196    1163    1192    1236
+                   step :    -195    -137    -184    -178    -121    -199    -254    -259    -211    -159
+  f4 Pinky   [A3]  open :    1704    1705    1705    1706    1713    1718    1706    1715    1709    1717
+                   fist :    1505    1512    1510    1513    1512    1518    1519    1517    1516    1521
+                   step :    -199    -193    -195    -193    -201    -200    -187    -198    -193    -196
+
+SUMMARY
+  Finger     step avg    first->last  open drift  open spread  fist spread  margin   verdict
+  f0 Thumb        -40     -44 ->  -48         +11           16           17     27%   BORDERLINE
+  f1 Index       -179    -167 -> -192          +3           27           30     78%   RELIABLE
+  f2 Middle      -218    -229 -> -233         -70           92          125     15%   BORDERLINE
+  f3 Ring        -190    -195 -> -159         -86          102          123     30%   BORDERLINE
+  f4 Pinky       -196    -199 -> -196         +13           14           16     88%   RELIABLE
+
+  step = fist minus the open hold before it.  first->last = first and last step (does it shrink?).
+  open drift = last open - first open: the fabric settling shows up here.
+  spread = largest difference between repeats (small = repeatable).
+  margin = gap between the worst open and the worst fist (100 ms averages, settled part) / step.
+           50%+ RELIABLE, 0-50% BORDERLINE, below 0 open and fist OVERLAP.
+  WRONG-WAY JUMPS: the value jumped past the open level in the direction bending never goes.
