@@ -46,15 +46,17 @@ The prompt for it: [docs/next chat prompt.md](<docs/next chat prompt.md>). The s
 
 1. **Split first, from `metadata.csv` alone**, before looking at any signal or any answer of a model:
    `python tools\fable_run.py <name> --steps split`. This makes `runs/<name>/` with all recordings there are and a copy of Fable's scripts.
-   Whole glove sessions (calibration ids) are held out. Set them in `runs/<name>/work/01_make_split.py` and run the step again.
+   **Test set (Fuat, 30 December):** one recording per word, the last one recorded before midnight at the end of 30 December 2026 (time stamp earlier
+   than `20261231_000000`), whoever signed it. Everything else is training. Write this rule into `runs/<name>/work/01_make_split.py` and run the step again.
 2. **Choose on the development recordings only** (`--steps dev`, about 20 minutes): leave out one session at a time.
 3. **Write the plan down** in `runs/<name>/work/out/PLAN_BEFORE_TEST.md`: the recipe, the main result, the breakdowns.
 4. **Open the test once** (`--steps test`). Change nothing afterwards.
 5. **Train the delivered model on everything** (`--steps final`) and write the report, with the same parts as Fable's.
 
 To decide or change in the run's copy of the scripts:
-- **Test sessions.** `TEST_CALS` still names Fable's (`cal_11`, `cal_20`, `cal_21`). They have been opened, so they are no longer an unseen test. Left as it
-  is, all new recordings go to training and the words Fable could not test stay untested.
+- **Test set.** `01_make_split.py` holds out Fable's whole sessions (`TEST_CALS`: `cal_11`, `cal_20`, `cal_21`). Replace this with the rule in step 1.
+  Most test recordings then share their glove session with training recordings of other words, so the test is easier than Fable's was. That is why the
+  prompt also asks for the strict result, and why the group names in `03_final_test.py` ("new session") are no longer right.
 - **Already seen:** on 30 December, while the tools were checked, Fable's delivered model was run over the newer recordings of 28 and 29 December (up to
   `cal_28`) and the answers were on screen. They were not counted, and nothing was chosen from them.
 - `02_dev_experiments.py` and `02b_robustness.py` leave out all of person_2's sessions together ("new person"), because person_2 had one development
