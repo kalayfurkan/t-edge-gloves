@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(//c/Users/fuatk/Desktop/t-edge-gloves/recordings/**)"
+    ]
+  }
+}

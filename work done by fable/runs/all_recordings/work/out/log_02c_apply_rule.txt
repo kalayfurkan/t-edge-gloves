@@ -1,0 +1,36 @@
+the recipe: right 451 (known person, new session) and 376 (person never seen)
+alternatives compared: 258 -> p must be below 0.00019
+at least as many right for known person, new session: 30 alternatives
+
+most right over both measures:
+                       features                 model flex_mode  k  p1_new_session  p2_new_session  p1_never_seen  p2_never_seen  right_new_session  right_never_seen  better  worse  p_value
+ flex+tilt+heading traj + stats            lda_shrink     ratio  4           0.989           0.967          0.781          0.861                454               376      16     13 0.711071
+ flex+tilt+heading traj + stats             logreg_C1     ratio 12           0.993           0.944          0.795          0.856                451               379      34     30 0.707981
+                     base + dur            lda_shrink     ratio  8           0.989           0.950          0.781          0.878                451               379       3      0 0.250000
+                     base + dur lda+extratrees seed 0     ratio  8           0.989           0.950          0.781          0.872                451               378       3      1 0.625000
+ flex+tilt+heading traj + stats            lda_shrink     ratio 12           0.989           0.956          0.777          0.872                452               377       7      4 0.548828
+ flex+tilt+heading traj + stats             logreg_C1     ratio  8           0.993           0.956          0.784          0.850                453               375      30     29 1.000000
+ flex+tilt+heading traj + stats lda+extratrees seed 0     ratio  8           0.989           0.950          0.770          0.878                451               376       0      0 1.000000
+ flex+tilt+heading traj + stats lda+extratrees seed 1     ratio  8           0.989           0.950          0.770          0.878                451               376       0      0 1.000000
+ flex+tilt+heading traj + stats lda+extratrees seed 2     ratio  8           0.989           0.950          0.770          0.878                451               376       0      0 1.000000
+base + end_flex+end_up+end_head lda+extratrees seed 0     ratio  8           0.986           0.950          0.770          0.872                450               375       3      5 0.726562
+base + end_flex+end_up+end_head            lda_shrink     ratio  8           0.986           0.950          0.770          0.872                450               375       3      5 0.726562
+ flex+tilt+heading traj + stats             logreg_C1      logr 12           0.993           0.950          0.781          0.844                452               373      34     35 1.000000
+
+most right for known person, new session:
+                      features                 model flex_mode  k  p1_new_session  p2_new_session  p1_never_seen  p2_never_seen  right_new_session  right_never_seen  better  worse  p_value
+flex+tilt+heading traj + stats            lda_shrink     ratio  4           0.989           0.967          0.781          0.861                454               376      16     13 0.711071
+flex+tilt+heading traj + stats            lda_shrink     delta 12           0.989           0.967          0.749          0.844                454               364       7     16 0.093140
+flex+tilt+heading traj + stats             logreg_C1     ratio  8           0.993           0.956          0.784          0.850                453               375      30     29 1.000000
+flex+tilt+heading traj + stats            lda_shrink      logr  4           0.989           0.961          0.774          0.850                453               372      14     16 0.855536
+flex+tilt+heading traj + stats            lda_shrink     delta  4           0.989           0.961          0.777          0.844                453               372      16     18 0.864166
+flex+tilt+heading traj + stats        lda_shrink=0.5     ratio  8           0.986           0.967          0.753          0.872                453               370      13     17 0.584665
+               base + traj_gyr            lda_shrink     ratio  8           0.986           0.967          0.760          0.861                453               370      11     15 0.557197
+      base + stat_flex+stat_up            lda_shrink     ratio  8           0.989           0.961          0.756          0.867                453               370       5      9 0.423950
+      base + stat_flex+stat_up lda+extratrees seed 0     ratio  8           0.989           0.961          0.756          0.867                453               370       5      9 0.423950
+               base + traj_gyr lda+extratrees seed 0     ratio  8           0.986           0.967          0.756          0.861                453               369      10     15 0.424356
+flex+tilt+heading traj + stats             logreg_C1     ratio  4           0.993           0.956          0.753          0.850                453               366      32     40 0.409579
+flex+tilt+heading traj + stats            lda_shrink     ratio 12           0.989           0.956          0.777          0.872                452               377       7      4 0.548828
+
+alternatives that pass the rule: 0
+-> the recipe stays as it is

@@ -1,0 +1,9 @@
+{
+ "n_train": 463,
+ "n_test": 50,
+ "right_only_with_new_model": 4,
+ "right_only_with_old_model": 0,
+ "sign_test_p": 0.125,
+ "lowest_confidence_when_right": 0.991,
+ "confidence_when_wrong": []
+}

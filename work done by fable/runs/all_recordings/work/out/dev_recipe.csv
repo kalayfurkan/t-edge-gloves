@@ -1,0 +1,17 @@
+measure,person,right,n,accuracy
+new_session,person_1,280,283,0.989
+new_session,person_2,171,180,0.95
+never_seen,person_1,218,283,0.77
+never_seen,person_2,158,180,0.878
+new_day,person_1,269,283,0.951
+new_day,person_2,167,180,0.928
+"new_session, labels shuffled (seed 0)",both,8,463,0.017
+"never_seen, labels shuffled (seed 0)",both,15,463,0.032
+"new_session, labels shuffled (seed 1)",both,15,463,0.032
+"never_seen, labels shuffled (seed 1)",both,8,463,0.017
+"new_session, labels shuffled (seed 2)",both,8,463,0.017
+"never_seen, labels shuffled (seed 2)",both,12,463,0.026
+"new_session, labels shuffled (seed 3)",both,10,463,0.022
+"never_seen, labels shuffled (seed 3)",both,9,463,0.019
+"new_session, labels shuffled (seed 4)",both,9,463,0.019
+"never_seen, labels shuffled (seed 4)",both,10,463,0.022

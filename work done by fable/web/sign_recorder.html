@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>T-Edge: try Fable's model</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0f1216; --panel:#171b21; --line:#2a3039; --text:#e6e9ee; --muted:#8b94a3; --ok:#4ade80; --warn:#fbbf24; --bad:#f87171; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, "Segoe UI", sans-serif; }
+  body { display: grid; grid-template-rows: auto 1fr; }
+  header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  button, input[type=text], select { background: #232a33; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit; }
+  button { cursor: pointer; }
+  button:hover { background: #2c3440; }
+  button.primary { background: #1e6fd9; border-color: #1e6fd9; }
+  button.green { background: #16a34a; border-color: #16a34a; }
+  button.red { background: #b91c1c; border-color: #b91c1c; }
+  button.on { background: #2e7d32; border-color: #2e7d32; }
+  button:disabled { opacity: .45; cursor: default; }
+  button.icon { display: inline-flex; align-items: center; justify-content: center; padding: 6px 9px; }
+  #toast { display: none; position: absolute; left: 50%; bottom: 48px; transform: translateX(-50%); z-index: 3; max-width: 80%; background: rgba(15,18,22,.95);
+    border: 1px solid var(--warn); border-radius: 8px; padding: 7px 12px; font-size: 13px; pointer-events: none; }
+  #videoBox { display: none; position: absolute; right: 12px; top: 12px; z-index: 2; width: min(320px, 45%); background: rgba(15,18,22,.93);
+    border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+  #videoBox .row { justify-content: space-between; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+  #videoBox button { padding: 0 7px; }
+  #videoBox video { width: 100%; display: block; border-radius: 6px; background: #000; }
+  #videoBox .row > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #videoRate { padding: 1px 4px; font-size: 12px; }
+  #wordPick { flex: 1; min-width: 0; }
+  #wordBtn { width: 100%; display: flex; align-items: center; gap: 8px; text-align: left; }
+  #wordBtn .w, #wordList .w { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #wordBtn.empty .w { color: var(--muted); }
+  #wordBtn svg { flex-shrink: 0; color: var(--muted); }
+  .count { flex-shrink: 0; min-width: 24px; padding: 0 7px; border-radius: 10px; background: #323b47; color: #c7cdd6; font-size: 12px; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+  #wordList { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 5; max-height: 320px; overflow: auto; padding: 4px;
+    background: #1b2027; border: 1px solid #3a4350; border-radius: 8px; box-shadow: 0 10px 28px rgba(0,0,0,.5); }
+  #wordList .head { display: flex; justify-content: space-between; padding: 4px 8px; color: var(--muted); font-size: 12px; }
+  #wordList .opt { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 5px; cursor: pointer; }
+  #wordList .opt.cur { background: #1e3a5f; }
+  #wordList .opt.at { background: #2c3440; }
+  #wordList .opt.cur.at { background: #27496f; }
+  #status { margin-left: auto; color: var(--muted); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; min-height: 0; }
+  #left { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+  #chartBox { border-top: 1px solid var(--line); padding: 6px 10px 8px; }
+  #chartBox .row { font-size: 12px; }
+  #fingerCv { width: 100%; height: 210px; display: block; background: #12161b; border-radius: 4px; margin-top: 4px; cursor: crosshair; }
+  #view { position: relative; min-height: 0; }
+  #view canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  #hud { position: absolute; left: 12px; bottom: 10px; color: var(--muted); font-size: 12px; pointer-events: none; }
+  #banner { display: none; position: absolute; left: 12px; top: 12px; background: rgba(15,18,22,.93); z-index: 2;
+    border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; text-align: left; max-width: calc(100% - 24px); }
+  #bannerTitle { font-size: 14px; font-weight: 700; }
+  #bannerText { color: #c7cdd6; font-size: 12px; max-width: 280px; margin-top: 2px; white-space: pre-line; }
+  #calNote { display: none; position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 1; background: rgba(69,26,3,.95);
+    border: 1px solid var(--warn); border-radius: 10px; padding: 8px 12px; font-size: 14px; font-weight: 600; text-align: center; }
+  #calNote button { margin-left: 8px; }
+  .imucal { display: flex; gap: 6px; margin-top: 4px; }
+  .imucal span { flex: 1; text-align: center; border-radius: 5px; padding: 3px 0; font-size: 12px; font-weight: 600; background: #232a33; }
+  #bannerPre { display: none; text-align: left; margin: 8px 0 0; font: 12px/1.45 ui-monospace, Consolas, monospace; color: #e2e8f0; }
+  #bannerBtns { margin-top: 6px; display: flex; gap: 5px; justify-content: flex-start; flex-wrap: wrap; }
+  #bannerBtns button { font-size: 12px; padding: 3px 9px; }
+  aside { border-left: 1px solid var(--line); overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+  .panel h2 { font-size: 12px; font-weight: 600; margin: 0 0 8px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .finger { display: grid; grid-template-columns: 96px 1fr 40px; gap: 8px; align-items: center; margin: 4px 0; font-size: 13px; }
+  .bar { height: 12px; background: #232a33; border-radius: 4px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; }
+  #takes { max-height: 260px; overflow: auto; margin-top: 8px; }
+  .word { margin-top: 6px; }
+  .word > b { color: var(--muted); font-size: 12px; }
+  .word.picked > b { color: var(--ok); }
+  .take { display: flex; justify-content: space-between; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .take:hover { background: #232a33; }
+  .take.sel { background: #1e3a5f; }
+  .take span { color: var(--muted); }
+  .take .tk-text { flex: 1; display: flex; justify-content: space-between; gap: 8px; min-width: 0; }
+  .take .tk-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .take .tk-text .tk-when { color: var(--text); flex-shrink: 0; overflow: visible; }
+  #speedCv { width: 100%; height: 70px; display: block; background: #12161b; border-radius: 4px; margin-top: 6px; }
+  #seek { width: 100%; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  td { padding: 3px 4px; border-bottom: 1px solid var(--line); }
+  td:first-child { color: var(--muted); }
+  td.num { text-align: right; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  label.chk { display: flex; gap: 6px; align-items: center; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <button id="btnBle" class="primary icon" title="Connect Bluetooth" aria-label="Connect Bluetooth"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/></svg></button>
+  <button id="btnConnect" title="With the USB cable">Connect USB</button>
+  <button id="btnDisconnect" disabled>Disconnect</button>
+  <button id="btnGuided" class="green" title="5 rounds of open hand + fist: calibrates the fingers and the sensor axes together. Later rounds weigh more.">Calibrate (5 rounds)</button>
+  <button id="btnThumb" title="5 rounds of thumb open + thumb folded (with the other 4 fingers straight): updates only the thumb and keeps the other 4 fingers and sensor axes.">Calibrate thumb</button>
+  <button id="btnLastCal" disabled title="No saved calibration yet">Use last calibration</button>
+  <button id="btnOpen" title="Fingers only: open hand, fingers straight, hold still 1.5 s">Open hand</button>
+  <button id="btnClosed" title="Tight fist, hold still 2 s">Fist</button>
+  <button id="btnGraph" title="Show or hide the finger graph under the 3D hand">Hide finger graph</button>
+  <button id="btnHead" title="Press while the fingers point forward: sets forward and puts the hand back in the centre">Reset heading</button>
+  <span id="status">Not connected</span>
+</header>
+<main>
+  <div id="left">
+  <div id="view">
+    <div id="hud">Drag: rotate · Right-drag or Shift+drag: move · Wheel: zoom · Double-click: reset · Space: start / stop</div>
+    <div id="toast" role="status"></div>
+    <div id="videoBox"><div class="row"><span id="videoName"></span><select id="videoRate" title="Video speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option></select><button id="videoClose" title="Close the video">✕</button></div><video id="signVideo" controls controlslist="nodownload noremoteplayback" disablepictureinpicture muted loop autoplay playsinline></video></div>
+    <div id="calNote">Fingers do not move yet: calibrate first.<button class="green" onclick="guidedStart()">Calibrate</button></div>
+    <div id="banner">
+      <div id="bannerTitle"></div>
+      <div id="bannerText"></div>
+      <pre id="bannerPre"></pre>
+      <div id="bannerBtns"></div>
+    </div>
+    <div style="position:absolute; right:12px; bottom:8px; display:flex; gap:6px">
+      <button onclick="viewPreset(2.35, 0.45)">3/4</button>
+      <button onclick="viewPreset(0, 0.35)">Behind (your view)</button>
+      <button onclick="viewPreset(Math.PI, 0.15)">Front (mirror)</button>
+      <button onclick="viewPreset(Math.PI / 2, 0.05)">Side</button>
+    </div>
+  </div>
+  <div id="chartBox">
+    <div class="row">
+      <b style="font-size:12px; color:var(--muted)">FINGERS (mV)</b>
+      <select id="chKind"><option value="med">170 ms median (drives the hand)</option><option value="raw">raw</option></select>
+      <select id="chScale"><option value="auto">auto scale</option><option value="100">100 mV</option><option value="200">200 mV</option><option value="400">400 mV</option><option value="800">800 mV</option></select>
+      <label class="chk"><input type="checkbox" id="chCal" checked> calibration open/fist lines</label>
+      <span class="hint" style="margin:0">Live: last 6 s. Recording: whole take, click to seek.</span>
+    </div>
+    <div class="row" id="showRow" style="margin-top:4px" title="Display only: every take still records all five fingers">
+      <span class="hint" style="margin:0">Show:</span>
+    </div>
+    <canvas id="fingerCv"></canvas>
+  </div>
+  </div>
+  <aside>
+    <section class="panel">
+      <h2>Try Fable's model</h2>
+      <div class="row" style="position:relative">
+        <button id="btnVideo" class="icon" title="Show the video of this sign" aria-label="Show the video of this sign"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="M16 10.5l6-4v11l-6-4"/></svg></button>
+        <select id="wordSel" hidden></select>
+        <div id="wordPick">
+          <button id="wordBtn" class="empty" aria-haspopup="listbox" aria-expanded="false" aria-controls="wordList"><span class="w">Pick a word</span><span class="count" style="display:none"></span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div id="wordList" role="listbox"></div>
+        </div>
+        <input type="text" id="wordNew" list="signList" placeholder="or type a sign" style="flex:1; min-width:0">
+        <datalist id="signList"></datalist>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="btnRec" class="green" style="flex:1; font-size:16px; padding:9px">● Start</button>
+      </div>
+      <div class="hint" id="recHint"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Playback</h2>
+      <div class="row">
+        <button id="btnPlay" disabled>▶ Play</button>
+        <button id="btnReplay" disabled title="Play the take again from the start">↻ Replay</button>
+        <select id="rate"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option></select>
+        <label class="chk"><input type="checkbox" id="optLoop"> Loop</label>
+        <button id="btnLive" disabled>Back to live</button>
+      </div>
+      <input type="range" id="seek" min="0" max="1000" value="0" disabled>
+      <div class="hint" id="playInfo">No recording selected.</div>
+      <div class="hint" id="guessInfo"></div>
+      <canvas id="speedCv"></canvas>
+      <div class="hint">Speed (m/s) over the recording. Vertical line = now.</div>
+      <div id="takes"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Fingers (0 open, 1 closed) · median 170 ms</h2>
+      <div class="row" style="margin-bottom:6px">
+        <span class="hint" style="margin:0">Fingers:</span>
+        <select id="mrSel">
+          <option value="five">5 fingers, each its own sensor</option>
+          <option value="avg">4 fingers: middle+ring = average</option>
+          <option value="ring">4 fingers: middle+ring = ring only</option>
+          <option value="mid">4 fingers: middle+ring = middle only</option>
+        </select>
+      </div>
+      <div id="fingers"></div>
+      <div class="hint" id="mrRaw"></div>
+      <div class="hint" id="calState"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Voltages (mV)</h2>
+      <table id="voltTbl">
+        <tr><th style="text-align:left">Finger</th><th class="num">Live</th><th class="num">Open</th><th class="num">Fist</th><th class="num">Range</th></tr>
+      </table>
+      <div class="hint">Live = 170 ms median of the sensor. Open / Fist = calibration values, Range = open − fist.</div>
+    </section>
+
+    <section class="panel">
+      <h2>Motion</h2>
+      <table>
+        <tr><td>Speed</td><td class="num" id="speed">–</td></tr>
+        <tr><td>Path length (recording)</td><td class="num" id="pathLen">–</td></tr>
+        <tr><td>BNO055 calibration (SGAM)</td><td class="num" id="sgam">–</td></tr>
+      </table>
+      <div class="imucal"><span id="calS">Sys –</span><span id="calG">Gyro –</span><span id="calA">Accel –</span><span id="calM">Mag –</span></div>
+      <div class="hint" id="imuHint"></div>
+      <table style="margin-top:6px">
+        <tr><td>Data rate</td><td class="num" id="rateHz">–</td></tr>
+        <tr><td title="How far the page is behind the board: grows if frames pile up unprocessed">Data delay (page behind board)</td><td class="num" id="lagMs">–</td></tr>
+        <tr><td title="Lower is lighter for the computer. Recording always keeps every reading.">3D drawing rate</td><td class="num"><span id="fps">–</span>
+          <select id="fpsMax" title="Highest drawing rate. It can never pass your screen's own rate." style="margin-left:6px; padding:1px 4px"><option value="15">max 15</option><option value="30">max 30</option><option value="60">max 60</option><option value="120">max 120</option><option value="0">screen's rate</option></select></td></tr>
+      </table>
+      <div class="row" style="margin-top:6px">
+        <label class="chk"><input type="checkbox" id="optTrail" checked> Show path</label>
+        <label class="chk"><input type="checkbox" id="optMove" checked> Move the hand</label>
+      </div>
+      <div class="hint">The hand follows the path computed from the acceleration (1 grid square = 10 cm). Live, the hand
+        drifts slowly back to the centre (<b>Reset heading</b> puts it there at once). A replay shows the recorded path
+        as it was, without centring; it is corrected only by assuming the hand is still at the start and at the end,
+        so hold still for a moment when you start and stop a recording.</div>
+    </section>
+
+  </aside>
+</main>
+
+<script src="three.min.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const CH_NAMES = ["A0", "A1", "A2", "A3", "B0", "B1", "B2", "B3"];
+const READ_FAIL = -999999;
+const MEDIAN_MS = 170;          // median window from flex_diag (project decision)
+const MAX_REC_S = 10;           // a take stops on its own after this
+const TOL_OPEN = 0.05;          // open-end tolerance: u below this shows as fully open
+const SC = 10;                  // 1 m = 10 units (1 unit = 10 cm)
+// Sensor order in data: 0 thumb, 1 index, 2 middle, 3 ring, 4 pinky.
+// mrSel picks how the fingers drive the hand on screen: "five" = every finger its own sensor (m0..m4),
+// otherwise ONE middle+ring finger. Every file keeps m0..m4 and the three variants (mr_avg, mr_ring, mr_mid),
+// so any mode can be rebuilt from any take later.
+const MR = { five: "5 fingers, each its own sensor", avg: "average of middle and ring", ring: "ring only", mid: "middle only" };
+const ROWS4 = [["Thumb", "#ef4444"], ["Index", "#f59e0b"], ["Middle+ring", "#10b981"], ["Pinky", "#a855f7"]];
+const ROWS5 = [["Thumb", "#ef4444"], ["Index", "#f59e0b"], ["Middle", "#10b981"], ["Ring", "#06b6d4"], ["Pinky", "#a855f7"]];
+let mrMode = "five";
+try { const m = localStorage.getItem("tedge_mr_mode"); if (MR[m]) mrMode = m; } catch (e) {}
+
+const logLine = s => console.log(s);   // routine messages: only in the browser's console (F12)
+let toastTimer = null;
+function notice(s) {   // something the user should see: shown for a few seconds over the 3D view
+  logLine(s);
+  $("toast").textContent = s; $("toast").style.display = "block";
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $("toast").style.display = "none"; }, 5000);
+}
+const pad = (n, k = 2) => String(n).padStart(k, "0");
+function stampNice(s) { const m = /(\d{4})(\d\d)(\d\d)_(\d\d)(\d\d)(\d\d)/.exec(s); return m ? `${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}:${m[6]}` : s; }
+const cleanWord = w => (w || "").trim().replace(/[^\p{L}\p{N}_-]+/gu, "_").replace(/^_+|_+$/g, "");
+function median(a) { const s = [...a].sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : 0.5 * (s[h - 1] + s[h]); }
+
+// ======================================================================== quaternion helpers
+const qmul = (a, b) => [
+  a[0]*b[0] - a[1]*b[1] - a[2]*b[2] - a[3]*b[3], a[0]*b[1] + a[1]*b[0] + a[2]*b[3] - a[3]*b[2],
+  a[0]*b[2] - a[1]*b[3] + a[2]*b[0] + a[3]*b[1], a[0]*b[3] + a[1]*b[2] - a[2]*b[1] + a[3]*b[0]];
+const qconj = q => [q[0], -q[1], -q[2], -q[3]];
+function qrot(q, v) {
+  const [w, x, y, z] = q;
+  const tx = 2 * (y * v[2] - z * v[1]), ty = 2 * (z * v[0] - x * v[2]), tz = 2 * (x * v[1] - y * v[0]);
+  return [v[0] + w * tx + (y * tz - z * ty), v[1] + w * ty + (z * tx - x * tz), v[2] + w * tz + (x * ty - y * tx)];
+}
+
+// ======================================================================== calibration
+// Nothing is applied when the page opens: an old calibration could belong to another person or another fit.
+// "Use last calibration" loads the newest one: from this browser or from the newest recording on disk.
+let fmap = [4, 1, 0, 2, 3];
+const cal = { open: null, closed: null, source: "", rounds: null, time: null, reused: false };
+const mount = { B: [1, 0, 0, 0], source: "default" };
+let headQ = [1, 0, 0, 0];
+let lastCal = null;   // { v_open, v_closed, rounds, map, t, who, mount_B, head_q }
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const niceTime = iso => { const d = new Date(iso); return isNaN(d) ? "time unknown" : `${d.getDate()} ${MONTHS[d.getMonth()]} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const validCal = c => c && [c.v_open, c.v_closed].every(a => Array.isArray(a) && a.length === 5 && a.every(x => Number.isFinite(+x)));
+try {
+  const o = JSON.parse(localStorage.getItem("tedge_cal") || "null");
+  if (validCal(o)) {
+    lastCal = o;
+    if (!o.mount_B) { const m = JSON.parse(localStorage.getItem("tedge_mount") || "null"); if (m && m.B) o.mount_B = m.B; }
+    if (!o.head_q) { const h = JSON.parse(localStorage.getItem("tedge_rec_head") || "null"); if (Array.isArray(h) && h.length === 4) o.head_q = h; }
+  }
+} catch (e) {}
+function saveCal() {   // after a finished calibration
+  cal.time = new Date().toISOString(); cal.reused = false;
+  lastCal = { v_open: cal.open, v_closed: cal.closed, rounds: cal.rounds, map: fmap.map(i => CH_NAMES[i]).join(","), t: cal.time,
+              mount_B: mount.B, head_q: headQ };
+  try { localStorage.setItem("tedge_cal", JSON.stringify(lastCal)); } catch (e) {}
+  showLastCal();
+}
+function showLastCal() {
+  const b = $("btnLastCal"); b.disabled = !lastCal;
+  b.textContent = lastCal ? `Use last calibration (${niceTime(lastCal.t)})` : "Use last calibration";
+  b.title = lastCal ? `Made ${niceTime(lastCal.t)}${lastCal.who ? " by " + lastCal.who : ""}. Good after a lost connection, as long as the glove stayed on.` : "No saved calibration yet";
+}
+async function findLastCal() {   // the calibration stored with the newest recording, if it is newer than the one in this browser
+  if (!SERVER.on) return;
+  let best = null;
+  for (const [w, fs] of Object.entries(LIB.words)) for (const f of fs) { const st = (/(\d{8}_\d{6})\.csv$/.exec(f) || [])[1]; if (st && (!best || st > best.st)) best = { st, w, f }; }
+  if (!best) return;
+  try {
+    const m = await (await fetch(`/rec/${encodeURIComponent(best.w)}/${encodeURIComponent(best.f.replace(/\.csv$/, ".json"))}`, { cache: "no-store" })).json();
+    if (validCal(m) && (!lastCal || new Date(m.cal_time || m.timestamp) > new Date(lastCal.t))) lastCal = { v_open: m.v_open, v_closed: m.v_closed, rounds: m.cal_rounds || null, map: (m.map || []).join(","), t: m.cal_time || m.timestamp, who: m.who || "", mount_B: m.mount_B, head_q: m.head_q };
+  } catch (e) {}
+  showLastCal();
+}
+function useLastCal() {
+  if (!lastCal) return;
+  if (G.active || R.on) { notice("Finish the calibration or the take first."); return; }
+  cal.open = lastCal.v_open.map(Number); cal.closed = lastCal.v_closed.map(Number); cal.rounds = lastCal.rounds || null;
+  cal.time = lastCal.t; cal.reused = true; cal.source = `last calibration, ${niceTime(lastCal.t)}`;
+  const m = (lastCal.map || "").split(",").map(t => CH_NAMES.indexOf(t.trim().toUpperCase()));
+  if (m.length === 5 && m.every(x => x >= 0)) fmap = m;
+  if (Array.isArray(lastCal.mount_B)) { mount.B = lastCal.mount_B; mount.source = "last calibration"; }
+  if (Array.isArray(lastCal.head_q)) headQ = lastCal.head_q;
+  notice(`Using the calibration from ${niceTime(lastCal.t)}${lastCal.who ? " (" + lastCal.who + ")" : ""}. If the hand points the wrong way, press Reset heading.`);
+  const off = calMisfit();
+  if (off.length) showBanner("This calibration does not fit", `${off.join(", ")}: far outside its range now (glove refitted, or a different battery?).\nCalibrate again.`, [["Calibrate (5 rounds)", "green", guidedStart], ["Calibrate thumb", "", thumbCalStart], ["Close", "", hideBanner]]);
+  else hideBanner();
+}
+// fingers whose voltage now is more than one whole open-fist range outside the calibration (signs reach about half a range outside)
+function calMisfit() {
+  if (performance.now() - S.lastRx > 1000) return [];
+  return ROWS5.map(([n], i) => { const u = (cal.open[i] - S.med[i]) / (cal.open[i] - cal.closed[i]); return S.med[i] != null && (u < -1 || u > 2) ? n : null; }).filter(Boolean);
+}
+function askCalibration() {   // shown once data flows after connecting
+  if (cal.open && cal.closed) { logLine("Calibration kept."); return; }
+  if (G.active || R.on) return;
+  const b = [["Calibrate (5 rounds)", "green", guidedStart]];
+  if (lastCal) b.push([`Use last calibration (${niceTime(lastCal.t)})`, "", useLastCal]);
+  showBanner("Glove connected", lastCal ? `Calibrate if you just put the glove on.\nIf it only disconnected and stayed on your hand, the last calibration still fits${lastCal.who ? " (" + lastCal.who + ")" : ""}.` : "Calibrate the fingers before recording.", b);
+}
+
+function flexOf(c, i, v) {   // c: {open, closed}; v: median-filtered volts -> 0..1
+  if (!c.open || !c.closed || v == null) return 0;
+  const span = c.open[i] - c.closed[i];
+  if (Math.abs(span) < 0.02) return 0;
+  const u = (c.open[i] - v) / span;
+  return Math.max(0, Math.min(1, (u - TOL_OPEN) / (1 - TOL_OPEN - 0.03)));
+}
+// f: 5 per-sensor values -> model fingers: 5 as they are ("five"), or 4 [thumb, index, middle+ring, pinky]
+function mrOf(f, mode) { return mode === "ring" ? f[3] : mode === "mid" ? f[2] : (f[2] + f[3]) / 2; }
+const modelFingers = f => mrMode === "five" ? [...f] : [f[0], f[1], mrOf(f, mrMode), f[4]];
+// with 4 fingers the middle and ring fingers of the 3D hand both show the middle+ring value
+const handPose = g => g.length === 5 ? g : [g[0], g[1], g[2], g[2], g[3]];
+
+const capt = { mode: null, t0: 0, samples: null };
+function startCapture(mode) {
+  if (mode === "closed" && !cal.open) { notice("Capture the open hand first."); return; }
+  if (performance.now() - S.lastRx > 1000) { notice("No data coming in."); return; }
+  Object.assign(capt, { mode, t0: performance.now() / 1000, samples: [[], [], [], [], []] });
+  $(mode === "open" ? "btnOpen" : "btnClosed").classList.add("on");
+}
+function captureFrame() {
+  if (!capt.mode) return;
+  const el = performance.now() / 1000 - capt.t0, dur = capt.mode === "open" ? 1.5 : 2.0;
+  if (el > 0.3) for (let i = 0; i < 5; i++) if (S.med[i] != null) capt.samples[i].push(S.med[i]);
+  if (el < dur) return;
+  $(capt.mode === "open" ? "btnOpen" : "btnClosed").classList.remove("on");
+  const vals = capt.samples.map(a => a.length ? median(a) : null);
+  const m = capt.mode; capt.mode = null;
+  if (vals.some(v => v == null)) { notice("Some fingers sent no data."); return; }
+  cal[m] = vals; cal.source = "open + fist buttons"; cal.rounds = null;
+  if (m === "open") cal.closed = null;
+  if (cal.open && cal.closed) {
+    saveCal();
+    notice("Calibration done. Open-fist difference (mV): " + cal.open.map((o, i) => ((o - cal.closed[i]) * 1000).toFixed(0)).join(" / "));
+  } else notice("Open hand captured. Now Fist.");
+}
+
+// ======================================================================== live data
+// D,seq,t_ms,a0,a1,a2,a3,b0,b1,b2,b3,ax,ay,az,qw,qx,qy,qz,SGAM,flags,busy_us
+const S = { win: [[], [], [], [], []], raw: [null, null, null, null, null], med: [null, null, null, null, null], uv: [0, 0, 0, 0, 0],
+            q: [1, 0, 0, 0], acc: [0, 0, 0], sgam: "----", flags: 0, tms: [], lastRx: 0, rateHz: 0, nominal: 125, info: "",
+            lastT: null, vel: [0, 0, 0], pos: [0, 0, 0], seq: null };
+const LAG = { min: null, lastT: 0, now: 0 };   // data delay meter
+const LV = { t: [], raw: [[], [], [], [], []], med: [[], [], [], [], []] };   // last 6 s for the live finger chart
+const FPS = { n: 0, t0: performance.now(), v: 0 };
+// LIVE view only: leaky integration, velocity and position are pulled slowly back to zero so drift cannot build up
+// (the hand drifts back to the centre). Reset heading also zeroes the position.
+// Replays do NOT use this: they show the path computed from the recorded acceleration (computePath), as recorded.
+const LIVE = { tauV: 0.6, tauP: 1.2, dead: 0.06 };   // s, s, m/s²
+
+function onFrame(p) {
+  const tms = +p[2], seq = +p[1], gap = S.seq == null ? 0 : seq - S.seq - 1;
+  S.seq = seq;
+  if (gap < 0 || gap > 60) { S.tms = []; S.lastT = null; }      // the board restarted, or a long pause
+  if (R.on && gap !== 0) { R.lost += Math.max(gap, 0); R.maxGap = gap < 0 ? Infinity : Math.max(R.maxGap, gap); }
+  if (LINK.ask) { LINK.ask = false; askCalibration(); }
+  S.tms.push(tms); if (S.tms.length > 300) S.tms.shift();
+  S.lastRx = performance.now();
+  const uv = p.slice(3, 11).map(Number);
+  const nMed = Math.max(1, Math.round(MEDIAN_MS / 1000 * (S.rateHz > 5 ? S.rateHz : S.nominal)));
+  for (let i = 0; i < 5; i++) {
+    const u = uv[fmap[i]];
+    if (!Number.isFinite(u) || u === READ_FAIL) continue;
+    S.uv[i] = u; S.raw[i] = u / 1e6;
+    const w = S.win[i]; w.push(S.raw[i]); while (w.length > nMed) w.shift();
+    S.med[i] = median(w);   // live: trailing 170 ms median; recordings get a centred median
+  }
+  const a = p.slice(11, 14).map(Number), q = p.slice(14, 18).map(Number);
+  if (a.every(Number.isFinite)) S.acc = a;
+  const qn = Math.hypot(...q);
+  if (q.every(Number.isFinite) && qn > 0.5) S.q = q.map(c => c / qn);
+  S.sgam = p[18] || "----"; S.flags = +p[19] || 0;
+
+  // live motion: world accel -> velocity -> position (see LIVE)
+  const dt = S.lastT == null ? 0 : Math.min(0.05, Math.max(0, (tms - S.lastT) / 1000));
+  S.lastT = tms;
+  if (dt > 0) {
+    let aw = qrot(S.q, S.acc);
+    if (Math.hypot(...aw) < LIVE.dead) aw = [0, 0, 0];
+    const kv = Math.exp(-dt / LIVE.tauV), kp = Math.exp(-dt / LIVE.tauP);
+    for (let k = 0; k < 3; k++) { S.vel[k] = (S.vel[k] + aw[k] * dt) * kv; S.pos[k] = (S.pos[k] + S.vel[k] * dt) * kp; }
+  }
+  // delay: (arrival time - board time) minus its smallest value seen = how far behind the page is
+  const off = performance.now() - tms;
+  if (LAG.min == null || off < LAG.min || tms < LAG.lastT) LAG.min = off;   // reset after a board restart
+  LAG.lastT = tms; LAG.now = off - LAG.min;
+  // last 6 s for the live finger chart (same values that drive the hand)
+  const nowS = performance.now() / 1000;
+  LV.t.push(nowS); for (let i = 0; i < 5; i++) { LV.raw[i].push(S.raw[i]); LV.med[i].push(S.med[i]); }
+  while (LV.t.length && nowS - LV.t[0] > 6) { LV.t.shift(); for (let i = 0; i < 5; i++) { LV.raw[i].shift(); LV.med[i].shift(); } }
+  captureFrame();
+  if (R.on) {
+    R.frames.push({ t_ms: tms, uv: [...S.uv], v: [...S.raw], acc: [...S.acc], q: [...S.q], sgam: S.sgam, flags: S.flags });
+    if ((tms - R.frames[0].t_ms) / 1000 >= MAX_REC_S) stopRecording();
+  }
+}
+function handleLine(line) {
+  line = line.trim();
+  if (!line) return;
+  if (line.startsWith("D,")) { const p = line.split(","); if (p.length >= 21) onFrame(p); return; }
+  if (line.startsWith("INFO,")) {
+    S.info = line;
+    const kv = Object.fromEntries(line.split(",").slice(1).filter(x => x.includes("=")).map(x => x.split("=")));
+    if (/^\d+$/.test(kv.rateHz || "")) S.nominal = +kv.rateHz;
+  }
+  logLine(line);
+}
+
+// ======================================================================== connection: Bluetooth LE or USB
+const LINK = { kind: null, ask: false, lost: false };   // kind: null | "bluetooth" | "usb"; lost: Bluetooth is reconnecting
+function setLink(kind) {
+  LINK.kind = kind; LINK.lost = false;
+  $("btnBle").disabled = $("btnConnect").disabled = !!kind; $("btnDisconnect").disabled = !kind;
+  if (kind) { LINK.ask = true; LAG.min = null; S.seq = null; S.tms = []; S.lastT = null; $("status").textContent = "Connected, waiting for data…"; }
+  else $("status").textContent = "Not connected";
+}
+function dropTake(why) {   // a take cannot continue across a lost connection
+  if (G.active) guidedCancel();
+  if (!R.on) return;
+  R.on = false; R.frames = [];
+  $("btnRec").textContent = "● Start"; $("btnRec").className = "green";
+  showBanner("Take stopped", why + "\nTry again once the glove is back.", [["OK", "", hideBanner]]);
+}
+function disconnect() { return LINK.kind === "usb" ? closeUsb() : closeBle(); }
+
+// --- Bluetooth (firmware v5 and later; packet layout: see GloveStream.ino)
+const BLE = { name: "TEdge-Glove", svc: "7e0a0001-5c1b-4d8e-9a57-74656467650a", data: "7e0a0002-5c1b-4d8e-9a57-74656467650a",
+              info: "7e0a0003-5c1b-4d8e-9a57-74656467650a", dev: null, ch: null, on: false };
+const wait = ms => new Promise(res => setTimeout(res, ms));
+// The PC's Bluetooth sometimes goes deaf; a Windows device search wakes it (sign_server.py). Off once connected: it could cost readings.
+const wakeBle = on => fetch("/api/wake", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on }) }).catch(() => {});
+async function connectBle() {
+  if (!navigator.bluetooth) { showBanner("Bluetooth is off in this browser", navigator.brave
+    ? "Brave: open  brave://flags/#brave-web-bluetooth-api  in a new tab, set it to Enabled, press Relaunch, then come back here."
+    : "Open this page in Chrome, Edge or Brave.", [["OK", "", hideBanner]]); return; }
+  if (LINK.kind) return;
+  wakeBle(true);   // not awaited: the browser only opens its list right after a click
+  let dev;
+  try { dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [BLE.svc] }, { name: BLE.name }], optionalServices: [BLE.svc] }); }
+  catch (e) { if (e.name !== "NotFoundError") notice("Bluetooth: " + e.message); wakeBle(false); return; }   // NotFoundError = the list was closed
+  if (BLE.dev !== dev) { BLE.dev = dev; dev.addEventListener("gattserverdisconnected", bleLost); }
+  BLE.on = true;
+  $("btnBle").disabled = $("btnConnect").disabled = true; $("btnDisconnect").disabled = false;
+  for (let k = 1; k <= 3 && BLE.on; k++) {
+    $("status").textContent = `Connecting over Bluetooth…${k > 1 ? " (try " + k + ")" : ""}`;
+    try { await openBle(); await wakeBle(false); setLink("bluetooth"); return; }
+    catch (e) { logLine("Bluetooth: " + e.message); try { dev.gatt.disconnect(); } catch (x) {} await wait(800); }
+  }
+  const failed = BLE.on; BLE.on = false; wakeBle(false); setLink(null);
+  if (failed) showBanner("Could not connect over Bluetooth", "Check that the glove is on and close, and that no other page or computer is connected to it.", [["Try again", "green", connectBle], ["OK", "", hideBanner]]);
+}
+async function openBle() {
+  const g = await BLE.dev.gatt.connect(), svc = await g.getPrimaryService(BLE.svc);
+  const text = new TextDecoder().decode(await (await svc.getCharacteristic(BLE.info)).readValue());
+  text.split("\n").forEach(handleLine);
+  if (BLE.ch) BLE.ch.removeEventListener("characteristicvaluechanged", onBleData);   // never two handlers after a reconnect
+  BLE.ch = await svc.getCharacteristic(BLE.data);
+  BLE.ch.addEventListener("characteristicvaluechanged", onBleData);
+  await BLE.ch.startNotifications();
+}
+const onBleData = e => blePacket(e.target.value);
+const i24 = (d, o) => (d.getUint8(o) << 8 | d.getUint8(o + 1) << 16 | d.getUint8(o + 2) << 24) >> 8;
+function blePacket(d) {
+  if (d.byteLength < 10 || d.getUint8(0) !== 1) return;
+  const n = d.getUint8(1), seq = d.getUint32(2, true), t0 = d.getUint32(6, true);
+  for (let k = 0, o = 10; k < n && o + 34 <= d.byteLength; k++, o += 34) {
+    const v = [1, 4, 7, 10, 13].map(x => i24(d, o + x)), m = [0, 1, 2, 3, 4, 5, 6].map(x => d.getInt16(o + 16 + 2 * x, true)), c = d.getUint8(o + 30);
+    onFrame(["D", seq + k, t0 + d.getUint8(o), v[0], v[1], v[2], v[3], v[4], READ_FAIL, READ_FAIL, READ_FAIL,
+             m[0] / 100, m[1] / 100, m[2] / 100, m[3] / 16384, m[4] / 16384, m[5] / 16384, m[6] / 16384,
+             [6, 4, 2, 0].map(b => c >> b & 3).join(""), d.getUint8(o + 31), d.getUint16(o + 32, true)]);
+  }
+}
+async function bleLost() {   // battery, distance or a restart: keep trying until it is back or Disconnect is pressed
+  if (!BLE.on || LINK.kind !== "bluetooth" || LINK.lost) return;
+  LINK.lost = true; logLine("Bluetooth connection lost. Reconnecting…");
+  dropTake("The Bluetooth connection was lost during the take.");
+  while (BLE.on) {
+    try { await openBle(); await wakeBle(false); setLink("bluetooth"); logLine("Bluetooth is back."); return; } catch (e) { if (BLE.on) wakeBle(true); await wait(1500); }
+  }
+}
+function closeBle() {
+  BLE.on = false; wakeBle(false);
+  dropTake("You disconnected during the take.");
+  try { if (BLE.dev && BLE.dev.gatt.connected) BLE.dev.gatt.disconnect(); } catch (e) {}
+  setLink(null);
+}
+
+// --- USB
+let port = null, reader = null, pipeDone = null, keepReading = false;
+async function connectUsb() {
+  if (!("serial" in navigator)) { showBanner("No USB serial in this browser", "Open this page in Chrome or Edge.", [["OK", "", hideBanner]]); return; }
+  if (LINK.kind) return;
+  try { port = await navigator.serial.requestPort(); } catch (e) { port = null; return; }        // the list was closed
+  try {
+    await port.open({ baudRate: 115200, bufferSize: 1 << 16 });
+    try { await port.setSignals({ dataTerminalReady: true, requestToSend: false }); } catch (e) {}
+  } catch (e) { notice("Could not open the port: " + e.message + " (another program may be using it, e.g. flex_diag or the Serial Monitor)."); port = null; return; }
+  setLink("usb");
+  keepReading = true; readUsb();
+  setTimeout(async () => { try { const w = port.writable.getWriter(); await w.write(new TextEncoder().encode("i")); w.releaseLock(); } catch (e) {} }, 200);
+}
+async function readUsb() {
+  const dec = new TextDecoderStream();
+  pipeDone = port.readable.pipeTo(dec.writable).catch(() => {});
+  reader = dec.readable.getReader();
+  let b = "";
+  try {
+    while (keepReading) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      b += value;
+      let i;
+      while ((i = b.indexOf("\n")) >= 0) { handleLine(b.slice(0, i)); b = b.slice(i + 1); }
+      if (b.length > 8192) b = "";
+    }
+  } catch (e) { logLine("Read error: " + e.message); }
+  finally { try { reader.releaseLock(); } catch (e) {} }
+  if (keepReading) {   // the cable was pulled
+    dropTake("The USB cable was unplugged during the take.");
+    await closeUsb();
+    if ($("bannerTitle").textContent !== "Take stopped") showBanner("USB unplugged", "On battery the glove keeps sending over Bluetooth.", [["Connect Bluetooth", "green", () => { hideBanner(); connectBle(); }], ["Close", "", hideBanner]]);
+  }
+}
+async function closeUsb() {
+  if (keepReading) dropTake("You disconnected during the take.");
+  keepReading = false;
+  try { if (reader) await reader.cancel(); } catch (e) {}
+  try { if (pipeDone) await pipeDone; } catch (e) {}
+  try { if (port) await port.close(); } catch (e) {}
+  port = null; reader = null; setLink(null);
+}
+
+// ======================================================================== take processing
+// Centred 170 ms median and the path from the acceleration. Used for fresh takes and for takes opened from file.
+function centeredMedian(xs, n) {
+  if (n <= 1) return xs.slice();
+  const h = n >> 1, out = new Array(xs.length);
+  for (let i = 0; i < xs.length; i++) out[i] = median(xs.slice(Math.max(0, i - h), i - h + n));
+  return out;
+}
+// Path: a_world = q * a_sensor; velocity = ∫a; the velocity drift is removed linearly by assuming the hand is still
+// (velocity 0) at the start and end of the take; position = ∫velocity. Result in BNO world axes (z up), metres.
+function computePath(t, acc, q) {
+  const n = t.length, v = [[0, 0, 0]], p = [[0, 0, 0]];
+  if (n < 2) return { pos: [[0, 0, 0]], speed: [0] };
+  const aw = acc.map((a, k) => qrot(q[k], a));
+  for (let k = 1; k < n; k++) {
+    const dt = t[k] - t[k - 1];
+    v.push([0, 1, 2].map(j => v[k - 1][j] + 0.5 * (aw[k][j] + aw[k - 1][j]) * dt));
+  }
+  const T = t[n - 1] - t[0] || 1, vEnd = v[n - 1];
+  const vc = v.map((vk, k) => vk.map((c, j) => c - vEnd[j] * (t[k] - t[0]) / T));
+  for (let k = 1; k < n; k++) {
+    const dt = t[k] - t[k - 1];
+    p.push([0, 1, 2].map(j => p[k - 1][j] + 0.5 * (vc[k][j] + vc[k - 1][j]) * dt));
+  }
+  return { pos: p, speed: vc.map(x => Math.hypot(...x)) };
+}
+// take: { word, name, t[s], frames, m[5][] (median volts), acc, q, pos, speed, flex[k][5], meta }
+function buildTake(word, frames, meta) {
+  const t = frames.map(f => (f.t_ms - frames[0].t_ms) / 1000);
+  const rate = t.length > 1 ? (t.length - 1) / (t[t.length - 1] || 1) : 125;
+  const nMed = Math.max(1, Math.round(MEDIAN_MS / 1000 * rate));
+  const m = [0, 1, 2, 3, 4].map(i => centeredMedian(frames.map(f => f.v[i]), nMed));
+  const take = { word, t, frames, m, acc: frames.map(f => f.acc), q: frames.map(f => f.q), meta };
+  Object.assign(take, computePath(t, take.acc, take.q));
+  take.len = take.pos.reduce((s, p, k) => k ? s + Math.hypot(p[0] - take.pos[k - 1][0], p[1] - take.pos[k - 1][1], p[2] - take.pos[k - 1][2]) : 0, 0);
+  take.flex = t.map((_, k) => [0, 1, 2, 3, 4].map(i => flexOf(meta.cal, i, m[i][k])));
+  take.rate = rate; take.nMed = nMed;
+  return take;
+}
+const COLS = ["t_ms", "f0", "f1", "f2", "f3", "f4", "uv0", "uv1", "uv2", "uv3", "uv4", "v0", "v1", "v2", "v3", "v4",
+              "m0", "m1", "m2", "m3", "m4", "mr_avg", "mr_ring", "mr_mid",
+              "ax", "ay", "az", "qw", "qx", "qy", "qz", "sgam", "flags"];
+function takeCsv(take) {
+  const L = [COLS.join(",")];
+  take.frames.forEach((f, k) => {
+    const mm = take.m.map(c => c[k]);
+    L.push([f.t_ms, ...take.flex[k].map(x => x.toFixed(4)), ...f.uv, ...f.v.map(x => x.toFixed(6)), ...mm.map(x => x.toFixed(6)),
+            ...["avg", "ring", "mid"].map(md => mrOf(mm, md).toFixed(6)),
+            ...f.acc.map(x => x.toFixed(3)), ...f.q.map(x => x.toFixed(5)), f.sgam, f.flags].join(","));
+  });
+  return L.join("\n") + "\n";
+}
+function parseCsv(text) {
+  const lines = text.trim().split(/\r?\n/), head = lines[0].split(","), ix = Object.fromEntries(head.map((h, i) => [h, i]));
+  const num = (r, k) => Number(r[ix[k]]);
+  return lines.slice(1).map(l => {
+    const r = l.split(",");
+    return { t_ms: num(r, "t_ms"), uv: [0, 1, 2, 3, 4].map(i => num(r, "uv" + i)), v: [0, 1, 2, 3, 4].map(i => num(r, "v" + i)),
+             acc: ["ax", "ay", "az"].map(k => num(r, k)), q: ["qw", "qx", "qy", "qz"].map(k => num(r, k)),
+             sgam: r[ix.sgam], flags: num(r, "flags") };
+  });
+}
+
+// ======================================================================== recordings (read only)
+// tools/sign_server.py shows the recordings of the t-edge-gloves folder. This page only reads them: it cannot save, rename or delete.
+const SERVER = { on: false };
+(async () => {   // on page load
+  try {
+    const r = await fetch("/api/list", { cache: "no-store" });
+    if (r.ok) { SERVER.on = true; loadSigns(); await refreshList(); findLastCal(); return; }
+  } catch (e) {}
+  showBanner("Recordings not loaded", "Double-click \"Try Fable model.bat\".\nIt opens this page with all recordings and the model.", [["Close", "", hideBanner]]);
+})();
+
+const LIB = { words: {} };   // word -> [file names, newest first]
+async function refreshList() {
+  LIB.words = {};
+  if (SERVER.on) {
+    try { LIB.words = (await (await fetch("/api/list", { cache: "no-store" })).json()).words || {}; } catch (e) { notice("Could not list recordings: " + e.message); }
+  }
+  const sel = $("wordSel"), cur = sel.value;
+  sel.innerHTML = '<option value=""></option>' + Object.keys(LIB.words).sort((a, b) => a.localeCompare(b)).map(w => `<option value="${w}">${w}</option>`).join("");
+  if (cur && LIB.words[cur]) sel.value = cur;
+  renderTakes(); updateRecHint();
+}
+// file name: <word>_<who>_<YYYYMMDD_HHMMSS>.csv (older takes: <word>_<YYYYMMDD_HHMMSS>.csv, no who)
+function whoOf(word, fn) {
+  const m = /^(.*)_\d{8}_\d{6}\.csv$/.exec(fn);
+  return m && m[1].length > word.length + 1 ? m[1].slice(word.length + 1) : "";
+}
+function renderTakes() {
+  const box = $("takes"), top = box.scrollTop; box.innerHTML = "";
+  const words = Object.keys(LIB.words).sort();
+  if (!words.length) { box.innerHTML = '<div class="hint">No recordings yet.</div>'; return; }
+  for (const w of words) {
+    const d = document.createElement("div"); d.className = "word"; d.dataset.word = w;
+    if (w === currentWord()) d.classList.add("picked");
+    d.innerHTML = `<b>${w} · ${LIB.words[w].length} take${LIB.words[w].length === 1 ? "" : "s"}</b>`;
+    for (const fn of LIB.words[w]) {
+      const r = document.createElement("div"); r.className = "take";
+      if (P.take && P.take.word === w && P.take.name === fn) r.classList.add("sel");
+      const who = whoOf(w, fn);
+      r.innerHTML = `<div class="tk-text"><span class="tk-when">${stampNice(fn)}${who ? " · " + who : ""}</span><span title="${fn}">${fn}</span></div>`;
+      r.onclick = () => openTake(w, fn);
+      d.appendChild(r);
+    }
+    box.appendChild(d);
+  }
+  box.scrollTop = top;   // stay where the list was
+}
+function scrollToWord(w) {   // the picked word's takes go to the top of the list
+  const box = $("takes"); let hit = null;
+  for (const d of box.querySelectorAll(".word")) { const on = d.dataset.word === w; d.classList.toggle("picked", on); if (on) hit = d; }
+  if (!hit) return;
+  box.scrollTop += hit.getBoundingClientRect().top - box.getBoundingClientRect().top;
+  box.scrollIntoView({ block: "nearest" });
+}
+async function openTake(word, fn) {
+  if (R.on) return;
+  try {
+    const base = `/rec/${encodeURIComponent(word)}/`;
+    const r = await fetch(base + encodeURIComponent(fn), { cache: "no-store" });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const csv = await r.text();
+    let meta = {};
+    try { meta = await (await fetch(base + encodeURIComponent(fn.replace(/\.csv$/, ".json")), { cache: "no-store" })).json(); } catch (e) {}
+    meta.cal = { open: meta.v_open || cal.open, closed: meta.v_closed || cal.closed };
+    const take = buildTake(word, parseCsv(csv), meta);
+    take.name = fn; take.who = meta.who || whoOf(word, fn);
+    startPlayer(take, "play");
+    $("wordSel").value = word; $("wordNew").value = "";
+    renderTakes(); updateRecHint();
+    modelGuess({ word, name: fn }, word);
+  } catch (e) { notice("Could not open the take: " + e.message); }
+}
+
+// ======================================================================== trying a sign
+// Start -> do the sign -> Stop -> the model names it. Picking a word first is optional: then the page says if the guess is right.
+// Nothing is saved. New recordings are made with "Start recorder.bat" in the t-edge-gloves folder.
+const R = { lost: 0, maxGap: 0, on: false, frames: [], word: "", startedAt: null };
+// The 200 signs of the word browser, for the word box and the videos. list: null when words/ is missing (then any word goes).
+const SIGNS = { list: null, byName: {} };   // byName: lower-case sign or folder name -> recordings folder
+async function loadSigns() {
+  try { SIGNS.list = (await (await fetch("/api/signs", { cache: "no-store" })).json()).signs || null; } catch (e) { SIGNS.list = null; }
+  if (!SIGNS.list) { logLine("The word browser's signs were not found: any word is accepted."); return; }
+  for (const [folder, s] of Object.entries(SIGNS.list)) SIGNS.byName[folder.toLowerCase()] = SIGNS.byName[cleanWord(s.name).toLowerCase()] = folder;
+  $("signList").innerHTML = Object.keys(SIGNS.list).sort((a, b) => a.localeCompare(b)).map(w => `<option value="${w}">`).join("");
+  updateRecHint();
+}
+const signFolder = w => SIGNS.list ? SIGNS.byName[cleanWord(w).toLowerCase()] || "" : cleanWord(w);   // "" = not one of the signs
+const notASign = w => `"${w}" is not one of the ${Object.keys(SIGNS.list).length} signs.`;
+function currentWord() { const typed = $("wordNew").value.trim(); return typed ? signFolder(typed) : $("wordSel").value; }
+function wordChanged() {   // another word was picked or typed
+  updateRecHint();
+  scrollToWord(currentWord());
+  if ($("videoBox").style.display === "block") showVideo();
+}
+function showVideo() {
+  const s = SIGNS.list && SIGNS.list[currentWord()], v = $("signVideo");
+  if (!s || !s.video) { closeVideo(); return false; }
+  $("videoName").textContent = s.name; $("videoBox").style.display = "block";
+  if (v.getAttribute("src") !== s.video) v.src = s.video;
+  v.play().catch(() => {});
+  return true;
+}
+function closeVideo() { const v = $("signVideo"); v.pause(); v.removeAttribute("src"); v.load(); $("videoBox").style.display = "none"; }
+function toggleVideo() {
+  if ($("videoBox").style.display === "block") closeVideo();
+  else if (!showVideo()) notice(!SIGNS.list ? "The videos are in the words folder, which was not found. Restart the recorder if it was open during an update." : currentWord() ? "No video for this word." : "Pick a word first.");
+}
+// the word list: a button and a popup in front of the hidden #wordSel, which keeps the chosen word
+const WL = { open: false, at: -1, typed: "", t: 0 };
+const wordOpts = () => [...$("wordList").querySelectorAll(".opt")];
+function showWordBtn() {
+  const w = $("wordNew").value.trim() ? "" : $("wordSel").value, b = $("wordBtn"), c = b.querySelector(".count"), n = (LIB.words[w] || []).length;
+  b.classList.toggle("empty", !w); b.querySelector(".w").textContent = w || "Pick a word";
+  c.style.display = w ? "" : "none"; c.textContent = n; c.title = `${n} recording${n === 1 ? "" : "s"}`;
+}
+function openWords() {
+  const cur = $("wordSel").value, words = [...$("wordSel").options].map(o => o.value).filter(Boolean);
+  $("wordList").innerHTML = '<div class="head"><span>Word</span><span>Recordings</span></div>' + (words.length ? "" : '<div class="head">No recordings yet</div>')
+    + words.map(w => `<div class="opt${w === cur ? " cur" : ""}" role="option" aria-selected="${w === cur}" data-w="${w}"><span class="w">${w}</span><span class="count">${(LIB.words[w] || []).length}</span></div>`).join("");
+  WL.open = true; WL.typed = ""; $("wordList").style.display = "block"; $("wordBtn").setAttribute("aria-expanded", "true");
+  atWord(Math.max(0, words.indexOf(cur)));
+}
+function closeWords() { WL.open = false; $("wordList").style.display = "none"; $("wordBtn").setAttribute("aria-expanded", "false"); }
+function atWord(i, scroll = true) {
+  const o = wordOpts(); if (!o.length) return;
+  WL.at = Math.max(0, Math.min(o.length - 1, i));
+  o.forEach((e, k) => e.classList.toggle("at", k === WL.at));
+  if (scroll) o[WL.at].scrollIntoView({ block: "nearest" });
+}
+function pickWord(w) { closeWords(); $("wordBtn").blur(); $("wordSel").value = w; $("wordSel").onchange(); }
+function wordKey(e) {   // only while the list is open: arrows, Enter, Escape, or type the first letters
+  if (!WL.open) { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); openWords(); } return; }
+  e.stopPropagation();
+  if (e.key === "Tab") { closeWords(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  e.preventDefault();
+  const o = wordOpts(), step = { ArrowDown: 1, ArrowUp: -1, PageDown: 8, PageUp: -8, Home: -1e4, End: 1e4 }[e.key];
+  if (step) atWord(WL.at + step);
+  else if (e.key === "Escape") closeWords();
+  else if (e.key === "Enter" || e.key === " ") { if (o[WL.at]) pickWord(o[WL.at].dataset.w); }
+  else if (e.key.length === 1) {
+    const now = performance.now(); WL.typed = (now - WL.t > 900 ? "" : WL.typed) + e.key.toLowerCase(); WL.t = now;
+    const i = o.findIndex(x => x.dataset.w.toLowerCase().startsWith(WL.typed)); if (i >= 0) atWord(i);
+  }
+}
+function updateRecHint() {
+  showWordBtn();
+  const w = currentWord(), n = w && LIB.words[w] ? LIB.words[w].length : 0, bad = !w && $("wordNew").value.trim();
+  $("recHint").style.color = bad ? "var(--bad)" : "";
+  if (bad && SIGNS.list && Object.keys(SIGNS.byName).some(k => k.startsWith(cleanWord(bad).toLowerCase()))) { $("recHint").style.color = ""; $("recHint").textContent = "Pick the sign from the list."; return; }
+  if (bad) { $("recHint").textContent = SIGNS.list ? notASign(bad) + " Pick one from the list." : "Type a word with letters or digits."; return; }
+  $("recHint").innerHTML = !SERVER.on ? 'The model is not running: double-click <b>Try Fable model.bat</b>.'
+    : (w ? `Do "${w}": the page says if the model reads it right.` : "Do any sign the model knows. Pick a word first to check the guess against it.")
+      + ` Start with the palm flat and still on the table, stop at the end of the sign (at most ${MAX_REC_S} s). Nothing is saved.`;
+}
+function toggleRec() { if (G.active) return; if (R.on) stopRecording(); else { hideBanner(); startRecording(); } }
+function startRecording() {
+  const w = currentWord(), typed = $("wordNew").value.trim();
+  if (!w && typed) { notice(SIGNS.list ? notASign(typed) : "Type a word with letters or digits."); $("wordNew").focus(); return; }
+  if (performance.now() - S.lastRx > 1000) { notice("No data coming in: connect the glove first."); return; }
+  stopPlayer();
+  Object.assign(R, { on: true, frames: [], word: w, startedAt: new Date(), lost: 0, maxGap: 0 });
+  $("btnRec").textContent = "■ Stop"; $("btnRec").className = "red";
+  showBanner("● RECORDING", "Do the sign, then press Stop (or Space).", []);
+}
+function stopRecording() {
+  if (!R.on) return;
+  R.on = false;
+  $("btnRec").textContent = "● Start"; $("btnRec").className = "green";
+  if (R.frames.length < 20) { notice(`Take too short (${R.frames.length} frames), dropped.`); hideBanner(); return; }
+  const take = buildTake(R.word, R.frames, { word: R.word, cal: { open: cal.open, closed: cal.closed } });
+  take.name = `live, ${R.startedAt.toLocaleTimeString()}`;
+  startPlayer(take, "review");
+  if (R.maxGap > 12) {   // more than 0.1 s missing in one piece: no guess from half a sign
+    showBanner("The take has a gap", `${R.lost} frames (${(R.lost * 8 / 1000).toFixed(1)} s) were lost on the way to the computer. Move closer and try again.`, [["OK", "", hideBanner]]);
+    return;
+  }
+  guessNew(take);
+}
+const takeSummary = take => `${take.t[take.t.length - 1].toFixed(2)} s · ${take.frames.length} frames · path ${(take.len * 100).toFixed(0)} cm`;
+async function guessNew(take) {
+  showBanner("Asking the model…", takeSummary(take), []);
+  const j = await modelGuess({ csv: takeCsv(take) }, take.word), again = ["↻ Replay", "", replay], ok = ["OK", "green", hideBanner];
+  if (!j) { showBanner("No guess", $("guessInfo").textContent, [again, ok]); return; }
+  showBanner(j.ranked[0] + (take.word ? (j.ranked[0] === take.word ? " ✓" : " ✗") : ""),
+    (take.word && j.ranked[0] !== take.word ? `You picked ${take.word}.\n` : "") + `Next guesses: ${j.ranked.slice(1, 3).join(", ")}\n${takeSummary(take)}`, [again, ok]);
+}
+// Fable's model (tools/fable_guess.py). ask: { word, name } for a recording, { csv } for a take just made. true word "" = not known
+let guessSeq = 0;
+async function modelGuess(ask, word) {
+  const el = $("guessInfo"), my = ++guessSeq, show = (text, color) => { if (my === guessSeq) { el.textContent = text; el.style.color = color; } };
+  show("Asking the model…", "");
+  try {
+    const r = await fetch("/api/guess", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ask) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+    const right = j.ranked[0] === word, at = j.ranked.indexOf(word) + 1;
+    show(`Fable's model: ${j.ranked[0]}${!word ? "" : right ? " ✓" : ` ✗ (true: ${word}, ${at ? "guess number " + at : "a word it does not know"})`} · next ${j.ranked.slice(1, 3).join(", ")}`
+      + (j.learned ? " · it learned this take, so this is not a test" : ""), !word ? "" : right ? "var(--ok)" : "var(--bad)");
+    logLine(el.textContent);
+    return j;
+  } catch (e) { show("No guess: " + e.message, "var(--warn)"); return null; }
+}
+function showBanner(title, text, btns) {
+  $("banner").style.display = "block";
+  $("bannerTitle").textContent = title; $("bannerText").textContent = text;
+  $("bannerPre").style.display = "none";
+  $("bannerTitle").style.color = title.startsWith("●") ? "#f87171" : "";
+  const b = $("bannerBtns"); b.innerHTML = "";
+  btns.forEach(([label, cls, fn]) => { const e = document.createElement("button"); e.textContent = label; e.className = cls; e.onclick = fn; b.appendChild(e); });
+}
+function hideBanner() { $("banner").style.display = "none"; }
+
+// ======================================================================== player
+const P = { take: null, mode: "live", playing: false, t: 0, lastPerf: 0 };
+function replay() {   // play the current take once more from the start
+  if (!P.take) return;
+  Object.assign(P, { playing: true, t: 0, lastPerf: performance.now() });
+  $("btnPlay").textContent = "❚❚ Pause";
+}
+const playInfoText = take => `${take.word ? take.word + " · " : ""}${take.who ? take.who + " · " : ""}${take.name}${P.mode === "review" ? " (not saved)" : ""} · ${take.t[take.t.length - 1].toFixed(2)} s · path ${(take.len * 100).toFixed(0)} cm`;
+function startPlayer(take, mode) {
+  Object.assign(P, { take, mode, playing: true, t: 0, lastPerf: performance.now() });
+  $("btnPlay").disabled = false; $("btnPlay").textContent = "❚❚ Pause"; $("seek").disabled = false; $("btnLive").disabled = false;
+  $("btnReplay").disabled = false;
+  $("playInfo").textContent = playInfoText(take);
+  setTrail(take);
+  drawSpeed();
+}
+function stopPlayer() {
+  Object.assign(P, { take: null, mode: "live", playing: false });
+  $("btnPlay").disabled = true; $("btnPlay").textContent = "▶ Play"; $("seek").disabled = true; $("btnLive").disabled = true;
+  $("btnReplay").disabled = true; $("guessInfo").textContent = "";
+  $("playInfo").textContent = "No recording selected. Showing live data."; setTrail(null); drawSpeed(); renderTakes();
+}
+function playerIndex() {
+  const t = P.take.t; let lo = 0, hi = t.length - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (t[mid] <= P.t) lo = mid; else hi = mid - 1; }
+  return lo;
+}
+function stepPlayer() {
+  if (!P.take) return -1;
+  const now = performance.now(), T = P.take.t[P.take.t.length - 1];
+  if (P.playing) {
+    P.t += (now - P.lastPerf) / 1000 * parseFloat($("rate").value);
+    if (P.t > T) {
+      if ($("optLoop").checked) P.t = P.t - T > 0.6 ? 0 : P.t;   // Loop ticked: short pause at the end, then restart
+      else { P.t = T; P.playing = false; $("btnPlay").textContent = "▶ Play"; }
+    }
+  }
+  P.lastPerf = now;
+  $("seek").value = Math.round(Math.min(1, P.t / (T || 1)) * 1000);
+  if (!P.playing && P.t >= T) return -1;   // played to the end: show live data again (↻ Replay still plays the take)
+  return playerIndex();
+}
+
+// ======================================================================== 3D scene 
+const view = $("view");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(window.devicePixelRatio || 1);
+renderer.outputEncoding = THREE.sRGBEncoding;
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0f1216);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 200);
+scene.add(new THREE.HemisphereLight(0xdde6ff, 0x1a1e24, 0.55));
+const sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(3, 6, 2); scene.add(sun);
+const fill = new THREE.DirectionalLight(0x99aaff, 0.35); fill.position.set(-3, 1, -2); scene.add(fill);
+const grid = new THREE.GridHelper(12, 12, 0x2f3742, 0x222830); grid.position.y = -2.2; scene.add(grid);   // 1 square = 10 cm
+
+// world: BNO world axes (x forward, y left, z up; after heading reset) -> three.js (y up)
+const world = new THREE.Group();
+world.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 1, 0)));
+world.position.y = -1.75;   // the hand rests just above the grid: signs start with the palm on the table
+scene.add(world);
+const carrier = new THREE.Group();   // position (path)
+world.add(carrier);
+const hand = new THREE.Group();      // orientation
+carrier.add(hand);
+// LEFT hand: the model is built as a right hand and mirrored across the hand's y axis (thumb side).
+// The orientation maths (hand frame x fingers, y left, z back of hand) is the same for both hands.
+const handModel = new THREE.Group();
+handModel.scale.set(1, -1, 1);
+hand.add(handModel);
+
+const FCOL5 = ["#ef4444", "#f59e0b", "#10b981", "#06b6d4", "#a855f7"];
+const tipMats = [];
+// with 4 fingers the ring tip takes the middle's colour (one finger for the model)
+function colorTips() { tipMats.forEach((m, i) => m.color.set(mrMode !== "five" && i === 3 ? FCOL5[2] : FCOL5[i])); }
+const gloveM = new THREE.MeshStandardMaterial({ color: 0xaeb6c1, roughness: 0.9 });
+const cuffM = new THREE.MeshStandardMaterial({ color: 0x5b6472, roughness: 0.9 });
+function capsule(r, len, mat) {
+  const m = new THREE.Mesh(new THREE.CapsuleGeometry(r * SC, Math.max(0.001, (len - 2 * r) * SC), 6, 16), mat);
+  m.rotation.z = -Math.PI / 2; m.position.x = len * SC / 2; return m;
+}
+const palm = new THREE.Mesh(new THREE.BoxGeometry(0.095 * SC, 0.085 * SC, 0.026 * SC, 2, 2, 1), gloveM);
+palm.position.set(0.0475 * SC, 0.002 * SC, 0); handModel.add(palm);
+const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.036 * SC, 0.038 * SC, 0.028 * SC, 24), cuffM);
+wrist.rotation.z = Math.PI / 2; wrist.position.x = -0.012 * SC; wrist.scale.set(1, 1, 0.5); handModel.add(wrist);
+const board = new THREE.Mesh(new THREE.BoxGeometry(0.035 * SC, 0.028 * SC, 0.008 * SC), new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.5 }));
+board.position.set(0.035 * SC, 0, 0.018 * SC); handModel.add(board);
+const fingerJoints = [];
+function makeFinger(i, base, splayDeg, lens, r0, rootEuler) {
+  const root = new THREE.Group();
+  root.position.set(base[0] * SC, base[1] * SC, base[2] * SC);
+  if (rootEuler) root.rotation.copy(rootEuler); else root.rotation.z = THREE.MathUtils.degToRad(splayDeg);
+  handModel.add(root);
+  const joints = []; let parent = root;
+  lens.forEach((L, k) => {
+    const j = new THREE.Group(); if (k > 0) j.position.x = lens[k - 1] * SC; parent.add(j);
+    const mat = k === lens.length - 1 ? (tipMats[i] = new THREE.MeshStandardMaterial({ color: FCOL5[i], roughness: 0.6 })) : gloveM;
+    j.add(capsule(r0 * (1 - 0.1 * k), L, mat)); joints.push(j); parent = j;
+  });
+  fingerJoints[i] = joints;
+}
+makeFinger(1, [0.093, 0.031, 0], 5, [0.046, 0.026, 0.020], 0.0095);
+makeFinger(2, [0.095, 0.010, 0], 0, [0.050, 0.030, 0.022], 0.0098);
+makeFinger(3, [0.093, -0.011, 0], -5, [0.047, 0.028, 0.020], 0.0092);
+makeFinger(4, [0.088, -0.031, 0], -11, [0.036, 0.021, 0.018], 0.0082);
+makeFinger(0, [0.022, 0.036, -0.006], 0, [0.042, 0.032, 0.026], 0.0115,
+  new THREE.Euler(THREE.MathUtils.degToRad(-50), THREE.MathUtils.degToRad(8), THREE.MathUtils.degToRad(50), "ZYX"));
+const FLEX_DEG = [[30, 45, 65], [80, 100, 65], [80, 100, 65], [80, 100, 65], [80, 100, 65]];
+const shown = [0, 0, 0, 0, 0];
+function poseFingers(f5, smooth, dt) {
+  for (let i = 0; i < 5; i++) {
+    shown[i] = smooth ? shown[i] + (f5[i] - shown[i]) * (1 - 0.5 ** (dt * 60)) : f5[i];
+    fingerJoints[i].forEach((j, k) => { j.rotation.y = THREE.MathUtils.degToRad(FLEX_DEG[i][k] * shown[i]); });
+  }
+}
+const target = new THREE.Quaternion();
+function poseHand(q, B, H, pos, smooth, dt) {
+  const d = qmul(qconj(H), qmul(q, B));
+  target.set(d[1], d[2], d[3], d[0]);
+  if (smooth) hand.quaternion.slerp(target, 1 - 0.65 ** (dt * 60)); else hand.quaternion.copy(target);
+  const pw = $("optMove").checked ? qrot(qconj(H), pos) : [0, 0, 0];
+  carrier.position.set(pw[0] * SC, pw[1] * SC, pw[2] * SC);
+}
+
+// Path line: colour = speed (blue slow -> yellow -> red fast, saturates at 1.5 m/s)
+let trail = null;
+const trailMat = new THREE.LineBasicMaterial({ vertexColors: true });
+const headDot = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+world.add(headDot);
+function speedColor(s) { const c = new THREE.Color(); c.setHSL(0.62 - 0.62 * Math.min(1, s / 1.5), 0.85, 0.55); return c; }
+function setTrail(take) {
+  if (trail) { world.remove(trail); trail.geometry.dispose(); trail = null; }
+  if (!take) return;
+  const H = take.meta.head_q || headQ, pts = [], cols = [];
+  take.pos.forEach((p, k) => {
+    const w = qrot(qconj(H), p); pts.push(w[0] * SC, w[1] * SC, w[2] * SC);
+    const c = speedColor(take.speed[k]); cols.push(c.r, c.g, c.b);
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
+  trail = new THREE.Line(g, trailMat); world.add(trail);
+}
+
+// Speed graph
+function drawSpeed(k) {
+  const cv = $("speedCv"), r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  cv.width = Math.max(1, r.width * dpr); cv.height = Math.max(1, r.height * dpr);
+  const g = cv.getContext("2d"), W = cv.width, Hh = cv.height;
+  g.clearRect(0, 0, W, Hh);
+  const take = P.take; if (!take) return;
+  const T = take.t[take.t.length - 1] || 1, vmax = Math.max(0.3, ...take.speed) * 1.1;
+  g.strokeStyle = "#2a3039"; g.lineWidth = 1;
+  for (let s = 0.5; s < vmax; s += 0.5) { const y = Hh - s / vmax * Hh; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  g.strokeStyle = "#38bdf8"; g.lineWidth = 1.5 * dpr; g.beginPath();
+  take.t.forEach((t, i) => { const x = t / T * W, y = Hh - take.speed[i] / vmax * Hh; i ? g.lineTo(x, y) : g.moveTo(x, y); });
+  g.stroke();
+  if (k != null && k >= 0) { const x = take.t[k] / T * W; g.strokeStyle = "#fbbf24"; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, Hh); g.stroke(); }
+  g.fillStyle = "#8b94a3"; g.font = `${10 * dpr}px system-ui`; g.fillText(`peak ${Math.max(...take.speed).toFixed(2)} m/s`, 4 * dpr, 12 * dpr);
+}
+
+// Finger chart (like flex_diag): all five fingers on one shared mV axis. Live: last 6 s; recording: whole take with
+// a playhead. Optional dashed lines = calibration open (long dashes) and fist (short dashes) levels of each finger.
+const CH = { show: [true, true, true, true, true], legend: [] };
+const FNAMES = ["Thumb", "Index", "Middle", "Ring", "Pinky"];
+// Finger switches (like "Show:" in flex_diag): graph only, the recording and the model always use all five.
+try { const s = JSON.parse(localStorage.getItem("tedge_show")); if (Array.isArray(s) && s.length === 5) CH.show = s.map(Boolean); } catch (e) {}
+const showBoxes = FNAMES.map((name, i) => {
+  const l = document.createElement("label"); l.className = "chk";
+  l.innerHTML = `<input type="checkbox"><b style="color:${FCOL5[i]}">${name}</b>`;
+  $("showRow").appendChild(l);
+  const c = l.querySelector("input"); c.onchange = () => setShown(i, c.checked);
+  return c;
+});
+function saveShown() {
+  showBoxes.forEach((c, i) => { c.checked = CH.show[i]; });
+  try { localStorage.setItem("tedge_show", JSON.stringify(CH.show)); } catch (e) {}
+}
+function setShown(i, on) { CH.show[i] = on; saveShown(); }
+const allBtn = document.createElement("button"); allBtn.textContent = "All"; allBtn.style.padding = "1px 8px";
+allBtn.onclick = () => { CH.show.fill(true); saveShown(); };
+$("showRow").appendChild(allBtn);
+saveShown();
+let graphOn = true;
+try { graphOn = localStorage.getItem("tedge_graph") !== "0"; } catch (e) {}
+function setGraph(on) {
+  graphOn = on;
+  $("chartBox").style.display = on ? "" : "none";
+  $("btnGraph").textContent = on ? "Hide finger graph" : "Show finger graph";
+  try { localStorage.setItem("tedge_graph", on ? "1" : "0"); } catch (e) {}
+}
+function drawFingerChart(k) {
+  if (!graphOn) return;
+  const cv = $("fingerCv"), r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+  const g = cv.getContext("2d"), W = cv.width / dpr, H = cv.height / dpr;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const kind = $("chKind").value, take = P.take;
+  let xs, ys, T, xLab, c, now;
+  if (take) {
+    xs = take.t; T = xs[xs.length - 1] || 1;
+    ys = [0, 1, 2, 3, 4].map(i => kind === "raw" ? take.frames.map(f => f.v[i]) : take.m[i]);
+    c = take.meta.cal || {}; now = k != null && k >= 0 ? k : null;
+  } else {
+    const t1 = performance.now() / 1000;
+    xs = LV.t.map(t => t - (t1 - 6)); T = 6; ys = kind === "raw" ? LV.raw : LV.med; c = cal; now = null;
+  }
+  const x0 = 52, x1 = W - 150, y0 = 8, y1 = H - 20;
+  const vis = [0, 1, 2, 3, 4].filter(i => CH.show[i]);
+  const all = [];
+  vis.forEach(i => ys[i].forEach(v => { if (v != null && Number.isFinite(v)) all.push(v * 1000); }));
+  if ($("chCal").checked) vis.forEach(i => { if (c.open) all.push(c.open[i] * 1000); if (c.closed) all.push(c.closed[i] * 1000); });
+  g.font = "11px ui-monospace, Consolas, monospace";
+  if (!all.length) { g.fillStyle = "#8b94a3"; g.fillText(vis.length ? "waiting for data…" : "no finger shown", x0 + 10, H / 2); CH.legend = []; drawLegend(g, x1, y0, ys, now, take); return; }
+  let lo = Math.min(...all), hi = Math.max(...all);
+  const sc = $("chScale").value;
+  if (sc === "auto") { const pad = Math.max(10, 0.08 * (hi - lo)); lo -= pad; hi += pad; if (hi - lo < 50) { const m = (hi + lo) / 2; lo = m - 25; hi = m + 25; } }
+  else { const m = (hi + lo) / 2, h = +sc / 2; lo = m - h; hi = m + h; }
+  const ym = v => y1 - (v - lo) / (hi - lo) * (y1 - y0), xm = t => x0 + t / T * (x1 - x0);
+  // grid
+  const raw = (hi - lo) / 5, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw);
+  g.strokeStyle = "#2a3039"; g.fillStyle = "#8b94a3"; g.lineWidth = 1; g.textAlign = "right"; g.textBaseline = "middle";
+  for (let v = Math.ceil(lo / step) * step; v < hi; v += step) { const y = ym(v); g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.fillText(v.toFixed(0), x0 - 6, y); }
+  g.textAlign = "center"; g.textBaseline = "top";
+  const tStep = T > 6 ? 2 : T > 3 ? 1 : 0.5;
+  for (let t = 0; t <= T + 1e-9; t += tStep) g.fillText(take ? `${t.toFixed(tStep < 1 ? 1 : 0)}s` : (t >= T - 1e-9 ? "now" : `-${(T - t).toFixed(0)}s`), xm(t), y1 + 4);
+  g.save(); g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); g.clip();
+  // calibration levels
+  if ($("chCal").checked && c.open && c.closed) vis.forEach(i => {
+    g.strokeStyle = FCOL5[i]; g.globalAlpha = 0.55; g.lineWidth = 1;
+    [[c.open[i], [8, 5]], [c.closed[i], [2, 4]]].forEach(([v, d]) => { g.setLineDash(d); g.beginPath(); g.moveTo(x0, ym(v * 1000)); g.lineTo(x1, ym(v * 1000)); g.stroke(); });
+  });
+  g.setLineDash([]); g.globalAlpha = 1; g.lineWidth = 1.6;
+  vis.forEach(i => {
+    const y = ys[i]; if (!y.length) return;
+    const stride = Math.max(1, Math.floor(y.length / 1200));
+    g.strokeStyle = FCOL5[i]; g.beginPath(); let pen = false;
+    for (let j = 0; j < y.length; j += stride) { const v = y[j]; if (v == null || !Number.isFinite(v)) { pen = false; continue; }
+      const X = xm(xs[j]), Y = ym(v * 1000); pen ? g.lineTo(X, Y) : g.moveTo(X, Y); pen = true; }
+    g.stroke();
+  });
+  if (now != null) { g.strokeStyle = "#fbbf24"; g.lineWidth = 1; g.beginPath(); g.moveTo(xm(xs[now]), y0); g.lineTo(xm(xs[now]), y1); g.stroke(); }
+  g.restore();
+  CH.plot = take ? { x0, x1, T } : null;
+  drawLegend(g, x1, y0, ys, now, take);
+}
+function drawLegend(g, x1, y0, ys, now, take) {
+  CH.legend = [];
+  g.textAlign = "left"; g.textBaseline = "middle"; g.font = "11px ui-monospace, Consolas, monospace";
+  for (let i = 0; i < 5; i++) {
+    const y = y0 + 8 + i * 20, on = CH.show[i], v = ys[i];
+    g.fillStyle = FCOL5[i]; g.strokeStyle = FCOL5[i];
+    if (on) g.fillRect(x1 + 12, y - 5, 10, 10); else g.strokeRect(x1 + 12.5, y - 4.5, 9, 9);
+    const fin = v.filter(x => x != null && Number.isFinite(x));
+    const cur = !fin.length ? null : now != null ? v[now] : fin[fin.length - 1];
+    const rng = fin.length ? (Math.max(...fin) - Math.min(...fin)) * 1000 : 0;
+    g.fillStyle = on ? "#e6e9ee" : "#8b94a3";
+    g.fillText(on ? `${FNAMES[i].padEnd(6)} ${cur == null ? "  –" : (cur * 1000).toFixed(0).padStart(4)} [${rng.toFixed(0).padStart(3)}]` : `${FNAMES[i].padEnd(6)} hidden`, x1 + 28, y);
+    CH.legend.push({ x: x1 + 10, y: y - 9, w: 140, h: 18, i });
+  }
+  g.fillStyle = "#8b94a3"; g.fillText(take ? "[..] = range in take" : "[..] = range, 6 s", x1 + 12, y0 + 8 + 5 * 20);
+}
+(function chartEvents() {
+  const cv = $("fingerCv");
+  const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  let seeking = false;
+  const seek = x => { if (!P.take || !CH.plot) return; const { x0, x1, T } = CH.plot; P.t = Math.max(0, Math.min(1, (x - x0) / (x1 - x0))) * T; };
+  cv.addEventListener("pointerdown", e => {
+    const [x, y] = at(e);
+    const hit = CH.legend.find(L => x >= L.x && x <= L.x + L.w && y >= L.y && y <= L.y + L.h);
+    if (hit) { setShown(hit.i, !CH.show[hit.i]); return; }
+    if (P.take && CH.plot && x >= CH.plot.x0 && x <= CH.plot.x1) { seeking = true; cv.setPointerCapture(e.pointerId); seek(x); }
+  });
+  cv.addEventListener("pointermove", e => { if (seeking) seek(at(e)[0]); });
+  cv.addEventListener("pointerup", () => { seeking = false; });
+})();
+
+// camera
+const CAM0 = { az: 2.35, el: 0.45, dist: 7.5 };
+const camState = { ...CAM0, target: new THREE.Vector3() };
+function resetCamera() { Object.assign(camState, CAM0); camState.target.set(0, -1.1, 0); }
+resetCamera();
+function placeCamera() {
+  const { az, el, dist, target: t } = camState;
+  camera.position.set(t.x + dist * Math.cos(el) * Math.sin(az), t.y + dist * Math.sin(el), t.z + dist * Math.cos(el) * Math.cos(az));
+  camera.lookAt(t);
+}
+let drag = null;   // left button: rotate; right / middle button or Shift: move the view
+const canvas3d = renderer.domElement;
+canvas3d.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  drag = { x: e.clientX, y: e.clientY, az: camState.az, el: camState.el, target: camState.target.clone(), move: e.button !== 0 || e.shiftKey };
+  canvas3d.setPointerCapture(e.pointerId); canvas3d.style.cursor = drag.move ? "move" : "grabbing";
+});
+canvas3d.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (drag.move) {   // the point under the mouse follows the mouse
+    const s = 2 * camState.dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.max(1, canvas3d.clientHeight);
+    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+    camState.target.copy(drag.target).addScaledVector(right, -dx * s).addScaledVector(up, dy * s).clampLength(0, 12);
+  } else { camState.az = drag.az - dx * 0.008; camState.el = Math.max(-1.2, Math.min(1.45, drag.el + dy * 0.008)); }
+});
+const endDrag = () => { drag = null; canvas3d.style.cursor = ""; };
+canvas3d.addEventListener("pointerup", endDrag);
+canvas3d.addEventListener("pointercancel", endDrag);
+canvas3d.addEventListener("contextmenu", e => e.preventDefault());
+renderer.domElement.addEventListener("wheel", e => { e.preventDefault(); camState.dist = Math.max(2, Math.min(25, camState.dist * (e.deltaY > 0 ? 1.1 : 0.9))); }, { passive: false });
+canvas3d.addEventListener("dblclick", resetCamera);
+function viewPreset(az, el) { camState.az = az; camState.el = el; }
+function resize() {
+  const r = view.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix();
+  drawSpeed(P.take ? playerIndex() : null);
+}
+new ResizeObserver(resize).observe(view);
+
+// ======================================================================== panel + loop
+let fingerEls = [];
+function buildFingerRows() {
+  $("fingers").innerHTML = "";
+  fingerEls = (mrMode === "five" ? ROWS5 : ROWS4).map(([name, col]) => {
+    const row = document.createElement("div"); row.className = "finger";
+    row.innerHTML = `<span style="color:${col}">${name}</span><div class="bar"><i style="background:${col}"></i></div><span class="v">0.00</span>`;
+    $("fingers").appendChild(row);
+    return { bar: row.querySelector("i"), v: row.querySelector(".v") };
+  });
+  colorTips();
+}
+buildFingerRows();
+const voltEls = ["Thumb", "Index", "Middle", "Ring", "Pinky"].map((name, i) => {
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td style="color:${FCOL5[i]}">${name}</td><td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td>`;
+  $("voltTbl").appendChild(tr);
+  return [...tr.querySelectorAll("td.num")];
+});
+function updateVolts() {
+  const mv = x => x == null || !Number.isFinite(x) ? "–" : (x * 1000).toFixed(0);
+  voltEls.forEach((td, i) => {
+    td[0].textContent = mv(S.med[i]);
+    td[1].textContent = cal.open ? mv(cal.open[i]) : "–";
+    td[2].textContent = cal.closed ? mv(cal.closed[i]) : "–";
+    td[3].textContent = cal.open && cal.closed ? mv(cal.open[i] - cal.closed[i]) : "–";
+  });
+}
+// BNO055 calibration: SGAM = system, gyro, accel, mag, each 0 (none) .. 3 (fully calibrated).
+const IMU_TIPS = { G: "Gyro: keep the hand still for a few seconds.", A: "Accel: hold the hand still in ~6 different orientations (palm up, down, sideways…).",
+                   M: "Mag: draw a slow figure 8 in the air.", S: "System: follows the others; wait until gyro, accel and mag are 3." };
+const imuQ = { last: null, since: 0 };
+function updateImuCal(live) {
+  const els = { S: $("calS"), G: $("calG"), A: $("calA"), M: $("calM") }, names = { S: "Sys", G: "Gyro", A: "Accel", M: "Mag" };
+  const d = /^\d{4}$/.test(S.sgam) ? S.sgam.split("").map(Number) : null;
+  "SGAM".split("").forEach((k, i) => {
+    const v = d ? d[i] : null;
+    els[k].textContent = `${names[k]} ${v ?? "–"}`;
+    els[k].style.background = v == null || !live ? "#232a33" : v === 3 ? "#166534" : v === 0 ? "#7f1d1d" : "#854d0e";
+  });
+  // a quaternion that never changes means the BNO055 is not sending (firmware sends 1,0,0,0 when it was not found)
+  const qs = S.q.map(x => x.toFixed(4)).join(",");
+  if (qs !== imuQ.last) { imuQ.last = qs; imuQ.since = performance.now(); }
+  const frozen = live && performance.now() - imuQ.since > 2000;
+  let msg = "";
+  if (!live) msg = "";
+  else if (S.flags & 4 || /bno=0/.test(S.info)) msg = "⚠ BNO055 NOT FOUND by the board: check its wires, then switch the glove off and on.";
+  else if (frozen && qs === "1.0000,0.0000,0.0000,0.0000") msg = "⚠ Orientation is not changing (BNO055 sends nothing): check its wires, then switch the glove off and on.";
+  else if (d && d.every(v => v === 3)) msg = "IMU fully calibrated ✓";
+  else if (d) msg = "Not calibrated yet. " + "GAMS".split("").filter(k => d["SGAM".indexOf(k)] < 3).map(k => IMU_TIPS[k]).join(" ");
+  const h = $("imuHint"); h.textContent = msg; h.style.color = msg.startsWith("⚠") ? "var(--warn)" : "";
+}
+function updatePanel(g, f5, speed) {
+  const t = S.tms;
+  if (t.length > 10) { const span = t[t.length - 1] - t[0]; S.rateHz = span > 0 ? (t.length - 1) * 1000 / span : 0; }
+  const live = performance.now() - S.lastRx < 1000;
+  $("rateHz").textContent = live ? `${S.rateHz.toFixed(0)} Hz` : "no data";
+  FPS.n++; if (performance.now() - FPS.t0 >= 1000) { FPS.v = FPS.n * 1000 / (performance.now() - FPS.t0); FPS.n = 0; FPS.t0 = performance.now(); }
+  $("fps").textContent = `${FPS.v.toFixed(0)} /s`;
+  const lagEl = $("lagMs"); lagEl.textContent = live ? `${LAG.now.toFixed(0)} ms` : "–";
+  lagEl.style.color = live && LAG.now > 150 ? "var(--warn)" : "";
+  if (LINK.kind) $("status").textContent = LINK.lost ? "Connection lost, reconnecting…" : live ? `Live over ${LINK.kind === "usb" ? "USB" : "Bluetooth"}, ${S.rateHz.toFixed(0)} Hz` : "Connected, waiting for data…";
+  for (let i = 0; i < fingerEls.length; i++) { fingerEls[i].bar.style.width = (g[i] * 100).toFixed(0) + "%"; fingerEls[i].v.textContent = g[i].toFixed(2); }
+  $("mrRaw").textContent = mrMode === "five" ? "Every finger uses its own sensor (m0..m4)."
+    : `Sensors: middle ${f5[2].toFixed(2)} · ring ${f5[3].toFixed(2)} · average ${((f5[2] + f5[3]) / 2).toFixed(2)}.`;
+  updateVolts();
+  $("speed").textContent = `${speed.toFixed(2)} m/s`;
+  $("pathLen").textContent = P.take ? `${(P.take.len * 100).toFixed(0)} cm` : "–";
+  $("sgam").textContent = S.sgam;
+  updateImuCal(live);
+  const cs = $("calState");
+  cs.textContent = cal.open && cal.closed ? `Calibrated (${cal.source}). Axes: ${mount.source}.`
+    : cal.open ? "Open hand captured, Fist still needed." : "Not calibrated: Calibrate, or use the last calibration if the glove stayed on.";
+  cs.style.color = cal.open && cal.closed ? "" : "var(--warn)";
+  $("calNote").style.display = live && !(cal.open && cal.closed) && !G.active && !capt.mode && !P.take ? "block" : "none";
+  if (R.on && R.frames.length) $("bannerText").textContent = `Do the sign, then press Stop (or Space).\n${((R.frames[R.frames.length - 1].t_ms - R.frames[0].t_ms) / 1000).toFixed(1)} s / ${MAX_REC_S} s`;
+}
+const DRAW = { max: 60, next: 0, last: 0 };   // max: drawings per second, 0 = as often as the screen refreshes
+try { const m = localStorage.getItem("tedge_draw_max"); if ([...$("fpsMax").options].some(o => o.value === m)) DRAW.max = +m; } catch (e) {}
+$("fpsMax").value = DRAW.max;
+$("fpsMax").onchange = () => { DRAW.max = +$("fpsMax").value; $("fpsMax").blur(); try { localStorage.setItem("tedge_draw_max", DRAW.max); } catch (e) {} };
+function loop() {
+  requestAnimationFrame(loop);
+  const now = performance.now();
+  if (DRAW.max) {
+    if (now < DRAW.next - 1) return;
+    DRAW.next = Math.max(DRAW.next + 1000 / DRAW.max, now);
+  }
+  const dt = Math.min(0.25, (now - DRAW.last) / 1000); DRAW.last = now;
+  let f5, speed;
+  const k = stepPlayer();
+  if (k >= 0) {
+    const tk = P.take;
+    f5 = tk.flex[k];
+    poseHand(tk.q[k], tk.meta.mount_B || mount.B, tk.meta.head_q || headQ, tk.pos[k], false);
+    const w = qrot(qconj(tk.meta.head_q || headQ), tk.pos[k]);
+    headDot.visible = true; headDot.position.set(w[0] * SC, w[1] * SC, w[2] * SC);
+    speed = tk.speed[k];
+    drawSpeed(k);
+  } else {
+    f5 = [0, 1, 2, 3, 4].map(i => flexOf(cal, i, S.med[i]));
+    poseHand(S.q, mount.B, headQ, S.pos, true, dt);
+    headDot.visible = false;
+    speed = Math.hypot(...S.vel);
+  }
+  const g = modelFingers(f5);
+  poseFingers(handPose(g), k < 0, dt);
+  if (trail) trail.visible = $("optTrail").checked;
+  placeCamera();
+  renderer.render(scene, camera);
+  drawFingerChart(k);
+  updatePanel(g, f5, speed);
+}
+
+// ======================================================================== guided calibration
+// Pose 1 (open hand): arm in front, palm down, hand level, fingers straight -> open volts, palm normal, heading.
+// Pose 2 (fist): arm hanging at the side, tight fist -> fist volts, finger axis (along gravity).
+// Each pose waits for Capture (or Enter), then records 2 s after a 0.5 s settle. ROUNDS pairs; each value is a
+// weighted mean over the rounds, later rounds weigh more (ROUND_W): the first open/fist poses sit further out,
+// the levels settle as the motion repeats.
+const norm3 = v => { const n = Math.hypot(v[0], v[1], v[2]) || 1; return v.map(c => c / n); };
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+function quatFromBasis(x, y, z) {
+  const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...x), new THREE.Vector3(...y), new THREE.Vector3(...z)));
+  return [q.w, q.x, q.y, q.z];
+}
+const downInSensor = () => norm3(qrot(qconj(S.q), [0, 0, -1]));   // gravity direction in sensor axes
+function buildMount(palmDown, fingersDown) {
+  const zs = palmDown.map(c => -c);                                     // back of the hand = up when the palm faces down
+  const xs = norm3(fingersDown.map((c, i) => c - dot3(fingersDown, zs) * zs[i]));   // finger direction, perpendicular to z
+  mount.B = quatFromBasis(xs, cross3(zs, xs), zs);
+  mount.source = "calibrated";
+}
+const G = { active: false, mode: "all", timer: null, step: 0, round: 0, phase: "", t0: 0, flex: [], down: [0, 0, 0], q: null, res: {} };
+const POSES = [
+  { title: "OPEN HAND", key: "open", text: "Stretch your arm out in front of you.\nPalm facing the floor, hand level, fingers straight and together.\nThumb against the index finger.\nPress Capture (or Enter) when ready, then hold still for 2 s." },
+  { title: "FIST", key: "closed", text: "Let your arm hang loosely at your side.\nMake a tight fist, thumb closed over the fingers.\nPress Capture (or Enter) when ready, then hold still for 2 s." },
+];
+const THUMB_POSES = [
+  { title: "THUMB OPEN", key: "open", text: "Hold your hand open, 4 fingers straight.\nSpread your thumb out to the side, straight.\nPress Capture (or Enter) when ready, then hold still for 2 s." },
+  { title: "THUMB FOLDED", key: "closed", text: "Keep the 4 fingers straight and open.\nFold only your thumb flat across the palm.\nPress Capture (or Enter) when ready, then hold still for 2 s." },
+];
+const HOLD_S = 2.0, SETTLE_S = 0.5, ROUNDS = 5;
+const ROUND_W = [1, 2, 3, 4, 5];   // weight of round 1..ROUNDS (last round 5x the first)
+const activePoses = () => G.mode === "thumb" ? THUMB_POSES : POSES;
+const poseTitle = p => `Round ${G.round + 1} / ${ROUNDS} · ${p.title}`;
+function startGuided(mode) {   // mode: "all" (5 fingers + axes) | "thumb" (thumb only, keeps other 4 fingers + axes)
+  clearInterval(G.timer);
+  if (R.on) { notice("Finish the current take first."); return; }
+  if (performance.now() - S.lastRx > 1000) { notice("No data coming in: connect the glove first."); return; }
+  stopPlayer();
+  Object.assign(G, { active: true, mode, step: 0, round: 0, res: { open: [], closed: [] } });
+  capt.mode = null;
+  guidedWait();
+}
+function guidedStart() { startGuided("all"); }   // always starts over
+function thumbCalStart() {
+  if (R.on) { notice("Finish the current take first."); return; }
+  if (performance.now() - S.lastRx > 1000) { notice("No data coming in: connect the glove first."); return; }
+  if (!cal.open || !cal.closed) {
+    const b = [["Calibrate (5 rounds)", "green", guidedStart]];
+    if (lastCal) b.push([`Use last calibration (${niceTime(lastCal.t)})`, "", () => { useLastCal(); if (cal.open && cal.closed) startGuided("thumb"); }]);
+    b.push(["Close", "", hideBanner]);
+    showBanner("Calibrate all fingers first", "Thumb calibration updates only the thumb and keeps the other 4 fingers.\nCalibrate all fingers (or load the last calibration) first.", b);
+    return;
+  }
+  startGuided("thumb");
+}
+function guidedWait() {
+  const p = activePoses()[G.step];
+  G.phase = "wait";
+  showBanner(poseTitle(p), p.text, [["Capture", "green", guidedGo], ["Cancel", "", guidedCancel]]);
+}
+function guidedGo() {
+  if (!G.active || G.phase !== "wait") return;
+  Object.assign(G, { phase: "hold", t0: performance.now() / 1000, flex: [[], [], [], [], []], down: [0, 0, 0], q: null });
+  showBanner(poseTitle(activePoses()[G.step]), "Recording, hold still…", [["Cancel", "", guidedCancel]]);
+  clearInterval(G.timer);
+  G.timer = setInterval(guidedTick, 40);
+}
+function guidedTick() {
+  const poses = activePoses(), p = poses[G.step], el = performance.now() / 1000 - G.t0;
+  $("bannerText").textContent = `Recording, hold still… ${Math.max(0, HOLD_S + SETTLE_S - el).toFixed(1)} s`;
+  if (el >= SETTLE_S) {   // the first 0.5 s is skipped: the small movement from pressing the button settles
+    for (let i = 0; i < 5; i++) if (S.med[i] != null) G.flex[i].push(S.med[i]);
+    const d = downInSensor(); for (let k = 0; k < 3; k++) G.down[k] += d[k];
+    if (!G.q) G.q = [...S.q];
+  }
+  if (el >= SETTLE_S + HOLD_S) {
+    clearInterval(G.timer);
+    G.res[p.key].push({ v: G.flex.map(a => a.length ? median(a) : null), down: G.down.slice(), q: G.q,
+                        spread: G.flex.map(a => a.length ? Math.max(...a) - Math.min(...a) : 0) });
+    if (++G.step >= poses.length) { G.step = 0; G.round++; }
+    if (G.round < ROUNDS) guidedWait(); else guidedFinish();
+  }
+}
+function wmean(vals) {   // weighted by round: ROUND_W[k] for round k
+  let s = 0, w = 0;
+  vals.forEach((x, k) => { const wk = ROUND_W[k] ?? ROUND_W[ROUND_W.length - 1]; s += wk * x; w += wk; });
+  return s / w;
+}
+function combineRounds(rs) {   // per finger: weighted mean over rounds; gravity: sum over rounds; heading: last open-hand round
+  const v = [0, 1, 2, 3, 4].map(i => rs.some(r => r.v[i] == null) ? null : wmean(rs.map(r => r.v[i])));
+  const late = rs.slice(-3);   // agreement is judged on the last 3 rounds (they carry most of the weight)
+  return { v, down: norm3([0, 1, 2].map(k => rs.reduce((s, r) => s + r.down[k], 0))), q: rs[rs.length - 1].q,
+           spread: [0, 1, 2, 3, 4].map(i => Math.max(...rs.map(r => r.spread[i]))),
+           per: [0, 1, 2, 3, 4].map(i => rs.map(r => r.v[i])),
+           rounds: [0, 1, 2, 3, 4].map(i => late.some(r => r.v[i] == null) ? 0 : Math.max(...late.map(r => r.v[i])) - Math.min(...late.map(r => r.v[i]))) };
+}
+function guidedFinish() {
+  clearInterval(G.timer); G.active = false; G.phase = "";
+  const o = combineRounds(G.res.open), c = combineRounds(G.res.closed);
+  if (G.mode === "thumb") { thumbFinish(o, c); return; }
+  const done = [["Close", "", hideBanner], ["Calibrate thumb", "", thumbCalStart], ["Calibrate again", "green", guidedStart]];
+  if (o.v.some(v => v == null) || c.v.some(v => v == null)) { showBanner("Calibration failed", "Some fingers sent no data.", done); return; }
+  cal.open = o.v; cal.closed = c.v; cal.source = `${ROUNDS}-round calibration (weighted)`;
+  cal.rounds = { open: o.per, closed: c.per, weights: ROUND_W.slice(0, ROUNDS) };
+  const NAMES = ["Thumb", "Index", "Middle", "Ring", "Pinky"];
+  const spans = o.v.map((v, i) => v - c.v[i]);
+  const major = Math.sign(spans.filter(s => Math.abs(s) >= 0.02).reduce((a, s) => a + Math.sign(s), 0)) || 1;
+  const bad = spans.map((s, i) => Math.abs(s) < 0.02 ? `${NAMES[i]}: no response` : Math.sign(s) !== major ? `${NAMES[i]}: reversed?` : null).filter(Boolean);
+  const ang = Math.acos(Math.max(-1, Math.min(1, dot3(o.down, c.down)))) * 180 / Math.PI;
+  const axisOk = ang > 55 && ang < 125;
+  let axisMsg;
+  if (axisOk) { buildMount(o.down, c.down); resetHeading(o.q); axisMsg = `axes calibrated (${ang.toFixed(0)}° between the poses)`; }
+  else axisMsg = `axes NOT updated: ${ang.toFixed(0)}° between the poses (should be about 90°)`;
+  saveCal();
+  const shaky = o.spread.map((s, i) => Math.max(s, c.spread[i]) > Math.abs(spans[i]) * 0.5 ? NAMES[i] : null).filter(Boolean);
+  const uneven = o.rounds.map((r, i) => Math.max(r, c.rounds[i]) > Math.abs(spans[i]) * 0.3 ? NAMES[i] : null).filter(Boolean);
+  const mv = a => a.map(x => (x * 1000).toFixed(0)).join(" / ");
+  const lines = [`Open - fist (mV): ${mv(spans)}`, `Between last 3 rounds (mV): ${mv(o.rounds.map((r, i) => Math.max(r, c.rounds[i])))}`, axisMsg];
+  if (bad.length) lines.push("⚠ " + bad.join(", "));
+  if (shaky.length) lines.push("⚠ Moved while capturing: " + shaky.join(", "));
+  if (uneven.length) lines.push("⚠ Rounds did not agree: " + uneven.join(", "));
+  const table = calTable(o, c);
+  logLine(`${ROUNDS}-round calibration: ${lines.join("; ")}\n${table}`);
+  showBanner(bad.length || shaky.length || uneven.length || !axisOk ? "Calibration done, with warnings" : "Calibration done ✓", lines.join("\n"), done);
+  $("bannerPre").textContent = table; $("bannerPre").style.display = "block";
+}
+function thumbFinish(o, c) {
+  const done = [["Close", "", hideBanner], ["Calibrate thumb again", "green", thumbCalStart]];
+  if (o.v[0] == null || c.v[0] == null) { showBanner("Thumb calibration failed", "Thumb sent no data.", done); return; }
+  const prevSpan = cal.open[0] - cal.closed[0], span = o.v[0] - c.v[0];
+  cal.open = [o.v[0], ...cal.open.slice(1)];
+  cal.closed = [c.v[0], ...cal.closed.slice(1)];
+  const base = (cal.source || "calibrated").replace(/ \+ thumb.*$/, "");
+  cal.source = `${base} + thumb (${ROUNDS} rounds)`;
+  const prevO = cal.rounds && Array.isArray(cal.rounds.open) ? cal.rounds.open.slice(1) : [null, null, null, null];
+  const prevC = cal.rounds && Array.isArray(cal.rounds.closed) ? cal.rounds.closed.slice(1) : [null, null, null, null];
+  cal.rounds = { ...(cal.rounds || {}), open: [o.per[0], ...prevO], closed: [c.per[0], ...prevC], weights: ROUND_W.slice(0, ROUNDS), thumb_separate: true };
+  saveCal();
+  const others = [1, 2, 3, 4].map(i => cal.open[i] - cal.closed[i]);
+  const major = Math.sign(others.filter(s => Math.abs(s) >= 0.02).reduce((a, s) => a + Math.sign(s), 0)) || 1;
+  const bad = Math.abs(span) < 0.02 ? "Thumb: no response" : Math.sign(span) !== major ? "Thumb: reversed?" : "";
+  const shaky = Math.max(o.spread[0], c.spread[0]) > Math.abs(span) * 0.5;
+  const between = Math.max(o.rounds[0], c.rounds[0]);
+  const uneven = between > Math.abs(span) * 0.3;
+  const mv = a => a.map(x => (x * 1000).toFixed(0)).join(" / ");
+  const allSpans = cal.open.map((v, i) => v - cal.closed[i]);
+  const lines = [
+    `Thumb open - folded (mV): ${(span * 1000).toFixed(0)} (was ${(prevSpan * 1000).toFixed(0)})`,
+    `All fingers open - closed (mV): ${mv(allSpans)}`,
+    `Thumb between last 3 rounds (mV): ${(between * 1000).toFixed(0)}`,
+    "Index..Pinky and sensor axes kept unchanged",
+  ];
+  if (bad) lines.push("⚠ " + bad);
+  if (shaky) lines.push("⚠ Moved while capturing: Thumb");
+  if (uneven) lines.push("⚠ Rounds did not agree: Thumb");
+  const f = x => x == null ? "    –" : (x * 1000).toFixed(0).padStart(5);
+  const head = "Finger  pose" + o.per[0].map((_, k) => `R${k + 1}`.padStart(5)).join("") + "  =  result";
+  const table = [
+    `Weights R1..R${ROUNDS}: ${ROUND_W.slice(0, ROUNDS).join(", ")}`,
+    head,
+    `Thumb   open${o.per[0].map(f).join("")}  = ${f(o.v[0])}`,
+    `        fold${c.per[0].map(f).join("")}  = ${f(c.v[0])}   range ${f(span)}`,
+  ].join("\n");
+  logLine(`${ROUNDS}-round thumb calibration: ${lines.join("; ")}\n${table}`);
+  showBanner(bad || shaky || uneven ? "Thumb calibrated, with warnings" : "Thumb calibrated ✓", lines.join("\n"), done);
+  $("bannerPre").textContent = table; $("bannerPre").style.display = "block";
+}
+// per finger: every round and the weighted result, open and fist, in mV
+function calTable(o, c) {
+  const NAMES = ["Thumb", "Index", "Middle", "Ring", "Pinky"];
+  const f = x => x == null ? "    –" : (x * 1000).toFixed(0).padStart(5);
+  const head = "Finger  pose" + o.per[0].map((_, k) => `R${k + 1}`.padStart(5)).join("") + "  =  result";
+  const L = [`Weights R1..R${ROUNDS}: ${ROUND_W.slice(0, ROUNDS).join(", ")}`, head];
+  for (let i = 0; i < 5; i++) {
+    L.push(`${NAMES[i].padEnd(7)} open${o.per[i].map(f).join("")}  = ${f(o.v[i])}`);
+    L.push(`${"".padEnd(7)} fist${c.per[i].map(f).join("")}  = ${f(c.v[i])}   range ${f(o.v[i] - c.v[i])}`);
+  }
+  return L.join("\n");
+}
+function guidedCancel() { clearInterval(G.timer); G.active = false; G.phase = ""; hideBanner(); }
+
+// ======================================================================== buttons
+function resetPosition() { S.vel = [0, 0, 0]; S.pos = [0, 0, 0]; }
+function resetHeading(qAt) {   // the fingers' horizontal direction becomes "forward" (qAt: pose to use, default now)
+  const f = qrot(qmul(qAt || S.q, mount.B), [1, 0, 0]);
+  if (Math.hypot(f[0], f[1]) < 0.3) { resetPosition(); notice("Position back to the centre. Heading NOT reset: the fingers are not horizontal."); return; }
+  const psi = Math.atan2(f[1], f[0]);
+  headQ = [Math.cos(psi / 2), 0, 0, Math.sin(psi / 2)];
+  if (lastCal && cal.time === lastCal.t) { lastCal.head_q = headQ; try { localStorage.setItem("tedge_cal", JSON.stringify(lastCal)); } catch (e) {} }
+  resetPosition();
+  logLine(`Heading reset (${(psi * 180 / Math.PI).toFixed(0)}°), position back to the centre.`);
+}
+$("btnBle").onclick = connectBle;
+$("btnConnect").onclick = connectUsb;
+$("btnDisconnect").onclick = disconnect;
+$("btnOpen").onclick = () => startCapture("open");
+$("btnClosed").onclick = () => startCapture("closed");
+$("btnHead").onclick = () => resetHeading();
+$("btnGuided").onclick = guidedStart;
+$("btnThumb").onclick = thumbCalStart;
+$("btnLastCal").onclick = useLastCal;
+$("btnRec").onclick = toggleRec;
+$("mrSel").value = mrMode;
+$("mrSel").onchange = () => { mrMode = $("mrSel").value; buildFingerRows(); try { localStorage.setItem("tedge_mr_mode", mrMode); } catch (e) {} };
+$("wordSel").onchange = () => { $("wordNew").value = ""; wordChanged(); };
+$("wordNew").oninput = wordChanged;
+$("wordBtn").onclick = () => WL.open ? closeWords() : openWords();
+$("wordPick").onkeydown = wordKey;
+$("wordList").onmousedown = e => e.preventDefault();   // keep the focus on the button, so the keys go on working
+$("wordList").onmousemove = e => { const o = e.target.closest(".opt"); if (o) atWord(wordOpts().indexOf(o), false); };
+$("wordList").onclick = e => { const o = e.target.closest(".opt"); if (o) pickWord(o.dataset.w); };
+document.addEventListener("mousedown", e => { if (WL.open && !$("wordPick").contains(e.target)) closeWords(); });
+$("videoRate").onchange = () => { const v = $("signVideo"); v.defaultPlaybackRate = v.playbackRate = +$("videoRate").value; $("videoRate").blur(); };
+$("btnVideo").onclick = toggleVideo;
+$("videoClose").onclick = closeVideo;
+$("btnPlay").onclick = () => {
+  if (!P.take) return;
+  P.playing = !P.playing; P.lastPerf = performance.now();
+  if (P.playing && P.t >= P.take.t[P.take.t.length - 1]) P.t = 0;
+  $("btnPlay").textContent = P.playing ? "❚❚ Pause" : "▶ Play";
+};
+$("seek").oninput = () => { if (!P.take) return; P.t = $("seek").value / 1000 * P.take.t[P.take.t.length - 1]; };
+$("btnLive").onclick = () => { stopPlayer(); hideBanner(); };
+$("btnReplay").onclick = replay;
+$("btnGraph").onclick = () => setGraph(!graphOn);
+setGraph(graphOn);
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" && e.target.type === "text") { if (e.key === "Enter") e.target.blur(); return; }
+  if (e.target.tagName === "SELECT") return;
+  if (e.key === "Enter" && G.active && G.phase === "wait") { e.preventDefault(); guidedGo(); return; }
+  if (e.code === "Space") { e.preventDefault(); toggleRec(); }
+  else if (e.key === "r" || e.key === "R") { e.preventDefault(); replay(); }
+});
+if (!navigator.bluetooth) logLine("Bluetooth is off in this browser: press Connect Bluetooth to see how to turn it on.");
+showLastCal();
+updateRecHint();
+resize();
+loop();
+</script>
+</body>
+</html>
