@@ -41,7 +41,8 @@ Hardware: [docs/HARDWARE.md](docs/HARDWARE.md). Sensor tests: [docs/FINDINGS.md]
 - `Try Fable model.bat` and `tools/fable_guess.py` use `runs/all_recordings/work/model.joblib`. Checked with recorded signals played through the
   page, **not yet with the glove**. It learned every recording there was, so its answer to a saved recording is not a test.
 - **Fable's first model** (`fable/`) had 251 recordings, up to 28 December 18:03, and was right on 65 of 68 recordings from three glove sessions it had
-  never seen. Its results were repeated exactly on 30 December (Python 3.12.7, scikit-learn 1.5.1; Fable used 1.9.1).
+  never seen. Its results were repeated exactly on 30 December (Python 3.12.7, scikit-learn 1.5.1; Fable used 1.9.1). Three of the 251 were deleted by
+  Furkan on 29 December (one *always*, one *something*, one *you*), so new runs have 248 of them.
 
 ## Train again (only when Fuat asks)
 
@@ -124,7 +125,7 @@ person_2 = Furkan. Recordings with the same `cal_time` share a calibration id; i
 
 ## Open issues
 
-- **Two faulty recordings.** `tomorrow_fuat_20261230_203138` shows *water*; in `yes_furkan_20261229_215629` the start is missing (it begins with a closed
+- **Two faulty recordings.** `tomorrow_fuat_20261230_203138` is very probably *water*, saved under the wrong word; in `yes_furkan_20261229_215629` the start is missing (it begins with a closed
   fist). They were the two mistakes of the test. The model in use learned both; this makes no measurable difference
   ([report](runs/all_recordings/REPORT.md)). A search of all 514 recordings for these two kinds of fault found no others.
 - **Middle finger contact fault** (glove side): downward jumps of 20–100 mV with the hand still. Details: FINDINGS.md.

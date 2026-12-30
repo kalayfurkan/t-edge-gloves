@@ -21,8 +21,8 @@ Test recordings named right:
 | *Other person only:* without all recordings of the person who signed it | 43 (86 %) | 24 | 19 |
 | *Fable's first model:* 251 recordings up to 28 December | 44 (88 %) | 25 | 19 |
 
-- With only 50 recordings, the true rate behind the main result lies between about 87 % and 99 % (95 % interval). Guessing would give 2 %.
-- **Both mistakes are faulty recordings**, not mix-ups of similar signs: one is saved as *tomorrow* but shows *water*, the other (*yes*) has no start.
+- With only 50 recordings, the true rate behind the main result lies between about 87 % and 99 % (95 % interval after Wilson). Guessing would give 2 %.
+- **Both mistakes are faulty recordings**, not mix-ups of similar signs: one is saved as *tomorrow* but has the hand shape of *water*, the other (*yes*) has no start.
   They still count as mistakes.
 - A larger check on the 464 training recordings, each named by a model that had not learned its session: 97.6 % right.
 - The recipe is Fable's, unchanged. Of 258 alternatives none was clearly better.
@@ -49,8 +49,8 @@ Measured on the training recordings.
    hand compared with the start (4). Plus 37 movement statistics: strength of rotation and acceleration, how far each finger travels, and how often
    rotation and fingers change direction in the second half.
 3. **Model: linear discriminant analysis (LDA).** It estimates the average of the 133 numbers for every word and one spread shared by all words, and names the
-   word whose average is nearest, measured in this spread. As there are few recordings per word, the spread is pulled toward a simpler one by an
-   automatically chosen amount (shrinkage).
+   word whose average is nearest, measured in this spread. As there are few recordings per word, the spread is averaged with a simple one in which all numbers
+   vary equally and independently of each other; the weight is calculated from the data (automatic shrinkage).
 
 Person, date and session are never given to the model.
 
@@ -71,7 +71,8 @@ alternatives. The sign test takes the recordings on which the two differ and giv
 **Then the plan was written** ([PLAN_BEFORE_TEST.md](work/out/PLAN_BEFORE_TEST.md)) and the test was opened once. Nothing was changed afterwards.
 Git holds split, rule, plan and test in this order.
 
-- With the words shuffled at random the same procedure names 1 to 3 % right, so nothing leaks from the left-out recordings into the model.
+- When the words of the recordings are exchanged at random, the same procedure names only 1 to 3 % right. So the procedure gives the model no information about
+  the recordings that are left out.
 - 44 of the 50 test recordings share their session with training recordings of other words, and for 40 the same person signed the same word on the same day in a
   training recording. The rows *strict* and *new day* show how little this helped.
 - Fable's first model learned none of the test recordings (checked by time stamp). Its answers to recordings of 28 and 29 December had been on screen before this
@@ -128,7 +129,7 @@ people have different test words, so they cannot be compared with each other. Mo
 
 | Recording | Named | What is wrong with it |
 |---|---|---|
-| `tomorrow_fuat_20261230_203138` | water | It shows *water*: thumb and little finger bent, index and middle finger straight. Measured in the model's spread it is 8.8 from the average of *water* and 23.0 from *tomorrow*; 99 % of all recordings are within 18.7 of their own word. It was made between *tomorrow* and *where*, and *water* is missing from that session. All five models of the first table name it *water*. |
+| `tomorrow_fuat_20261230_203138` | water | Very probably *water*, saved under the wrong word. The hand shape is that of *water*: thumb and little finger bent, index and middle finger straight. Measured in the model's spread it is 8.8 from the average of *water* and 23.0 from *tomorrow*; 99 % of all recordings are within 18.7 of their own word. It was made between *tomorrow* and *where*, and *water* is missing from that session. All five models of the first table name it *water*. |
 | `yes_furkan_20261229_215629` | oh_I_see | The start is missing. At the first sample all five finger voltages are already at the level of the closed fist, and the hand is moving. Without the flat hand the finger bend cannot be measured. |
 
 A search for these two kinds of fault in all 514 recordings found no others. The delivered model learned both as they are. For the other 512 this makes no difference:
