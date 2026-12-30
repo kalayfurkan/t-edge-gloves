@@ -1,27 +1,27 @@
 model,group,right,n,accuracy,ci95_low,ci95_high
-main,all test recordings,48,50,0.96,0.865,0.989
-main,person_1,29,30,0.967,0.833,0.994
-main,person_2,19,20,0.95,0.764,0.991
+main,all test recordings,50,50,1.0,0.929,1.0
+main,person_1,30,30,1.0,0.886,1.0
+main,person_2,20,20,1.0,0.839,1.0
 main,words the old model had learned from one recording,14,14,1.0,0.785,1.0
-main,words the old model had learned from 3 to 9 recordings,34,36,0.944,0.819,0.985
-main,right word among the first three guesses,49,50,0.98,0.895,0.996
-strict,all test recordings,48,50,0.96,0.865,0.989
-strict,person_1,29,30,0.967,0.833,0.994
-strict,person_2,19,20,0.95,0.764,0.991
-new day,all test recordings,47,50,0.94,0.838,0.979
-new day,person_1,28,30,0.933,0.787,0.982
-new day,person_2,19,20,0.95,0.764,0.991
-other person,all test recordings,43,50,0.86,0.738,0.93
-other person,person_1,24,30,0.8,0.627,0.905
+main,words the old model had learned from 3 to 9 recordings,36,36,1.0,0.904,1.0
+main,right word among the first three guesses,50,50,1.0,0.929,1.0
+strict,all test recordings,50,50,1.0,0.929,1.0
+strict,person_1,30,30,1.0,0.886,1.0
+strict,person_2,20,20,1.0,0.839,1.0
+new day,all test recordings,50,50,1.0,0.929,1.0
+new day,person_1,30,30,1.0,0.886,1.0
+new day,person_2,20,20,1.0,0.839,1.0
+other person,all test recordings,45,50,0.9,0.786,0.957
+other person,person_1,26,30,0.867,0.703,0.947
 other person,person_2,19,20,0.95,0.764,0.991
-old,all test recordings,44,50,0.88,0.762,0.944
-old,person_1,25,30,0.833,0.664,0.927
-old,person_2,19,20,0.95,0.764,0.991
+old,all test recordings,46,50,0.92,0.812,0.968
+old,person_1,26,30,0.867,0.703,0.947
+old,person_2,20,20,1.0,0.839,1.0
 old,words the old model had learned from one recording,10,14,0.714,0.454,0.883
-old,words the old model had learned from 3 to 9 recordings,34,36,0.944,0.819,0.985
-extra trees,all test recordings,48,50,0.96,0.865,0.989
+old,words the old model had learned from 3 to 9 recordings,36,36,1.0,0.904,1.0
+extra trees,all test recordings,49,50,0.98,0.895,0.996
 extra trees,person_1,29,30,0.967,0.833,0.994
-extra trees,person_2,19,20,0.95,0.764,0.991
-LDA + extra trees,all test recordings,48,50,0.96,0.865,0.989
-LDA + extra trees,person_1,29,30,0.967,0.833,0.994
-LDA + extra trees,person_2,19,20,0.95,0.764,0.991
+extra trees,person_2,20,20,1.0,0.839,1.0
+LDA + extra trees,all test recordings,50,50,1.0,0.929,1.0
+LDA + extra trees,person_1,30,30,1.0,0.886,1.0
+LDA + extra trees,person_2,20,20,1.0,0.839,1.0

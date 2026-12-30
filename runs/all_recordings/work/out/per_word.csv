@@ -1,11 +1,11 @@
 word,train_person_1,train_person_2,test_person,test,test_named,test_strict,test_new_day,test_old_model,cv_new_session,cv_new_session_named_instead,cv_never_seen,cv_never_seen_named_instead
 I_love_you,6,5,person_1,right,I_love_you,right,right,right,11/11,,8/11,where x3
-always,5,4,person_1,right,always,right,wrong,wrong,8/9,something,1/9,"something x6, eat_1 x2"
+always,5,4,person_1,right,always,right,right,wrong,8/9,something,2/9,"something x5, eat_1, hold"
 bed,5,6,person_1,right,bed,right,right,right,11/11,,11/11,
 best,5,4,person_1,right,best,right,right,right,7/9,better x2,4/9,"better x4, three"
-better,5,7,person_1,right,better,right,right,right,11/12,best,8/12,"best x3, three"
-boy,5,5,person_1,right,boy,right,right,right,10/10,,5/10,"water x4, think_ponder"
-deaf_1,6,4,person_2,right,deaf_1,right,right,right,10/10,,10/10,
+better,5,7,person_1,right,better,right,right,right,11/12,best,10/12,"three, best"
+boy,5,5,person_1,right,boy,right,right,right,10/10,,5/10,"think_ponder x3, understand, water"
+deaf_1,6,4,person_2,right,deaf_1,right,right,right,9/10,point_index,10/10,
 dog,6,4,person_2,right,dog,right,right,right,10/10,,10/10,
 dont_like,5,4,person_1,right,dont_like,right,right,right,9/9,,8/9,like
 drink,6,4,person_2,right,drink,right,right,right,10/10,,10/10,
@@ -23,7 +23,7 @@ milk,6,3,person_2,right,milk,right,right,right,9/9,,9/9,
 money_2,5,3,person_1,right,money_2,right,right,right,8/8,,1/8,"three x5, milk x2"
 must,6,3,person_2,right,must,right,right,right,9/9,,5/9,"should x2, point_index, toothbrush-ca"
 my,6,3,person_2,right,my,right,right,right,9/9,,9/9,
-oh_I_see,7,3,person_2,right,oh_I_see,right,right,right,10/10,,6/10,where x4
+oh_I_see,7,3,person_2,right,oh_I_see,right,right,right,10/10,,7/10,where x3
 one,5,4,person_1,right,one,right,right,right,9/9,,9/9,
 please,5,4,person_1,right,please,right,right,right,9/9,,9/9,
 point_index,5,3,person_1,right,point_index,right,right,right,7/8,deaf_1,8/8,
@@ -36,16 +36,16 @@ thank_you,7,3,person_2,right,thank_you,right,right,right,10/10,,10/10,
 think_ponder,5,4,person_1,right,think_ponder,right,right,right,9/9,,8/9,boy
 this_it,5,4,person_1,right,this_it,right,right,right,9/9,,9/9,
 three,5,3,person_1,right,three,right,right,right,8/8,,8/8,
-tomorrow,6,4,person_1,wrong,water,wrong,wrong,wrong,9/10,better,8/10,"thank_you, better"
+tomorrow,5,4,person_1,right,tomorrow,right,right,right,8/9,better,7/9,"thank_you, better"
 toothbrush-ca,5,3,person_1,right,toothbrush-ca,right,right,wrong,8/8,,8/8,
 understand,5,3,person_1,right,understand,right,right,right,8/8,,8/8,
-water,5,4,person_1,right,water,right,right,right,9/9,,9/9,
+water,6,4,person_1,right,water,right,right,right,10/10,,10/10,
 we,5,4,person_1,right,we,right,right,right,8/9,me,7/9,"point_index, me"
 where,5,4,person_1,right,where,right,right,right,9/9,,9/9,
 who,5,4,person_1,right,who,right,right,right,9/9,,9/9,
-why,6,2,person_2,right,why,right,right,right,8/8,,2/8,thank_you x6
+why,6,2,person_2,right,why,right,right,right,8/8,,1/8,"thank_you x6, hello"
 will,6,2,person_2,right,will,right,right,right,8/8,,7/8,hello
 woman_2,6,2,person_2,right,woman_2,right,right,right,8/8,,8/8,
 wrong_1,5,4,person_1,right,wrong_1,right,right,wrong,9/9,,5/9,"eat_1 x2, three, thank_you"
-yes,6,2,person_2,wrong,oh_I_see,wrong,wrong,wrong,8/8,,8/8,
+yes,6,1,person_2,right,yes,right,right,right,7/7,,2/7,"must x4, this_it"
 you,6,1,person_2,right,you,right,right,right,7/7,,7/7,
