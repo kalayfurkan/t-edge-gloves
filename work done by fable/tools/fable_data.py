@@ -1,6 +1,6 @@
 """Turns the glove recordings into the data folder Fable's scripts read. Used by fable_run.py and fable_guess.py.
 
-The recordings stay in the t-edge-gloves folder and are ONLY READ from here. build() writes a new folder:
+The recordings stay in the main folder (../recordings) and are ONLY READ from here. build() writes a new folder:
     recordings/<word>/<word>_<person>_<YYYYMMDD_HHMMSS>.csv   t_ms from 0, flex_*_v (raw volts), acc_*, quat_*
     metadata.csv       file, word, person, recorded_at, calibration_id, samples, duration_ms
     calibrations.csv   calibration_id, person, pose (open_hand / fist), round, flex_*_v
@@ -14,7 +14,7 @@ import pathlib
 import pandas as pd
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-RECORDINGS = pathlib.Path(r"C:\Users\fuatk\Desktop\t-edge-gloves\recordings")      # READ ONLY: nothing in this repo writes here
+RECORDINGS = ROOT.parent / "recordings"                 # READ ONLY: nothing in this folder writes there
 FABLE = ROOT / "fable"
 PERSONS = {"fuat": "person_1", "furkan": "person_2"}
 FLEX = [f"flex_{f}_v" for f in ("thumb", "index", "middle", "ring", "pinky")]

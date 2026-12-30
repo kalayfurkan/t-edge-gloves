@@ -88,6 +88,7 @@ words/                      ASL word browser with 200 videos (http://127.0.0.1:8
 web/sign_recorder.html      recorder page: connect, calibrate, record, replay, delete (uses three.min.js)
 recordings/<word>/          MODEL DATA: <word>_<person>_YYYYMMDD_HHMMSS.csv + .json
 old_recordings/             archive: the first 40 takes, not used anywhere
+work done by fable/         a separate word classifier, made by Fable from the recordings alone, with its own report, tools and notes (its AGENTS.md). Reads recordings/
 data/diagnostics/           flex_diag and old stress test recordings (see FINDINGS.md)
 docs/                       plan, hardware, sensor findings, model results
 docs/report/                model report: 50 words (index.html); 31-words.html and 20-words.html = the ones before, the last explains the models

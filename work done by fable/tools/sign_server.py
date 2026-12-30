@@ -3,7 +3,7 @@
     python tools\\sign_server.py              # opens http://127.0.0.1:8771/sign_recorder.html
     python tools\\sign_server.py --no-browser # the server alone, opens nothing
 
-The recordings are the ones in the t-edge-gloves folder (fable_data.RECORDINGS). They are only read: nothing here can save, rename or
+The recordings are the ones in the main folder (fable_data.RECORDINGS). They are only read: nothing here can save, rename or
 delete a recording. New ones are made with the recorder in that folder, which uses port 8770, so both can run at the same time (but the
 glove talks to one page at a time). Only listens on 127.0.0.1. Endpoints:
     GET  /api/list                    -> {"words": {word: [file.csv, ...newest first]}}
@@ -29,7 +29,7 @@ from urllib.parse import unquote, urlparse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
-WORDS = ROOT / "words"                                 # the ASL word browser, a git repository of its own; may be missing
+WORDS = ROOT.parent / "words"                                 # the ASL word browser, a git repository of its own; may be missing
 SIGNS = WORDS / "data.js"                              # the 200 signs
 VIDEOS = WORDS / "media" / "videos"
 FOLDER_OF = {"hold_2": "hold"}                         # signs whose recordings folder has another name

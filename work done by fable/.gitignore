@@ -1,10 +1,4 @@
 __pycache__/
 *.pyc
-# generated / runtime files
-firmware/flash_log.txt
 # each run's copy of the recordings, made by tools/fable_run.py
 /runs/*/send_to_Fable/
-# the ASL word browser: its own git repository (github.com/FuatKarakaya/ASL-Sign-Browser)
-/words/
-# personal notes for Claude
-/CLAUDE.local.md

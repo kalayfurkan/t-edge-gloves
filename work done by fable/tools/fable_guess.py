@@ -1,6 +1,6 @@
 """Prints the word that one recording of the glove recorder shows. The model is Fable's recipe, trained on all recordings (runs/all_recordings/REPORT.md).
 
-    python tools\\fable_guess.py C:\\Users\\fuatk\\Desktop\\t-edge-gloves\\recordings\\bed\\bed_furkan_20261228_225634.csv
+    python tools\\fable_guess.py ..\\recordings\\bed\\bed_furkan_20261228_225634.csv
     python tools\\fable_guess.py <recording.csv> --top 3
 
 The model always answers with one of its words, also for a movement that is none of them. The order of the guesses means something;

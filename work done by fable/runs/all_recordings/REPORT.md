@@ -196,6 +196,8 @@ The pairs most often mixed up are **best / better** and **always / something**.
 
 ## Files and commands
 
+The commands are run in the folder `work done by fable`.
+
 | | |
 |---|---|
 | `python tools\fable_guess.py <recording.csv>` | Prints the word for one recording of the glove recorder; `--top 3` prints the three best guesses. |

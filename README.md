@@ -11,6 +11,7 @@ Needs Chrome or Edge. If the ASL word browser is in `words/`, it opens too.
 - **Hardware:** [docs/HARDWARE.md](docs/HARDWARE.md) · **Sensor tests:** [docs/FINDINGS.md](docs/FINDINGS.md)
 - **Firmware:** `firmware\flash.bat` (USB, COM6)
 - **Tools, commands, data format:** [AGENTS.md](AGENTS.md)
+- **Fable's word classifier,** made separately from the recordings alone: [work done by fable](<work done by fable/README.md>)
 
 Requirements: Windows, Python 3. numpy, scipy, numba and scikit-learn for the model comparison; Arduino IDE 2 and the Adafruit
 BNO055 library for the firmware.
