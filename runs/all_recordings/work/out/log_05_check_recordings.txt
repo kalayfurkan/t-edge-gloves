@@ -1,0 +1,20 @@
+distance to the own word: median 8.9, 95 % 14.8, 99 % 18.7
+listed: 2 of 514 recordings
+                                                     file split named  distance_own_word  distance_named_word  fingers_bent_at_start  start_tilt_deg  start_not_flat  other_word
+recordings/tomorrow/tomorrow_person_1_20261230_203138.csv  test water               23.0                  8.8                      0             5.4           False        True
+          recordings/yes/yes_person_2_20261229_215629.csv  test   yes               98.2                 98.2                      5            52.1            True       False
+
+not listed, but named as another word by a model that did not learn the session:
+                                                           file split       named  distance_own_word  distance_named_word  fingers_bent_at_start  start_tilt_deg
+              recordings/best/best_person_2_20261229_125843.csv train      better               10.1                  9.6                      0             4.1
+              recordings/best/best_person_2_20261229_200458.csv train      better               11.1                  9.4                      0             6.2
+              recordings/best/best_person_2_20261230_181151.csv train      better               10.2                  9.7                      0             3.2
+          recordings/better/better_person_1_20261224_202100.csv train        best               13.0                 12.3                      0             4.9
+          recordings/deaf_1/deaf_1_person_2_20261226_150539.csv train point_index               20.0                 19.4                      1            12.5
+              recordings/hold/hold_person_2_20261228_153536.csv train       eat_1               13.6                 13.1                      0             6.5
+recordings/point_index/point_index_person_2_20261229_202759.csv train      deaf_1               15.4                 13.6                      0             3.7
+              recordings/tell/tell_person_1_20261228_180246.csv train         you               14.3                 12.6                      0             9.3
+      recordings/tomorrow/tomorrow_person_2_20261226_152330.csv train      better               15.1                 11.3                      0             3.3
+                  recordings/we/we_person_2_20261230_182004.csv train          me               15.5                 15.2                      0             5.1
+
+recordings that are not listed, named right with their session left out (of 512): learned from all 502, from all but the listed 502; different answers right/wrong: 0

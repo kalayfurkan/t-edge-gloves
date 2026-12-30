@@ -1,0 +1,3 @@
+trained on 514 recordings, 50 words -> C:\Users\fuatk\Desktop\Fable t-edge-gloves\runs\all_recordings\work\model.joblib
+names of the recordings it learned that are right (not a performance figure): 511 of 514
+same answer as model_tested.joblib: 513 of 514

@@ -27,14 +27,14 @@ STEPS = {"split": [["01_make_split.py"]],               # the scripts of one ste
          "dev": [["02_dev_experiments.py", "A", "B"], ["02_dev_experiments.py", "C"], ["02b_robustness.py"], ["01b_data_facts.py"]],
          "choose": [["02c_apply_rule.py"], ["02d_mistakes.py"]],
          "test": [["03_final_test.py"]],
-         "final": [["04_train_final.py"]]}
+         "final": [["04_train_final.py"], ["05_check_recordings.py"]]}
 
 
 def run_step(step, work, data):
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONIOENCODING="utf-8", OMP_NUM_THREADS="2", OPENBLAS_NUM_THREADS="2", MKL_NUM_THREADS="2")
     jobs = []
     for script, *args in STEPS[step]:
-        if not (work / script).exists():                # 01b, 02c and 02d are not in Fable's delivery, only in runs that added them
+        if not (work / script).exists():                # 01b, 02c, 02d and 05 are not in Fable's delivery, only in runs that added them
             continue
         log = work / "out" / f"log_{pathlib.Path(script).stem}{'_' + ''.join(args) if args else ''}.txt"
         jobs.append((log, subprocess.Popen([sys.executable, script, str(data), *args], cwd=work, env=env, stdout=log.open("w", encoding="utf-8"),
