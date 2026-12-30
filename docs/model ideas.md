@@ -12,16 +12,41 @@ Labels: **[paper]** = shown to work somewhere else, **[ours]** = our own idea, n
 ## 50 words, two people, 30 December 2026
 
 513 takes: Fuat 313, Furkan 200. **Test:** each word's last take before midnight at the end of 30 December, whoever signed it (50: 30 Fuat, 20 Furkan).
-**Training:** all others (463: Fuat 283, Furkan 180). Everything was trained, tuned and chosen again from zero on training takes only; nothing from the 20 and 31
-words had a say. Scripts: `tools/word_lab/` (guide: top of `data.py`; the seven tests and the rule: top of `tests.py`). Results:
-`tools/word_lab/results_50/`. Short version: `docs/report/index.html`.
+**Training:** all others (463: Fuat 283, Furkan 180). All models were trained from scratch on the same 463 takes and tested on the same 50. **No model is chosen**
+(Fuat, 31 December). Scripts: `tools/word_lab/` (guide: top of `data.py`). Results: `tools/word_lab/results_50/exam.json`. Short version: `docs/report/index.html`.
 
-**The split was made twice.** After a first test (48/50; its files: `results_50/first_test/`) Fuat corrected two takes: a *water* saved as *tomorrow*, and a *yes*
-without a flat start, deleted. The split was then made again from scratch with the same rule, and the same model was trained and tested again. The
-choice below was made on the 464 training takes of the first split; today's test takes of *tomorrow* and *yes* were still among them.
+**Results.** First the nine models of the 31 words with the settings they had there, then more versions
 
-**Rule, written before the first comparison:** normal use first (average error of "fresh" and "added"). Models within 1 point of the best count
-as equally good there. Of these, the lowest average error over all seven tests wins. Both people count the same, and so does every word of a person.
+| | Words right | Fuat | Furkan | Without the same wearing | Old calibration | Untaught let in |
+|---|---|---|---|---|---|---|
+| Convolution | 49/50 | 30/30 | 19/20 | 50/50 | 44/50 | 24/50 |
+| DTW and convolution, averaged | 49/50 | 30/30 | 19/20 | 49/50 | 49/50 | 15/50 |
+| Fused DTW and convolution, averaged | 49/50 | 30/30 | 19/20 | 49/50 | 49/50 | 14/50 |
+| Trees | 49/50 | 30/30 | 19/20 | 49/50 | 31/50 | 27/50 |
+| DTW, finger values limited to 0-1 | 47/50 | 28/30 | 19/20 | 46/50 | 15/50 | 33/50 |
+| Fused DTW, changing parts count less | 47/50 | 28/30 | 19/20 | 47/50 | 10/50 | 35/50 |
+| Fused DTW | 46/50 | 28/30 | 18/20 | 46/50 | 36/50 | 29/50 |
+| The recorder's first DTW | 46/50 | 28/30 | 18/20 | 46/50 | 14/50 | 41/50 |
+| Fused DTW, no correction per word | 45/50 | 26/30 | 19/20 | 44/50 | 12/50 | 30/50 |
+| Extra mix: six convolution models (70%) + fused DTW, template per person (30%) | 49/50 | 30/30 | 19/20 | 50/50 | 50/50 | 16/50 |
+| Fused DTW and convolution, averaged, template per person | 49/50 | 30/30 | 19/20 | 49/50 | 49/50 | 14/50 |
+| Fused DTW, no correction per word, template per person | 48/50 | 29/30 | 19/20 | 49/50 | 12/50 | 28/50 |
+| Fused DTW, changing parts count less, template per person | 47/50 | 29/30 | 18/20 | 47/50 | 9/50 | 25/50 |
+| Fused DTW, template per person | 47/50 | 29/30 | 18/20 | 47/50 | 34/50 | 30/50 |
+
+- Every model misreads Furkan's *hot* as *dont_like*. The fused DTWs without convolution also read *better* as *best*. 42 of the 50 words are read right by all 14.
+- One or two words do not separate models: for 49/50 the true share is above 91% with 95% certainty, for 46/50 above 82%.
+- An old calibration does separate them: only the averages with convolution keep 49-50.
+- The extra mix is not one of the earlier models. Its settings were searched on the training takes of the first split (below), which still held today's test takes of
+  *tomorrow* and *yes*. So its result is less strict than the others.
+
+**The split was made twice.** After a first test (its files: `results_50/first_test/`) Fuat corrected two takes: a *water* saved as *tomorrow*, and a *yes* without a flat
+start, deleted. The split was then made again from scratch with the same rule, and every model was trained and tested again.
+
+### Experiments on the training takes
+
+Made on the 464 training takes of the first split. "Normal use" is the average of "fresh" and "added"; the seven tests are explained at the top of `tests.py`.
+Both people count the same, and so does every word of a person.
 
 **All models with their settings from the 31 words, training takes** (% wrong)
 
@@ -48,50 +73,29 @@ as equally good there. Of these, the lowest average error over all seven tests w
 |---|---|---|---|---|---|---|---|---|---|
 | Best DTW against every take (own range) | 5.9 | 5.5 | **5.7** | 5.4 | 11.8 | 9.0 | 28.1 | 61.8 | **18.2** |
 | Best fused DTW, template per person | 4.4 | 3.9 | **4.2** | 5.7 | 10.6 | 3.6 | 23.4 | 45.1 | **13.8** |
-| One convolution model (the six of the pick) | 2.0-2.5 | 1.7-2.6 | **2.0-2.5** | 2.1-5.6 | 5.5-7.5 | 3.1-3.8 | 13.0-16.2 | 30.8-39.3 | **9.1-10.4** |
+| One convolution model (the six of the extra mix) | 2.0-2.5 | 1.7-2.6 | **2.0-2.5** | 2.1-5.6 | 5.5-7.5 | 3.1-3.8 | 13.0-16.2 | 30.8-39.3 | **9.1-10.4** |
 | Six convolution models | 1.7 | 1.7 | **1.7** | 3.3 | 6.2 | 3.4 | 13.0 | 25.3 | **7.8** |
 | Six convolution models + best DTW, 60 : 40 | 2.2 | 2.0 | **2.1** | 1.9 | 5.4 | 2.8 | 13.7 | 22.5 | **7.2** |
-| **Six convolution models + fused DTW, 70 : 30 (the pick)** | 1.8 | 1.7 | **1.8** | 3.3 | 5.3 | 3.2 | 12.8 | 21.9 | **7.1** |
+| Six convolution models + fused DTW, 70 : 30 (the extra mix) | 1.8 | 1.7 | **1.8** | 3.3 | 5.3 | 3.2 | 12.8 | 21.9 | **7.1** |
 
-**The pick: six convolution models + the fused DTW with a template per person, 70 : 30.** The six are two ways of reading the fingers (limited to
--0.5..2, and measured from the flat hand) times three sets of random filters. About 80 ms per sign on one core. Against the best model of the first
-table (8.1%) the chance of luck is 8%.
-
-**Final test** (signs right; the other models only for information)
-
-| | Main result | Fuat | Furkan | Without the same wearing | Old calibration | Untaught let in | Taught let in |
-|---|---|---|---|---|---|---|---|
-| **The pick** | 49/50 | 30/30 | 19/20 | 50/50 | 50/50 | 16/50 | 50/50 |
-| DTW and convolution, averaged | 49/50 | 30/30 | 19/20 | 49/50 | 49/50 | 15/50 | 50/50 |
-| Fused DTW and convolution, averaged, template per person | 49/50 | 30/30 | 19/20 | 49/50 | 49/50 | 14/50 | 49/50 |
-| Fused DTW and convolution, averaged | 49/50 | 30/30 | 19/20 | 49/50 | 49/50 | 14/50 | 49/50 |
-| Convolution | 49/50 | 30/30 | 19/20 | 50/50 | 44/50 | 24/50 | 49/50 |
-| Trees | 49/50 | 30/30 | 19/20 | 49/50 | 31/50 | 27/50 | 48/50 |
-| Fused DTW, template per person | 47/50 | 29/30 | 18/20 | 47/50 | 34/50 | 30/50 | 50/50 |
-| Fused DTW | 46/50 | 28/30 | 18/20 | 46/50 | 36/50 | 29/50 | 50/50 |
-| Fused DTW, changing parts count less, template per person | 47/50 | 29/30 | 18/20 | 47/50 | 9/50 | 25/50 | 50/50 |
-| Fused DTW, no correction per word, template per person | 48/50 | 29/30 | 19/20 | 49/50 | 12/50 | 28/50 | 50/50 |
-| DTW, finger values limited to 0-1 | 47/50 | 28/30 | 19/20 | 46/50 | 15/50 | 33/50 | 50/50 |
-| Fused DTW, changing parts count less | 47/50 | 28/30 | 19/20 | 47/50 | 10/50 | 35/50 | 49/50 |
-| Fused DTW, no correction per word | 45/50 | 26/30 | 19/20 | 44/50 | 12/50 | 30/50 | 50/50 |
-| The recorder's first DTW | 46/50 | 28/30 | 18/20 | 46/50 | 14/50 | 41/50 | 49/50 |
-
-Mistakes of the pick: *hot* (Furkan) read as *dont_like*.
+The extra mix is six convolution models + the fused DTW with a template per person, 70 : 30. The six are two ways of reading the fingers (limited to
+-0.5..2, and measured from the flat hand) times three sets of random filters. About 80 ms per sign on one core. Against the best model of the table above it (8.1%)
+the chance of luck is 8%.
 
 **What we learned**
-- **The order of the models turned around.** The fused DTW, pick on 20 and 31 words, makes 11% mistakes in normal use, convolution 2.9%. Two
+- **The order of the models turned around.** The fused DTW, ahead on 20 and 31 words, makes 11% mistakes in normal use, convolution 2.9%. Two
   people and 7-12 training takes per word help convolution much more than DTW. In "fresh" convolution misreads 12 of 464 signs, DTW (0-1) 28, both together
   only 7. That is why averaging them helps.
 - **One template per word and person beats one per word:** fused DTW 5.8% instead of 11.0% in normal use (0.4% chance of luck). It repairs the
   words the two sign differently: *always* 3 to 0 mistakes, *eat_1* 3 to 0, *oh_I_see* 4 to 0, *money_2* 2 to 0. Next to convolution it hardly matters.
-- **Rejecting untaught words is no longer a strength of DTW.** Its distance lets in 44-74% of them, convolution 31-41%, the pick 22%.
+- **Rejecting untaught words is no longer a strength of DTW.** Its distance lets in 44-74% of them, convolution 31-41%, the extra mix 22%.
 - **Fake re-wearing works (idea C1).** Two altered copies of every training take (finger scale and zero off by 20%, hand turned by 6 degrees)
   bring a convolution model from 10.5% to 9.4% average error. Four copies or stronger changes bring nothing more.
 - **The longer cut does not help** (lead from the 31 words): 0.2 s more on both sides 10.6%, the whole take 12.1%, instead of 9.4%. `cut.py` says the same.
 - **Finger speed as input (Fuat's idea): again no gain.** Convolution 9.4% to 10.9-11.3%, DTW 18.6% to 21.8-25.3%.
 - **DTW lines up, convolution decides** between the 5 closest words, the closest thing we have to Fuat's two-step idea: 3.3% in normal use and
   14.0% on average, worse than convolution alone (2.9% and 11.1%, both with old settings).
-- **Part of a search's gain is luck.** With other random filters the same settings give 9.3-10.4% average error instead of 9.1%. So the pick averages three
+- **Part of a search's gain is luck.** With other random filters the same settings give 9.3-10.4% average error instead of 9.1%. So the extra mix averages three
   sets of filters.
 - Points per sign (25-100) make no difference; points placed by movement are worse. Giving both people the same weight in training changes nothing.
 
@@ -468,19 +472,20 @@ correct it. The open/fist calibration could become a backup.
 
 **Direction:** the 50 words of Fuat and Furkan. CNNs are set aside for now (Fuat, 25 December).
 
-1. **Try the pick live.** It is in the recorder since 30 December (`tools/live_model.py`), trained on all takes of Fuat and Furkan, only for showing it live; it never counts
+1. **Try it live.** The recorder uses the extra mix since 30 December (`tools/live_model.py`), trained on all takes of Fuat and Furkan, only for showing it live; Fuat has not
+   said yet which model it should use. It never counts
    for reports or decisions. Still missing: show the closest existing word when a new word is recorded and warn below 2.5×, and "not one of my
    words" (the model can do it, the page does not show it; one limit for both people rejects 9% of Furkan's taught signs but 1% of Fuat's).
 2. **Test set (Fuat, 30 December):** one take per word, the last one recorded before midnight at the end of 30 December 2026, whoever signed it; all other takes are
-   training. Choose on the training takes, freeze with `exam.py --freeze "NAME"`, then run `exam.py`. A test result never decides which model or setting is used. The
-   test has been opened: later models (a CNN, say) are added with `exam.py --later "NAME"`, for information.
-3. **More takes, and clearer words.** Furkan has 1–7 training takes per word, Fuat 5–7; the pick misreads 2.9% of Furkan's signs in normal use and 0.7% of Fuat's.
+   training. All models are trained on the same training takes and tested on the same 50. Settings are never changed because of a test result. Later models
+   (a CNN, say) are added with `exam.py --later "NAME"`.
+3. **More takes, and clearer words.** Furkan has 1–7 training takes per word, Fuat 5–7; the extra mix misreads 2.9% of Furkan's signs in normal use and 0.7% of Fuat's.
    Agree on forms of *best* and *better* that differ more. For new words keep the 2.5× rule: the distance to the nearest word (`closest_words` in `compare.py`),
    divided by the usual distance between two takes of one word. 142 pairs of the 50 words are closer than that.
 4. **To do, when a CNN is trained: finger speed as input** (Fuat's idea). Tried on the present models on 25 December: no gain (see "31 words"). Fuat
    expects it to help a CNN, so keep it for then: give the CNN values, speed, and both. `finger_speed()` and `add()` in `tools/word_lab/speed.py` make
-   the input. On 50 words speed made convolution and DTW worse as well. **Not now.** The pick is the CNN's
-   opponent. A small trained network in front of the DTW brought
+   the input. On 50 words speed made convolution and DTW worse as well. **Not now.** The convolution models are the CNN's
+   opponents. A small trained network in front of the DTW brought
    nothing on 20 words (59 of 60).
 5. **To do: two steps, DTW first, then a specialist** (Fuat's idea, 25 December). DTW does the broad separation and shrinks the options to
    the 2, 3 or 4 most similar words. A second model then decides between only those: a type of neural network, or a different model for each
@@ -490,7 +495,7 @@ correct it. The open/fist calibration could become a backup.
      step was not a trained model there. "DTW lines up, convolution decides" got 2.9%, but it chose between all words.
    - A neural network probably needs many takes per word.
    - On 50 words "DTW lines up, convolution decides" (between DTW's 5 closest words) is worse than convolution alone: 14.0% against 11.1% average error.
-   - Rejecting untaught words cannot stay with DTW's distance: with 50 words it lets in 44–74% of them, the pick 22%.
+   - Rejecting untaught words cannot stay with DTW's distance: with 50 words it lets in 44–74% of them, the extra mix 22%.
 6. **Longer cut of the sign: tried on 50 words, no gain** (see "50 words").
 7. **Clustering: not tried.** All takes have labels, so it is not expected to beat the present models at naming signs. Possible uses: find groups of
    similar words for item 5, find two ways of signing one word (needs about 10 takes per word), spot odd takes.

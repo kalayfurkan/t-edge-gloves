@@ -8,7 +8,7 @@ Written 22 December 2026, based on 40 takes: 10 words, Furkan 3 takes each, Fuat
 **Update, 23 December 2026:** on 80 new takes from Fuat, one fused model beat DTW plus a second opinion. See
 [model ideas.md](<model ideas.md>). The goal and the test rules below still hold.
 
-**Update, 30 December 2026:** the data is now 50 words from Fuat and Furkan. Final test: 49/50 right. Test set: one take per word,
+**Update, 30 December 2026:** the data is now 50 words from Fuat and Furkan. The models get 45 to 49 of 50 words right. Test set: one take per word,
 the last one recorded before midnight at the end of 30 December 2026, whoever signed it. Results and the current plan are in
 [model ideas.md](<model ideas.md>), "Next"; the stages and numbers below are from 22 December.
 

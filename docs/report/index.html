@@ -20,225 +20,149 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:14px}
 </head>
 <body><main>
 <h1>Glove signs: 50 words, two people</h1>
-<p>Final test of 30 December 2026. The model gets one recording and says which of 50 words was signed. It is not told who is signing.</p>
+<p>All our models, trained from scratch on the same 463 recordings and tested on the same 50, one per word. A model gets one recording and says which of 50 words was signed. It is not told who is signing. No model is chosen here.</p>
 <ul>
-<li><b>Final test: 49 of 50 signs right (98%).</b> Fuat 30 of 30, Furkan 19 of 20. The model never learned a test recording. The true share is above 91% with 95% certainty.</li>
-<li><b>The model</b> averages six convolution models and one fused DTW. Everything was trained, tuned and chosen again from zero. No test result had a say in it.</li>
-<li><b>One template per word and person beats one per word.</b> The fused DTW makes 5.8% instead of 11.0% mistakes in normal use.</li>
-<li><b>Weak points:</b> “best” and “better”, a person the model never saw (13% mistakes), and words it was never taught (it lets in 16 of 50).</li>
+<li><b>Words right:</b> the models of the 31-word report and their variants get 45 to 49 of 50. The four with 49 are convolution, trees, and the two averages with convolution.</li>
+<li><b>All four miss the same word:</b> Furkan’s “hot”, read as “dont_like”.</li>
+<li><b>One or two words do not separate models.</b> For 49 of 50 the true share is above 91% with 95% certainty, for 46 of 50 above 82%.</li>
+<li><b>The clear difference is an old calibration.</b> The two averages still get 49 of 50, the other models between 10 and 44.</li>
 </ul>
-<p>Nothing here has been tried live with the glove. Earlier reports: <a href="31-words.html">31 words</a>, <a href="20-words.html">20 words</a>. How calibration, DTW, convolution and trees work is explained in the 20-word report.</p>
+<p>Nothing here has been tried live with the glove. How calibration, DTW, convolution and trees work is explained in the <a href="20-words.html">20-word report</a>; the report before this one is <a href="31-words.html">31 words</a>.</p>
 
 <h2>Recordings</h2>
-<p>513 recordings of 50 words, made from 22 to 30 December 2026: 313 by Fuat, 200 by Furkan. The older recordings in <code>old_recordings/</code> were not used.</p>
 <ul>
-<li><b>Test recordings:</b> one per word, the last one made before midnight at the end of 30 December, no matter who signed it. That gives 30 by Fuat and 20 by Furkan. They are picked from the file names alone.</li>
-<li><b>Training recordings:</b> the other 463 (283 by Fuat, 180 by Furkan). Per word there are 5 to 7 by Fuat and 1 to 7 by Furkan. The model learns only these. No recording is in both parts.</li>
-<li><b>The split was made twice.</b> After a first test (48 of 50) two recordings were corrected: a “water” had been saved as “tomorrow”, and a “yes” without a flat start was deleted. Training and test were then separated again from scratch with the same rule, and the same model was trained and tested again. The model and its settings had been chosen before that. At that time today’s test recordings of “tomorrow” and “yes” were still training recordings.</li>
-<li><b>Wearing:</b> all recordings made with one calibration (open hand and fist). There are 34, 25 by Fuat and 9 by Furkan.</li>
-<li><b>The glove drifted.</b> From the first to the last calibration in the training recordings, the open-hand voltage of the thumb fell from 1.54 to 1.12 V and that of the index finger from 1.02 to 0.74 V. The other three fell by 0.25 to 0.30 V. A whole bend from open to fist is only 0.04 to 0.24 V, so a calibration from another day is far off.</li>
+<li><b>All:</b> 513 recordings of 50 words, made from 22 to 30 December 2026, 313 by Fuat and 200 by Furkan. The recordings in <code>old_recordings/</code> were not used.</li>
+<li><b>Test, 50 recordings:</b> of every word the last one made before midnight at the end of 30 December, no matter who signed it. 30 are by Fuat, 20 by Furkan.</li>
+<li><b>Training, 463 recordings:</b> all others, 283 by Fuat and 180 by Furkan. Per word there are 5 to 7 by Fuat and 1 to 7 by Furkan. No recording is in both parts.</li>
+<li><b>Correction:</b> after a first run of the test, a “water” saved as “tomorrow” got its right name and a “yes” without a flat start was deleted. Then the split was made again and every model was trained and tested again. The results here are from that run.</li>
 </ul>
 
-<h2>How the models were compared</h2>
-<p>Seven tests on the training recordings of the first split (464). A recording is never tested by a model that learned the same word from the same wearing.</p>
-<ul>
-<li><b>Fresh:</b> one wearing is left out, the model learns all others and is asked about the one left out. Then the next wearing. Example: Furkan’s recordings of 28 December are read by a model that knows his other days and all of Fuat’s.</li>
-<li><b>Added:</b> as fresh, but the model also learned half of the words of the tested wearing. Example: it knows today’s “milk” but not today’s “yes”, and must not read “yes” as “milk” only because the glove sits the same way. The final test is built like this.</li>
-<li><b>Old calibration:</b> as fresh, but the average of all other calibrations is used instead of the wearing’s own, as if the glove was put on without calibrating.</li>
-<li><b>One recording, two recordings:</b> the model gets only one (or two) recordings per word and person, drawn at random, and is asked about the rest.</li>
-<li><b>New person:</b> the model learns only Fuat and is asked about Furkan, and the other way round.</li>
-<li><b>Untaught words let in:</b> four words at a time are left out of the training and then signed. Example: without “milk” in the training, a “milk” should be rejected, not read as “yes”. The limit for rejecting is set so that 95% of the taught signs pass.</li>
-</ul>
-<p>All numbers are shares of mistakes, so lower is better. Both people count the same, and so does every word of a person, however many recordings it has. <b>Normal use</b> is the average of fresh and added.</p>
-<p><b>The rule, written down before the first comparison:</b> all models within 1 percentage point of the best one in normal use count as equally good there (1 point is half a sign in a test of 50). Of these, the one with the lowest average over all seven tests is chosen. The settings were chosen with the same rule.</p>
-
-<h2>All models, with the settings they had on 31 words</h2>
+<h2>All models</h2>
+<p>These are the models of the 31-word report and the variants tested with them. They keep the settings they had there.</p>
 <div class="scroll"><table>
-<tr><th>Mistakes, training recordings</th><th>Fresh</th><th>Added</th><th>Normal use</th><th>Old calibration</th><th>One recording</th><th>Two recordings</th><th>New person</th><th>Untaught words let in</th><th>Average of all seven</th></tr>
-<tr><td>DTW and convolution, averaged</td><td class="n">2.5%</td><td class="n">1.8%</td><td class="n"><b>2.1%</b></td><td class="n">4.0%</td><td class="n">5.1%</td><td class="n">3.1%</td><td class="n">13.9%</td><td class="n">26.6%</td><td class="n"><b>8.1%</b></td></tr>
-<tr><td>Fused DTW and convolution, averaged</td><td class="n">3.3%</td><td class="n">2.5%</td><td class="n"><b>2.9%</b></td><td class="n">3.1%</td><td class="n">6.9%</td><td class="n">3.7%</td><td class="n">14.5%</td><td class="n">27.8%</td><td class="n"><b>8.8%</b></td></tr>
-<tr><td>Convolution</td><td class="n">3.1%</td><td class="n">2.6%</td><td class="n"><b>2.9%</b></td><td class="n">8.3%</td><td class="n">6.1%</td><td class="n">3.8%</td><td class="n">13.2%</td><td class="n">40.5%</td><td class="n"><b>11.1%</b></td></tr>
-<tr><td>DTW lines the sign up, convolution decides between the 5 closest words</td><td class="n">3.7%</td><td class="n">2.9%</td><td class="n"><b>3.3%</b></td><td class="n">26.8%</td><td class="n">8.0%</td><td class="n">4.6%</td><td class="n">15.8%</td><td class="n">36.4%</td><td class="n"><b>14.0%</b></td></tr>
-<tr><td>Trees</td><td class="n">5.4%</td><td class="n">5.8%</td><td class="n"><b>5.6%</b></td><td class="n">23.4%</td><td class="n">8.0%</td><td class="n">4.8%</td><td class="n">21.5%</td><td class="n">43.3%</td><td class="n"><b>16.0%</b></td></tr>
-<tr><td>Fused DTW (pick on 20 and 31 words)</td><td class="n">11.4%</td><td class="n">10.5%</td><td class="n"><b>11.0%</b></td><td class="n">23.0%</td><td class="n">13.3%</td><td class="n">8.4%</td><td class="n">22.9%</td><td class="n">55.7%</td><td class="n"><b>20.7%</b></td></tr>
-<tr><td>DTW, finger values limited to 0–1</td><td class="n">7.6%</td><td class="n">8.1%</td><td class="n"><b>7.8%</b></td><td class="n">42.4%</td><td class="n">14.5%</td><td class="n">10.0%</td><td class="n">24.6%</td><td class="n">58.4%</td><td class="n"><b>23.7%</b></td></tr>
-<tr><td>Fused DTW, changing parts count less</td><td class="n">10.0%</td><td class="n">9.5%</td><td class="n"><b>9.7%</b></td><td class="n">48.0%</td><td class="n">13.8%</td><td class="n">8.9%</td><td class="n">23.5%</td><td class="n">54.4%</td><td class="n"><b>24.0%</b></td></tr>
-<tr><td>Fused DTW, no correction per word</td><td class="n">11.8%</td><td class="n">11.1%</td><td class="n"><b>11.4%</b></td><td class="n">47.3%</td><td class="n">15.2%</td><td class="n">9.9%</td><td class="n">22.9%</td><td class="n">50.9%</td><td class="n"><b>24.1%</b></td></tr>
-<tr><td>The recorder’s first DTW</td><td class="n">8.4%</td><td class="n">9.4%</td><td class="n"><b>8.9%</b></td><td class="n">50.9%</td><td class="n">22.8%</td><td class="n">15.8%</td><td class="n">26.1%</td><td class="n">73.5%</td><td class="n"><b>29.5%</b></td></tr>
+<tr><th>Model</th><th>Words right</th><th>Fuat</th><th>Furkan</th><th>Without the same wearing</th><th>Old calibration</th><th>Untaught words let in (lower is better)</th></tr>
+<tr><td>Convolution</td><td class="n"><b>49 of 50</b></td><td class="n">30 of 30</td><td class="n">19 of 20</td><td class="n">50 of 50</td><td class="n">44 of 50</td><td class="n">24 of 50</td></tr>
+<tr><td>DTW and convolution, averaged</td><td class="n"><b>49 of 50</b></td><td class="n">30 of 30</td><td class="n">19 of 20</td><td class="n">49 of 50</td><td class="n">49 of 50</td><td class="n">15 of 50</td></tr>
+<tr><td>Fused DTW and convolution, averaged</td><td class="n"><b>49 of 50</b></td><td class="n">30 of 30</td><td class="n">19 of 20</td><td class="n">49 of 50</td><td class="n">49 of 50</td><td class="n">14 of 50</td></tr>
+<tr><td>Trees</td><td class="n"><b>49 of 50</b></td><td class="n">30 of 30</td><td class="n">19 of 20</td><td class="n">49 of 50</td><td class="n">31 of 50</td><td class="n">27 of 50</td></tr>
+<tr><td>DTW, finger values limited to 0–1</td><td class="n"><b>47 of 50</b></td><td class="n">28 of 30</td><td class="n">19 of 20</td><td class="n">46 of 50</td><td class="n">15 of 50</td><td class="n">33 of 50</td></tr>
+<tr><td>Fused DTW, changing parts count less</td><td class="n"><b>47 of 50</b></td><td class="n">28 of 30</td><td class="n">19 of 20</td><td class="n">47 of 50</td><td class="n">10 of 50</td><td class="n">35 of 50</td></tr>
+<tr><td>Fused DTW</td><td class="n"><b>46 of 50</b></td><td class="n">28 of 30</td><td class="n">18 of 20</td><td class="n">46 of 50</td><td class="n">36 of 50</td><td class="n">29 of 50</td></tr>
+<tr><td>The recorder’s first DTW</td><td class="n"><b>46 of 50</b></td><td class="n">28 of 30</td><td class="n">18 of 20</td><td class="n">46 of 50</td><td class="n">14 of 50</td><td class="n">41 of 50</td></tr>
+<tr><td>Fused DTW, no correction per word</td><td class="n"><b>45 of 50</b></td><td class="n">26 of 30</td><td class="n">19 of 20</td><td class="n">44 of 50</td><td class="n">12 of 50</td><td class="n">30 of 50</td></tr>
 </table></div>
 <ul>
-<li><b>The order has turned around.</b> With two people and 7 to 12 training recordings per word, convolution is far ahead of every DTW in normal use. On 31 words of one person it was a tie.</li>
-<li><b>Averaging helps because the mistakes differ.</b> Of the 464 signs in the fresh test, convolution misreads 12 and the DTW limited to 0–1 misreads 28, but only 7 are misread by both.</li>
-<li><b>An old calibration hurts most models badly</b> because of the drift. The averages with convolution survive it.</li>
+<li><b>Words right:</b> how many of the 50 test recordings get their right word.</li>
+<li><b>Without the same wearing:</b> a wearing is everything recorded with one calibration (open hand and fist). Here the model does not learn any recording of the wearing it is asked about. Example: for Furkan’s “hot” of 29 December, 22:27, everything he recorded with that calibration is left out.</li>
+<li><b>Old calibration:</b> the average of all other calibrations is used instead of the recording’s own, as if the glove was put on without calibrating. This is a hard test: from 22 to 30 December the open-hand voltage of the fingers fell by 0.25 to 0.42 V, more than a whole bend (0.04 to 0.24 V).</li>
+<li><b>Untaught words let in:</b> the word is left out of the training and then signed. Example: without “milk” in the training, a “milk” should be rejected, not read as “yes”. The limit for rejecting is set on the training recordings, so that 95% of the taught signs pass.</li>
 </ul>
 
-<h2>One template per word, or one per word and person?</h2>
-<p>With one template per word, Fuat’s and Furkan’s recordings are averaged together. With one per word and person there are 100 templates, and a new sign is compared with both people’s. The better match counts, so the model does not need to know who is signing. The other models have no templates to split: the plain DTWs compare with every single recording, convolution and trees learn from all of them at once.</p>
+<h2>One template per word, or one per word and person</h2>
+<p>With one template per word, Fuat’s and Furkan’s recordings are averaged together. With one per word and person, a sign is compared with both people’s templates and the better match counts. The other models have no templates to split.</p>
 <div class="scroll"><table>
-<tr><th>Mistakes, training recordings</th><th>Normal use: one template per word</th><th>Normal use: one per word and person</th><th>Chance it is luck</th><th>Average: one per word</th><th>Average: one per word and person</th></tr>
-<tr><td>Fused DTW (pick on 20 and 31 words)</td><td class="n">11.0%</td><td class="n"><b>5.8%</b></td><td class="n">under 1%</td><td class="n">20.7%</td><td class="n">18.3%</td></tr>
-<tr><td>Fused DTW, no correction per word</td><td class="n">11.4%</td><td class="n"><b>8.6%</b></td><td class="n">7%</td><td class="n">24.1%</td><td class="n">22.1%</td></tr>
-<tr><td>Fused DTW, changing parts count less</td><td class="n">9.7%</td><td class="n"><b>8.9%</b></td><td class="n">59%</td><td class="n">24.0%</td><td class="n">21.7%</td></tr>
-<tr><td>Fused DTW and convolution, averaged</td><td class="n">2.9%</td><td class="n"><b>2.6%</b></td><td class="n">50%</td><td class="n">8.8%</td><td class="n">8.4%</td></tr>
+<tr><th>Model</th><th>One template per word</th><th>One template per word and person</th></tr>
+<tr><td>Fused DTW</td><td class="n">46 of 50</td><td class="n">47 of 50</td></tr>
+<tr><td>Fused DTW, no correction per word</td><td class="n">45 of 50</td><td class="n">48 of 50</td></tr>
+<tr><td>Fused DTW, changing parts count less</td><td class="n">47 of 50</td><td class="n">47 of 50</td></tr>
+<tr><td>Fused DTW and convolution, averaged</td><td class="n">49 of 50</td><td class="n">49 of 50</td></tr>
 </table></div>
-<p>The gain comes from words that the two of us sign differently. Mistakes of the fused DTW in the fresh test: “always” 3 → 0, “eat_1” 3 → 0, “oh_I_see” 4 → 0, “money_2” 2 → 0. Next to convolution the difference is small and could be luck.</p>
+<p>On these 50 recordings the difference is at most three words.</p>
 
-<h2>Tuning</h2>
-<p>The three best models above are averages of a DTW and convolution. So these parts were tuned first (168 versions of convolution, 90 of the DTW against every recording, 81 of the fused DTW), starting from random settings. Then the best versions were mixed in 984 ways.</p>
+<h2>More versions, tested the same way</h2>
 <div class="scroll"><table>
-<tr><th>Mistakes, training recordings</th><th>Fresh</th><th>Added</th><th>Normal use</th><th>Old calibration</th><th>One recording</th><th>Two recordings</th><th>New person</th><th>Untaught words let in</th><th>Average of all seven</th></tr>
-<tr><td>Best DTW against every single recording</td><td class="n">5.9%</td><td class="n">5.5%</td><td class="n"><b>5.7%</b></td><td class="n">5.4%</td><td class="n">11.8%</td><td class="n">9.0%</td><td class="n">28.1%</td><td class="n">61.8%</td><td class="n"><b>18.2%</b></td></tr>
-<tr><td>Best fused DTW, one template per word and person</td><td class="n">4.4%</td><td class="n">3.9%</td><td class="n"><b>4.2%</b></td><td class="n">5.7%</td><td class="n">10.6%</td><td class="n">3.6%</td><td class="n">23.4%</td><td class="n">45.1%</td><td class="n"><b>13.8%</b></td></tr>
-<tr><td>One convolution model (the six in the pick, lowest to highest)</td><td class="n">2.0–2.5%</td><td class="n">1.7–2.6%</td><td class="n"><b>2.0–2.5%</b></td><td class="n">2.1–5.6%</td><td class="n">5.5–7.5%</td><td class="n">3.1–3.8%</td><td class="n">13.0–16.2%</td><td class="n">30.8–39.3%</td><td class="n"><b>9.1–10.4%</b></td></tr>
-<tr><td>Six convolution models, averaged</td><td class="n">1.7%</td><td class="n">1.7%</td><td class="n"><b>1.7%</b></td><td class="n">3.3%</td><td class="n">6.2%</td><td class="n">3.4%</td><td class="n">13.0%</td><td class="n">25.3%</td><td class="n"><b>7.8%</b></td></tr>
-<tr><td>Six convolution models and the best DTW</td><td class="n">2.2%</td><td class="n">2.0%</td><td class="n"><b>2.1%</b></td><td class="n">1.9%</td><td class="n">5.4%</td><td class="n">2.8%</td><td class="n">13.7%</td><td class="n">22.5%</td><td class="n"><b>7.2%</b></td></tr>
-<tr class="hi"><td><b>Six convolution models and the fused DTW (the pick)</b></td><td class="n">1.8%</td><td class="n">1.7%</td><td class="n"><b>1.8%</b></td><td class="n">3.3%</td><td class="n">5.3%</td><td class="n">3.2%</td><td class="n">12.8%</td><td class="n">21.9%</td><td class="n"><b>7.1%</b></td></tr>
+<tr><th>Model</th><th>Words right</th><th>Fuat</th><th>Furkan</th><th>Without the same wearing</th><th>Old calibration</th><th>Untaught words let in (lower is better)</th></tr>
+<tr><td>Extra mix: six convolution models and the fused DTW</td><td class="n"><b>49 of 50</b></td><td class="n">30 of 30</td><td class="n">19 of 20</td><td class="n">50 of 50</td><td class="n">50 of 50</td><td class="n">16 of 50</td></tr>
+<tr><td>Fused DTW and convolution, averaged, template per person</td><td class="n"><b>49 of 50</b></td><td class="n">30 of 30</td><td class="n">19 of 20</td><td class="n">49 of 50</td><td class="n">49 of 50</td><td class="n">14 of 50</td></tr>
+<tr><td>Fused DTW, no correction per word, template per person</td><td class="n"><b>48 of 50</b></td><td class="n">29 of 30</td><td class="n">19 of 20</td><td class="n">49 of 50</td><td class="n">12 of 50</td><td class="n">28 of 50</td></tr>
+<tr><td>Fused DTW, changing parts count less, template per person</td><td class="n"><b>47 of 50</b></td><td class="n">29 of 30</td><td class="n">18 of 20</td><td class="n">47 of 50</td><td class="n">9 of 50</td><td class="n">25 of 50</td></tr>
+<tr><td>Fused DTW, template per person</td><td class="n"><b>47 of 50</b></td><td class="n">29 of 30</td><td class="n">18 of 20</td><td class="n">47 of 50</td><td class="n">34 of 50</td><td class="n">30 of 50</td></tr>
 </table></div>
-<p>What the settings do, for one convolution model (average over the seven tests, 9.4% with the best settings):</p>
-<ul>
-<li><b>Altered copies help.</b> The model also learns two copies of every training recording in which each finger’s scale and zero are shifted by about 20% and the hand is turned by about 6 degrees, as if the glove had been put on again. Without them: 10.5% (2% chance of luck). Four copies bring nothing more.</li>
-<li><b>Fingers should count half as much as rotation.</b> Counted the same: 10.6%.</li>
-<li><b>The median on the finger readings is needed,</b> 100 to 250 ms are equally good. Without it: 12.2%.</li>
-<li><b>Cutting the sign less tightly does not help</b> (10.6% to 12.1%). The 31-word report suggested it might.</li>
-<li><b>Finger speed as an extra input does not help.</b> Convolution 10.9% to 11.3%, the DTW 21.8% to 25.3% instead of 18.6%.</li>
-<li>25, 50, 75 or 100 points per sign make no difference. Placing more points where the hand moves is worse.</li>
-<li><b>Part of what tuning gains is luck.</b> With other random filters, the same settings give 9.3% to 10.4% instead of 9.1%. That is why the pick averages three sets of filters.</li>
-</ul>
+<p>The extra mix is not one of the earlier models. It averages six convolution models (70%) and the fused DTW with a template per person (30%). Its settings were searched on the training recordings before the correction above. At that time today’s test recordings of “tomorrow” and “yes” were still training recordings, so its result is less strict than the others.</p>
 
-<h2>The chosen model</h2>
-<p>Seven models get the same prepared sign: 50 points, finger readings with a 170 ms median, the still hand before and after the sign cut off, rotation measured from the start pose.</p>
-<ul>
-<li><b>Six convolution models, together 70%.</b> Each slides 1,500 random filters, 7 points long, along the finger, rotation and acceleration curves, and records how often and how strongly every filter responds in the whole sign. A linear classifier learns which responses belong to which word. Three of the six get the finger values limited to −0.5 to 2 (0 = open, 1 = fist), the other three get them measured from the flat hand at the start of the recording. Within each three only the random filters differ.</li>
-<li><b>One fused DTW, 30%,</b> with one averaged template per word and person. It corrects the scale of each finger before it compares.</li>
-<li><b>The answer:</b> every model scores all 50 words, the scores are brought to the same scale and averaged, the best word wins.</li>
-</ul>
-<p>It needs about 0.08 s per sign on one core of the PC. All settings: <code>tools/word_lab/results_50/frozen.json</code>. By the rule it beats the average of DTW and convolution with the old settings (7.1% against 8.1%), but with an 8% chance of luck.</p>
-
-<h2>Final test</h2>
-<p>The model, its settings, the main result and the breakdowns were frozen before the test recordings were opened.</p>
-<ul>
-<li><b>Main result:</b> signs named right after learning all 463 training recordings.</li>
-<li><b>Without the same wearing:</b> the model does not learn any recording with the calibration of the asked sign. Example: for Furkan’s “hot” of 29 December, 22:27, everything he recorded with that calibration is left out.</li>
-<li><b>Old calibration, untaught words let in:</b> as above. <b>Taught signs let in:</b> how many of the 50 pass the same limit when their word was taught.</li>
-</ul>
+<h2>Words that were misread</h2>
+<p>Counted over all 14 models in the two tables. 42 of the 50 words are read right by every one of them.</p>
 <div class="scroll"><table>
-<tr><th>Signs right, test recordings</th><th>Main result</th><th>Fuat</th><th>Furkan</th><th>Without the same wearing</th><th>Old calibration</th><th>Untaught words let in (lower is better)</th><th>Taught signs let in (higher is better)</th></tr>
-<tr class="hi"><td><b>The pick</b></td><td class="n">49 of 50</td><td class="n">30 of 30</td><td class="n">19 of 20</td><td class="n">50 of 50</td><td class="n">50 of 50</td><td class="n">16 of 50</td><td class="n">50 of 50</td></tr>
+<tr><th>Word</th><th>Signed by</th><th>Read as</th><th>Models that misread it (of 14)</th></tr>
+<tr><td>hot</td><td class="n">Furkan</td><td class="n">dont_like</td><td class="n">14</td></tr>
+<tr><td>better</td><td class="n">Fuat</td><td class="n">best</td><td class="n">6</td></tr>
+<tr><td>eat_1</td><td class="n">Fuat</td><td class="n">money_2</td><td class="n">3</td></tr>
+<tr><td>let_me_see</td><td class="n">Fuat</td><td class="n">see</td><td class="n">3</td></tr>
+<tr><td>think_ponder</td><td class="n">Fuat</td><td class="n">boy</td><td class="n">3</td></tr>
+<tr><td>my</td><td class="n">Furkan</td><td class="n">please</td><td class="n">2</td></tr>
+<tr><td>like</td><td class="n">Furkan</td><td class="n">dont_like</td><td class="n">1</td></tr>
+<tr><td>yes</td><td class="n">Furkan</td><td class="n">understand</td><td class="n">1</td></tr>
 </table></div>
-<p><b>The one mistake: “hot” (Furkan) read as “dont_like”.</b> The right word came second. Without the recordings of the same wearing it is read correctly: the model had learned Furkan’s “dont_like” of that wearing, but not his “hot”.</p>
-<p>All other models on the same recordings, for information only. They did not change the choice, and a difference of one or two signs says nothing.</p>
-<div class="scroll"><table>
-<tr><th>Signs right, test recordings</th><th>Main result</th><th>Fuat</th><th>Furkan</th><th>Without the same wearing</th><th>Old calibration</th><th>Untaught words let in (lower is better)</th><th>Taught signs let in (higher is better)</th></tr>
-<tr><td>DTW and convolution, averaged</td><td class="n">49 of 50</td><td class="n">30 of 30</td><td class="n">19 of 20</td><td class="n">49 of 50</td><td class="n">49 of 50</td><td class="n">15 of 50</td><td class="n">50 of 50</td></tr>
-<tr><td>Fused DTW and convolution, averaged, template per person</td><td class="n">49 of 50</td><td class="n">30 of 30</td><td class="n">19 of 20</td><td class="n">49 of 50</td><td class="n">49 of 50</td><td class="n">14 of 50</td><td class="n">49 of 50</td></tr>
-<tr><td>Fused DTW and convolution, averaged</td><td class="n">49 of 50</td><td class="n">30 of 30</td><td class="n">19 of 20</td><td class="n">49 of 50</td><td class="n">49 of 50</td><td class="n">14 of 50</td><td class="n">49 of 50</td></tr>
-<tr><td>Convolution</td><td class="n">49 of 50</td><td class="n">30 of 30</td><td class="n">19 of 20</td><td class="n">50 of 50</td><td class="n">44 of 50</td><td class="n">24 of 50</td><td class="n">49 of 50</td></tr>
-<tr><td>Trees</td><td class="n">49 of 50</td><td class="n">30 of 30</td><td class="n">19 of 20</td><td class="n">49 of 50</td><td class="n">31 of 50</td><td class="n">27 of 50</td><td class="n">48 of 50</td></tr>
-<tr><td>Fused DTW, template per person</td><td class="n">47 of 50</td><td class="n">29 of 30</td><td class="n">18 of 20</td><td class="n">47 of 50</td><td class="n">34 of 50</td><td class="n">30 of 50</td><td class="n">50 of 50</td></tr>
-<tr><td>Fused DTW (pick on 20 and 31 words)</td><td class="n">46 of 50</td><td class="n">28 of 30</td><td class="n">18 of 20</td><td class="n">46 of 50</td><td class="n">36 of 50</td><td class="n">29 of 50</td><td class="n">50 of 50</td></tr>
-<tr><td>Fused DTW, changing parts count less, template per person</td><td class="n">47 of 50</td><td class="n">29 of 30</td><td class="n">18 of 20</td><td class="n">47 of 50</td><td class="n">9 of 50</td><td class="n">25 of 50</td><td class="n">50 of 50</td></tr>
-<tr><td>Fused DTW, no correction per word, template per person</td><td class="n">48 of 50</td><td class="n">29 of 30</td><td class="n">19 of 20</td><td class="n">49 of 50</td><td class="n">12 of 50</td><td class="n">28 of 50</td><td class="n">50 of 50</td></tr>
-<tr><td>DTW, finger values limited to 0–1</td><td class="n">47 of 50</td><td class="n">28 of 30</td><td class="n">19 of 20</td><td class="n">46 of 50</td><td class="n">15 of 50</td><td class="n">33 of 50</td><td class="n">50 of 50</td></tr>
-<tr><td>Fused DTW, changing parts count less</td><td class="n">47 of 50</td><td class="n">28 of 30</td><td class="n">19 of 20</td><td class="n">47 of 50</td><td class="n">10 of 50</td><td class="n">35 of 50</td><td class="n">49 of 50</td></tr>
-<tr><td>Fused DTW, no correction per word</td><td class="n">45 of 50</td><td class="n">26 of 30</td><td class="n">19 of 20</td><td class="n">44 of 50</td><td class="n">12 of 50</td><td class="n">30 of 50</td><td class="n">50 of 50</td></tr>
-<tr><td>The recorder’s first DTW</td><td class="n">46 of 50</td><td class="n">28 of 30</td><td class="n">18 of 20</td><td class="n">46 of 50</td><td class="n">14 of 50</td><td class="n">41 of 50</td><td class="n">49 of 50</td></tr>
-<tr><td>Part of the pick: convolution, fingers limited to −0.5 to 2, filter set 1</td><td class="n">49 of 50</td><td class="n">30 of 30</td><td class="n">19 of 20</td><td class="n">50 of 50</td><td class="n">47 of 50</td><td class="n">18 of 50</td><td class="n">49 of 50</td></tr>
-<tr><td>Part of the pick: convolution, fingers limited to −0.5 to 2, filter set 2</td><td class="n">50 of 50</td><td class="n">30 of 30</td><td class="n">20 of 20</td><td class="n">50 of 50</td><td class="n">47 of 50</td><td class="n">20 of 50</td><td class="n">49 of 50</td></tr>
-<tr><td>Part of the pick: convolution, fingers limited to −0.5 to 2, filter set 3</td><td class="n">49 of 50</td><td class="n">30 of 30</td><td class="n">19 of 20</td><td class="n">50 of 50</td><td class="n">46 of 50</td><td class="n">25 of 50</td><td class="n">49 of 50</td></tr>
-<tr><td>Part of the pick: convolution, fingers from the flat hand, filter set 1</td><td class="n">48 of 50</td><td class="n">30 of 30</td><td class="n">18 of 20</td><td class="n">50 of 50</td><td class="n">49 of 50</td><td class="n">20 of 50</td><td class="n">49 of 50</td></tr>
-<tr><td>Part of the pick: convolution, fingers from the flat hand, filter set 2</td><td class="n">49 of 50</td><td class="n">30 of 30</td><td class="n">19 of 20</td><td class="n">50 of 50</td><td class="n">49 of 50</td><td class="n">21 of 50</td><td class="n">49 of 50</td></tr>
-<tr><td>Part of the pick: convolution, fingers from the flat hand, filter set 3</td><td class="n">49 of 50</td><td class="n">30 of 30</td><td class="n">19 of 20</td><td class="n">50 of 50</td><td class="n">50 of 50</td><td class="n">24 of 50</td><td class="n">49 of 50</td></tr>
-<tr><td>Part of the pick: fused DTW, template per person</td><td class="n">48 of 50</td><td class="n">29 of 30</td><td class="n">19 of 20</td><td class="n">48 of 50</td><td class="n">49 of 50</td><td class="n">24 of 50</td><td class="n">48 of 50</td></tr>
-</table></div>
-
-<h2>Which words get mixed up</h2>
-<p>With only one mistake, the final test cannot show this. On the training recordings, the five tests with both people known (fresh, added, old calibration, one and two recordings) give 140 mix-ups in 3,839 signs:</p>
-<div class="scroll"><table>
-<tr><th>Words</th><th>Mix-ups on the training recordings</th></tr>
-<tr><td>best / better</td><td class="n">40</td></tr>
-<tr><td>dog / money_2</td><td class="n">11</td></tr>
-<tr><td>dont_like / hot</td><td class="n">11</td></tr>
-<tr><td>deaf_1 / point_index</td><td class="n">10</td></tr>
-<tr><td>hot / light_2</td><td class="n">9</td></tr>
-<tr><td>see / water</td><td class="n">6</td></tr>
-<tr><td>better / tomorrow</td><td class="n">5</td></tr>
-<tr><td>tell / you</td><td class="n">5</td></tr>
-<tr><td>deaf_1 / see</td><td class="n">4</td></tr>
-</table></div>
-<p>27 of the 50 words are never misread in these tests. “best” and “better” are the main problem: Furkan signs them almost the same way.</p>
 
 <h2>Weak points</h2>
 <ul>
-<li><b>Similar words.</b> Our rule for a new word is to be at least 2.5 times as far from the nearest word as two recordings of one word are from each other. “best” / “better” and “let_me_see” / “see” reach 1.1, and 142 pairs are below 2.5.</li>
-<li><b>A new person.</b> Taught by one of us only, the model misreads 13% of the other’s signs.</li>
-<li><b>A new day.</b> When all recordings of a whole day are left out, mistakes in the training recordings rise from 1.8% to 4.4%. The test recordings come from the evenings of 29 and 30 December, on which training recordings were made too, with other calibrations.</li>
-<li><b>Untaught words.</b> 16 of 50 are let in, 22% on the training recordings. One limit for both people is also unfair: it rejects 9% of Furkan’s taught signs but 1% of Fuat’s.</li>
-<li><b>Furkan has fewer recordings.</b> In normal use the model misreads 2.9% of his signs and 0.7% of Fuat’s.</li>
-<li><b>The final test is small.</b> One sign is 2 points. Per person it can only say: above 90% for Fuat and above 78% for Furkan.</li>
-<li><b>The training numbers are a little too good,</b> because the settings were picked on the same recordings from more than 1,300 versions. The final test is not affected.</li>
+<li><b>“hot” and “dont_like”:</b> every model misreads Furkan’s “hot”. The training holds his “dont_like” from the same wearing, but not his “hot”. Without that wearing, convolution reads it right.</li>
+<li><b>“better” and “best”:</b> all fused DTWs without convolution read Fuat’s “better” as “best”.</li>
+<li><b>Untaught words:</b> every model lets in at least 14 of 50.</li>
+<li><b>Old calibration:</b> the plain DTWs, the trees and the fused DTWs without convolution need a fresh calibration.</li>
+<li><b>The test is small:</b> one recording per word, so one word is 2 points. The recordings come from the evenings of 29 and 30 December, on which training recordings were made too. A new day or a new person is not tested here.</li>
 </ul>
 
 <h2>Every word</h2>
-<p>The three columns after “Test recording by” are the final test. The columns marked “Training” count signs in the tests on the training recordings; normal use is fresh and added together.</p>
 <div class="scroll"><table>
-<tr><th>Word</th><th>Test recording by</th><th>Main result</th><th>Without the same wearing</th><th>Old calibration</th><th>Training: Fuat’s signs misread in normal use</th><th>Training: Furkan’s</th><th>Training: misread in the five tests with both people known</th><th>Mostly read as</th></tr>
-<tr><td>always</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 9</td><td class="n">0 of 8</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>bed</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 10</td><td class="n">0 of 10</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>best</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 9</td><td class="n">2 of 8</td><td class="n">12%</td><td class="n">better</td></tr>
-<tr><td>better</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 10</td><td class="n">1 of 12</td><td class="n">30%</td><td class="n">best</td></tr>
-<tr><td>boy</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 10</td><td class="n">0 of 10</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>deaf_1</td><td class="n">Furkan</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 12</td><td class="n">2 of 8</td><td class="n">13%</td><td class="n">see, point_index</td></tr>
-<tr><td>dog</td><td class="n">Furkan</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">2 of 11</td><td class="n">0 of 8</td><td class="n">13%</td><td class="n">money_2</td></tr>
-<tr><td>dont_like</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 10</td><td class="n">2 of 8</td><td class="n">15%</td><td class="n">hot</td></tr>
-<tr><td>drink</td><td class="n">Furkan</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 12</td><td class="n">0 of 8</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>eat_1</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 9</td><td class="n">0 of 8</td><td class="n">4%</td><td class="n">three, let_me_see</td></tr>
-<tr><td>everyday</td><td class="n">Furkan</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 12</td><td class="n">0 of 8</td><td class="n">2%</td><td class="n">eat_1</td></tr>
-<tr><td>friday</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 13</td><td class="n">0 of 10</td><td class="n">1%</td><td class="n">something</td></tr>
-<tr><td>hello</td><td class="n">Furkan</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 12</td><td class="n">0 of 8</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>hold</td><td class="n">Furkan</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 12</td><td class="n">0 of 8</td><td class="n">2%</td><td class="n">something</td></tr>
-<tr><td>hot</td><td class="n">Furkan</td><td class="n"><b>read as dont_like</b></td><td class="n">right</td><td class="n">right</td><td class="n">0 of 11</td><td class="n">0 of 6</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>I_love_you</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 12</td><td class="n">0 of 9</td><td class="n">3%</td><td class="n">where</td></tr>
-<tr><td>let_me_see</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 14</td><td class="n">0 of 8</td><td class="n">3%</td><td class="n">see, eat_1</td></tr>
-<tr><td>light_2</td><td class="n">Furkan</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">1 of 13</td><td class="n">0 of 6</td><td class="n">12%</td><td class="n">hot, eat_1</td></tr>
-<tr><td>like</td><td class="n">Furkan</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 11</td><td class="n">0 of 6</td><td class="n">1%</td><td class="n">tell</td></tr>
-<tr><td>me</td><td class="n">Furkan</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 12</td><td class="n">0 of 6</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>milk</td><td class="n">Furkan</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 12</td><td class="n">0 of 6</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>money_2</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 9</td><td class="n">0 of 6</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>must</td><td class="n">Furkan</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 12</td><td class="n">0 of 6</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>my</td><td class="n">Furkan</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 11</td><td class="n">0 of 6</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>oh_I_see</td><td class="n">Furkan</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 14</td><td class="n">0 of 6</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>one</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 10</td><td class="n">0 of 8</td><td class="n">1%</td><td class="n">see</td></tr>
-<tr><td>please</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 10</td><td class="n">0 of 8</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>point_index</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 10</td><td class="n">2 of 6</td><td class="n">12%</td><td class="n">deaf_1, me</td></tr>
-<tr><td>see</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">1 of 11</td><td class="n">0 of 8</td><td class="n">10%</td><td class="n">water, let_me_see</td></tr>
-<tr><td>should</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 10</td><td class="n">0 of 6</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>something</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 9</td><td class="n">0 of 8</td><td class="n">3%</td><td class="n">hold, always</td></tr>
-<tr><td>soon_1</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 13</td><td class="n">0 of 8</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>tell</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 9</td><td class="n">0 of 6</td><td class="n">11%</td><td class="n">you, who</td></tr>
-<tr><td>thank_you</td><td class="n">Furkan</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 14</td><td class="n">0 of 6</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>think_ponder</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 10</td><td class="n">0 of 8</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>this_it</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 10</td><td class="n">0 of 8</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>three</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 10</td><td class="n">0 of 6</td><td class="n">5%</td><td class="n">one, thank_you</td></tr>
-<tr><td>tomorrow</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 12</td><td class="n">2 of 8</td><td class="n">10%</td><td class="n">better, why</td></tr>
-<tr><td>toothbrush-ca</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 9</td><td class="n">0 of 6</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>understand</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 10</td><td class="n">0 of 6</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>water</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 10</td><td class="n">0 of 8</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>we</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 9</td><td class="n">0 of 8</td><td class="n">2%</td><td class="n">me</td></tr>
-<tr><td>where</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 8</td><td class="n">0 of 8</td><td class="n">1%</td><td class="n">I_love_you</td></tr>
-<tr><td>who</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 9</td><td class="n">0 of 8</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>why</td><td class="n">Furkan</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 12</td><td class="n">0 of 4</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>will</td><td class="n">Furkan</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 11</td><td class="n">0 of 4</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>woman_2</td><td class="n">Furkan</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 12</td><td class="n">0 of 4</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>wrong_1</td><td class="n">Fuat</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 9</td><td class="n">0 of 8</td><td class="n">1%</td><td class="n">light_2</td></tr>
-<tr><td>yes</td><td class="n">Furkan</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 12</td><td class="n">0 of 4</td><td class="n">0%</td><td class="n">–</td></tr>
-<tr><td>you</td><td class="n">Furkan</td><td class="n">right</td><td class="n">right</td><td class="n">right</td><td class="n">0 of 12</td><td class="n">0 of 2</td><td class="n">0%</td><td class="n">–</td></tr>
+<tr><th>Word</th><th>Signed by</th><th>Models that read it right</th><th>Misread by</th></tr>
+<tr><td>always</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>bed</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>best</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>better</td><td>Fuat</td><td class="n">8 of 14</td><td>6 as “best”</td></tr>
+<tr><td>boy</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>deaf_1</td><td>Furkan</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>dog</td><td>Furkan</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>dont_like</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>drink</td><td>Furkan</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>eat_1</td><td>Fuat</td><td class="n">11 of 14</td><td>3 as “money_2”</td></tr>
+<tr><td>everyday</td><td>Furkan</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>friday</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>hello</td><td>Furkan</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>hold</td><td>Furkan</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>hot</td><td>Furkan</td><td class="n">0 of 14</td><td>14 as “dont_like”</td></tr>
+<tr><td>I_love_you</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>let_me_see</td><td>Fuat</td><td class="n">11 of 14</td><td>3 as “see”</td></tr>
+<tr><td>light_2</td><td>Furkan</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>like</td><td>Furkan</td><td class="n">13 of 14</td><td>The recorder’s first DTW (as “dont_like”)</td></tr>
+<tr><td>me</td><td>Furkan</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>milk</td><td>Furkan</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>money_2</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>must</td><td>Furkan</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>my</td><td>Furkan</td><td class="n">12 of 14</td><td>Fused DTW, Fused DTW, template per person (as “please”)</td></tr>
+<tr><td>oh_I_see</td><td>Furkan</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>one</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>please</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>point_index</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>see</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>should</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>something</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>soon_1</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>tell</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>thank_you</td><td>Furkan</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>think_ponder</td><td>Fuat</td><td class="n">11 of 14</td><td>3 as “boy”</td></tr>
+<tr><td>this_it</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>three</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>tomorrow</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>toothbrush-ca</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>understand</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>water</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>we</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>where</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>who</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>why</td><td>Furkan</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>will</td><td>Furkan</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>woman_2</td><td>Furkan</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>wrong_1</td><td>Fuat</td><td class="n">14 of 14</td><td>–</td></tr>
+<tr><td>yes</td><td>Furkan</td><td class="n">13 of 14</td><td>Fused DTW, changing parts count less, template per person (as “understand”)</td></tr>
+<tr><td>you</td><td>Furkan</td><td class="n">14 of 14</td><td>–</td></tr>
 </table></div>
 
 <h2>Repeat it</h2>
 <ul>
-<li><code>python tools\predict.py FILE.csv</code> prints the word of one recording. It uses the recorder’s model, which has learned all 513 recordings; a recording it already knows is left out first.</li>
-<li><code>python tools\word_lab\pick_test.py</code> shows the split and checks it. <code>exam.py</code> prints the final test.</li>
-<li><code>python tools\word_lab\compare.py</code>, then <code>tune.py convolution</code>, <code>dtw</code>, <code>fused</code> and <code>mix</code> choose the model. Their saved results belong to the first split. Started now, they do the whole choice again on today’s training recordings, which takes about an hour, and replace the saved results. The tests and the rule are at the top of <code>tools/word_lab/tests.py</code>.</li>
+<li><code>python tools\word_lab\pick_test.py</code> shows the split and checks it.</li>
+<li><code>python tools\word_lab\exam.py</code> prints these results. Every answer of every model is in <code>tools/word_lab/results_50/exam.json</code>. To train and test everything again, delete that file first (about 5 minutes).</li>
+<li><code>python tools\predict.py FILE.csv</code> prints the word of one recording. It uses the model that is in the recorder now, the extra mix.</li>
 </ul>
 </main></body>
 </html>

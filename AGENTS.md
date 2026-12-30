@@ -14,29 +14,26 @@ Hardware: [docs/HARDWARE.md](docs/HARDWARE.md). Sensor tests: [docs/FINDINGS.md]
 - The first 40 takes (10 words, 3 each by Furkan, 1 each by Fuat) are archived in `old_recordings/`: the glove changed afterwards
   (battery etc.). **Do not use them for training, templates or tests, and do not delete them.** What they showed: 100% on the person's own
   takes; on the other person's takes DTW 35/40, the convolution model about 39/40. Not confirmed on the new takes.
-- **The pick: six convolution models (70%) and the fused DTW with one template per word and person (30%), averaged.** Trained, tuned and chosen again
-  from zero for the 50 words. It is never told who is signing. About 80 ms per sign on one core. Settings: `tools/word_lab/results_50/frozen.json`.
-- **Final test: 49/50 right** (Fuat 30/30, Furkan 19/20); the true share is above 91% with 95% certainty. Without training takes of the same wearing 50/50, with an
-  old calibration 50/50, untaught words let in 16/50. Mistakes: *hot* (Furkan) read as *dont_like*. One or two signs do not separate models.
-- **Why it is the pick:** lowest average error over seven tests on the training takes, among the models that are equally good in normal use (the rule: top of
-  `tools/word_lab/tests.py`). Mistakes in normal use: the pick 1.8%, the fused DTW (pick on 31 words) 11.0%, the recorder's first DTW 8.9%.
-  Do not present results on made-up words as accuracy.
+- **Results on the 50 words:** all models were trained from scratch on the same 463 takes and tested on the same 50. Words right: convolution 49, trees 49, DTW +
+  convolution average 49, fused DTW + convolution average 49, DTW 0–1 47, fused DTW with changing parts counting less 47, fused DTW 46, the recorder's first DTW 46,
+  fused DTW without the correction per word 45. An extra mix (six convolution models 70%, fused DTW with a template per person 30%) also gets 49.
+  All of them misread *hot* (Furkan) as *dont_like*. With an old calibration only the averages with convolution keep 49–50.
+- **No model is chosen (Fuat, 31 December).** Do not pick one or call one the best: one or two words do not separate models. New models are trained and tested the same way
+  and added to the list. Do not present results on made-up words as accuracy.
 - **Test set (Fuat, 30 December):** one take per word, the last one recorded before midnight at the end of 30 December 2026, whoever signed it (30 Fuat, 20 Furkan).
-  All other takes are training (463), also takes recorded later. No take is in both parts. Models and settings are chosen on the training takes only; a test result
-  never decides anything. The list: `results_50/test_takes.json` (`pick_test.py` checks it). If a rename or deletion changes the list, the scripts stop: ask Fuat, then split again.
-- **The split was made twice.** After a first test (48/50, kept in `results_50/first_test/`) Fuat corrected two takes: a *water* saved as *tomorrow*, and a *yes* without a flat
-  start, deleted. The same model was then trained and tested on a new split. The model had been chosen on the first split's 464 training takes, which still held today's test takes
-  of *tomorrow* and *yes*. `compare.json`, `tune_*.json` and `old_ideas.json` belong to that choice: starting `compare.py` or `tune.py` now does the choice again on today's training takes
-  (about an hour) and replaces these files.
-- **The recorder page guesses with the pick** (`tools/live_model.py`), trained on all takes of both people, **test takes included** (Fuat, 25 December: only to
-  show it live). It never counts for reports or decisions; those keep using `tools/word_lab/` with the test set above. A saved take is guessed by
-  a model that learned all the others. Checked without the glove, not yet tried live.
+  All other takes are training (463), also takes recorded later. No take is in both parts. Settings are never changed because of a test result.
+  The list: `results_50/test_takes.json` (`pick_test.py` checks it). If a rename or deletion changes the list, the scripts stop: ask Fuat, then split again.
+- **The split was made twice.** After a first test (kept in `results_50/first_test/`) Fuat corrected two takes: a *water* saved as *tomorrow*, and a *yes* without a flat
+  start, deleted. Then everything was split, trained and tested again. `compare.json`, `tune_*.json` and `old_ideas.json` are experiments on the first split's 464 training takes;
+  the extra mix got its settings there, when today's test takes of *tomorrow* and *yes* were still among them. Starting `compare.py` or `tune.py` now replaces these files (about an hour).
+- **The recorder page guesses with the extra mix** (`tools/live_model.py`), trained on all takes of both people, **test takes included**, only to show it live. Fuat has not said yet
+  which model it should use. It never counts for reports. A saved take is guessed by a model that learned all the others. Checked without the glove, not yet tried live.
 - **One recording to its word:** `python tools\predict.py FILE.csv`.
-- **Weak points:** *best* / *better* (Furkan signs them almost the same), a new person (13% mistakes), a day without any training take (4.4% instead of 1.8%), untaught words.
+- **Weak points:** *hot* / *dont_like*, *best* / *better*, untaught words (every model lets in at least 14 of 50), a new person and a new day (extra mix, training takes: 13% and 4.4% mistakes).
 - Short report: `docs/report/index.html` (50 words; before: `31-words.html`, `20-words.html` in the same folder). Details: `docs/model ideas.md`.
 - **Finger speed as input** (Fuat's idea): no gain on 50 words either; kept on the to-do list for when a CNN is trained (not now).
 - **Direction:** the 50 words. CNNs are set aside for now (Fuat, 25 December).
-- **Next** (details: `docs/model ideas.md`, "Next"; read it before recording or testing more): try the pick live; agree on clearer forms of *best* and
+- **Next** (details: `docs/model ideas.md`, "Next"; read it before recording or testing more): try it live; agree on clearer forms of *best* and
   *better*; "not one of my words" and a "too close to another word" warning in the recorder; a third person.
 - **New on 25 December, not yet tried with the glove:** Connect Bluetooth wakes the PC's Bluetooth; the recorder also starts the word browser.
 
@@ -74,7 +71,7 @@ firmware/flash.bat          build + upload (COM6) + write the first 8 s of outpu
 firmware/DTWFitCheck/       old C++ DTW trial for the ESP32 (memory/speed test); starting point for stage 5
 Start recorder.bat          double-click: starts tools/sign_server.py and the word browser, opens both pages; closing the window stops both
 tools/sign_server.py        opens the recorder page, writes to recordings/, returns the guess
-tools/live_model.py         the recorder's model: the pick, trained on all takes of both people, for live use only (needs numpy, scipy, numba; without them the plain DTW)
+tools/live_model.py         the recorder's model: the extra mix, trained on all takes of both people, for live use only (needs numpy, scipy, numba; without them the plain DTW)
 tools/predict.py            one recording file -> prints the predicted word (the recorder's model)
 tools/dtw_core.py           DTW model: features, trimming, DTW, templates; pure Python
 tools/dtw_sign.py           DTW tests: eval, test, templates, split, compare, search, classify
@@ -108,8 +105,8 @@ python tools\model_lab.py                      # all candidate models, ~30 s
 python tools\predict.py recordings\milk\milk_fuat_20261229_113933.csv     # prints: milk
 python tools\word_lab\pick_test.py             # the split: one test take per word, checked against the recordings
 python tools\word_lab\check.py                 # are all 50 words there and healthy?
-python tools\word_lab\exam.py                  # prints the final test
-python tools\word_lab\compare.py               # models on the training takes (then tune.py). Replaces the saved choice, see Status, "The split was made twice"
+python tools\word_lab\exam.py                  # prints all models on the 50 tests (the * and "main result" mark the extra mix; that is no choice)
+python tools\word_lab\compare.py               # experiments on the training takes (then tune.py). Replaces the saved files, see Status, "The split was made twice"
 python tools\flex_diag.py --port COM6          # sensor tests; saved to: data\diagnostics\<time>\
 firmware\flash.bat                             # build + upload firmware (first build ~10 min because of Bluetooth)
 ```
@@ -148,7 +145,7 @@ Order: thumb, index, middle, ring, pinky. `v` = raw volts (model input), `m` = a
 
 - The outlier rule in `dtw_core.py` goes wrong when two people's data is mixed: it drops Fuat's take in 4 of 10 words.
   Until templates are built per person, do not use `dba*` / `medoid*` results on two-person data.
-- Fuat and Furkan sign some words differently, most of all *something*, *always* and *toothbrush-ca*. The pick copes with it for the two of them.
+- Fuat and Furkan sign some words differently, most of all *something*, *always* and *toothbrush-ca*. The models that learn from every take, and those with a template per person, cope with it better.
 - ***best* and *better*** are the most mixed-up pair (40 of 140 mix-ups on the training takes): Furkan signs them almost the same.
 - **The glove drifts:** the open-hand voltage fell by 0.25–0.42 V from 22 to 30 December, more than a whole bend. Calibrate at every wearing.
 - **The open hand + fist calibration** covers only half of the range the fingers use in signs (a third in the worst case).
