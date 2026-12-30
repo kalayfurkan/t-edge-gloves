@@ -47,6 +47,8 @@
   #chartBox { border-top: 1px solid var(--line); padding: 6px 10px 8px; }
   #chartBox .row { font-size: 12px; }
   #fingerCv { width: 100%; height: 210px; display: block; background: #12161b; border-radius: 4px; margin-top: 4px; cursor: crosshair; }
+  #fingerCv.both { height: 350px; }
+  #chMed { width: 130px; vertical-align: middle; }
   #view { position: relative; min-height: 0; }
   #view canvas { display: block; width: 100%; height: 100%; cursor: grab; }
   #hud { position: absolute; left: 12px; bottom: 10px; color: var(--muted); font-size: 12px; pointer-events: none; }
@@ -133,8 +135,9 @@
   <div id="chartBox">
     <div class="row">
       <b style="font-size:12px; color:var(--muted)">FINGERS (mV)</b>
-      <select id="chKind"><option value="med">170 ms median (drives the hand)</option><option value="raw">raw</option></select>
-      <select id="chScale"><option value="auto">auto scale</option><option value="100">100 mV</option><option value="200">200 mV</option><option value="400">400 mV</option><option value="800">800 mV</option></select>
+      <select id="chKind" title="Raw = as measured. Filtered = median around each reading. Graph only: recordings always keep the raw values."><option value="med">filtered</option><option value="raw">raw</option><option value="both">raw + filtered</option></select>
+      <label class="chk" id="chMedRow" title="How much the filtered graph is smoothed. Graph only: the 3D hand always uses 170 ms.">median <input type="range" id="chMed" min="0" max="200" step="1" value="80"><span id="chMedTxt" style="min-width:48px"></span></label>
+      <select id="chScale"><option value="auto">auto scale</option><option value="100">100 mV</option><option value="200">200 mV</option><option value="400">400 mV</option><option value="800">800 mV</option><option value="1000">1000 mV</option></select>
       <label class="chk"><input type="checkbox" id="chCal" checked> calibration open/fist lines</label>
       <span class="hint" style="margin:0">Live: last 6 s. Recording: whole take, click to seek.</span>
     </div>
@@ -394,7 +397,10 @@ const S = { win: [[], [], [], [], []], raw: [null, null, null, null, null], med:
             q: [1, 0, 0, 0], acc: [0, 0, 0], sgam: "----", flags: 0, tms: [], lastRx: 0, rateHz: 0, nominal: 125, info: "",
             lastT: null, vel: [0, 0, 0], pos: [0, 0, 0], seq: null };
 const LAG = { min: null, lastT: 0, now: 0 };   // data delay meter
-const LV = { t: [], raw: [[], [], [], [], []], med: [[], [], [], [], []] };   // last 6 s for the live finger chart
+// Last 6 s for the live finger chart. t = the time the BOARD measured the frame (ms): Bluetooth and USB deliver frames in bursts, so
+// arrival times would draw stairs. med = centred median (window n), filled in by liveMedian(); the first `done` values are final.
+const LV = { t: [], raw: [[], [], [], [], []], med: [[], [], [], [], []], n: 0, done: 0 };
+function clearLive() { LV.t = []; LV.raw = [[], [], [], [], []]; LV.med = [[], [], [], [], []]; LV.done = 0; }
 const FPS = { n: 0, t0: performance.now(), v: 0 };
 // LIVE view only: leaky integration, velocity and position are pulled slowly back to zero so drift cannot build up
 // (the hand drifts back to the centre). Reset heading also zeroes the position.
@@ -436,11 +442,13 @@ function onFrame(p) {
   // delay: (arrival time - board time) minus its smallest value seen = how far behind the page is
   const off = performance.now() - tms;
   if (LAG.min == null || off < LAG.min || tms < LAG.lastT) LAG.min = off;   // reset after a board restart
+  else LAG.min += 0.002;                                                    // follows the slow drift between the two clocks (as in glove_io.py)
   LAG.lastT = tms; LAG.now = off - LAG.min;
-  // last 6 s for the live finger chart (same values that drive the hand)
-  const nowS = performance.now() / 1000;
-  LV.t.push(nowS); for (let i = 0; i < 5; i++) { LV.raw[i].push(S.raw[i]); LV.med[i].push(S.med[i]); }
-  while (LV.t.length && nowS - LV.t[0] > 6) { LV.t.shift(); for (let i = 0; i < 5; i++) { LV.raw[i].shift(); LV.med[i].shift(); } }
+  // last 6 s for the live finger chart
+  if (LV.t.length && tms <= LV.t[LV.t.length - 1]) clearLive();   // the board restarted
+  LV.t.push(tms); for (let i = 0; i < 5; i++) LV.raw[i].push(S.raw[i]);
+  let old = 0; while (tms - LV.t[old] > 6500) old++;
+  if (old) { LV.t.splice(0, old); for (let i = 0; i < 5; i++) { LV.raw[i].splice(0, old); LV.med[i].splice(0, old); } LV.done = Math.max(0, LV.done - old); }
   captureFrame();
   if (R.on) {
     R.frames.push({ t_ms: tms, uv: [...S.uv], v: [...S.raw], acc: [...S.acc], q: [...S.q], sgam: S.sgam, flags: S.flags });
@@ -1220,8 +1228,8 @@ function drawSpeed(k) {
   g.fillStyle = "#8b94a3"; g.font = `${10 * dpr}px system-ui`; g.fillText(`peak ${Math.max(...take.speed).toFixed(2)} m/s`, 4 * dpr, 12 * dpr);
 }
 
-// Finger chart (like flex_diag): all five fingers on one shared mV axis. Live: last 6 s; recording: whole take with
-// a playhead. Optional dashed lines = calibration open (long dashes) and fist (short dashes) levels of each finger.
+// Finger chart, the same as in flex_diag: all five fingers on one shared mV axis, drawn at the time the board measured them; raw, or a
+// centred median over an adjustable window, or both. Live: last 6 s; recording: whole take with a playhead. Optional dashed lines = calibration open (long dashes) and fist (short dashes) levels of each finger.
 const CH = { show: [true, true, true, true, true], legend: [] };
 const FNAMES = ["Thumb", "Index", "Middle", "Ring", "Pinky"];
 // Finger switches (like "Show:" in flex_diag): graph only, the recording and the model always use all five.
@@ -1250,39 +1258,63 @@ function setGraph(on) {
   $("btnGraph").textContent = on ? "Hide finger graph" : "Show finger graph";
   try { localStorage.setItem("tedge_graph", on ? "1" : "0"); } catch (e) {}
 }
+const chartN = (ms, rate) => Math.round(ms / 1000 * rate);   // median window in samples; 0 or 1 = no filter
+function medianAt(xs, i, n) {   // centred window, at the edges the samples there are
+  const w = xs.slice(Math.max(0, i - (n >> 1)), i - (n >> 1) + n).filter(v => v != null);
+  return w.length ? median(w) : null;
+}
+function liveMedian(n) {   // only the newest half window can still change, the rest is kept
+  if (LV.n !== n) { LV.n = n; LV.done = 0; }
+  const len = LV.t.length;
+  for (let i = 0; i < 5; i++) for (let j = LV.done; j < len; j++) LV.med[i][j] = medianAt(LV.raw[i], j, n);
+  LV.done = Math.max(0, len - n);
+  return LV.med;
+}
+function takeMedian(take, n) {
+  if (!take.chart || take.chart.n !== n) take.chart = { n, y: [0, 1, 2, 3, 4].map(i => take.frames.map((_, j) => medianAt(chartRaw(take)[i], j, n))) };
+  return take.chart.y;
+}
+function chartRaw(take) { return take.rawV || (take.rawV = [0, 1, 2, 3, 4].map(i => take.frames.map(f => f.v[i]))); }
 function drawFingerChart(k) {
   if (!graphOn) return;
   const cv = $("fingerCv"), r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
   if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
   const g = cv.getContext("2d"), W = cv.width / dpr, H = cv.height / dpr;
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-  const kind = $("chKind").value, take = P.take;
-  let xs, ys, T, xLab, c, now;
+  const kind = $("chKind").value, ms = +$("chMed").value, take = P.take, D = { take };
   if (take) {
-    xs = take.t; T = xs[xs.length - 1] || 1;
-    ys = [0, 1, 2, 3, 4].map(i => kind === "raw" ? take.frames.map(f => f.v[i]) : take.m[i]);
-    c = take.meta.cal || {}; now = k != null && k >= 0 ? k : null;
+    D.xs = take.t; D.T = take.t[take.t.length - 1] || 1; D.from = 0;
+    D.c = take.meta.cal || {}; D.now = k != null && k >= 0 ? k : null;
   } else {
-    const t1 = performance.now() / 1000;
-    xs = LV.t.map(t => t - (t1 - 6)); T = 6; ys = kind === "raw" ? LV.raw : LV.med; c = cal; now = null;
+    const t0 = LAG.min == null ? Infinity : performance.now() - LAG.min - 6000;   // left edge in board time
+    D.xs = LV.t.map(t => (t - t0) / 1000); D.T = 6; D.c = cal; D.now = null;
+    D.from = D.xs.findIndex(x => x >= 0); if (D.from < 0) D.from = D.xs.length;
   }
-  const x0 = 52, x1 = W - 150, y0 = 8, y1 = H - 20;
+  const n = chartN(ms, take ? take.rate : S.nominal), rawY = take ? chartRaw(take) : LV.raw;
+  const medY = kind === "raw" ? null : n <= 1 ? rawY : take ? takeMedian(take, n) : liveMedian(n);
+  CH.legend = []; CH.plot = null;
+  if (kind === "both") { drawFingerPanel(g, W, 0, H / 2, rawY, D, "raw"); drawFingerPanel(g, W, H / 2, H, medY, D, n <= 1 ? "filter off" : `median ${ms} ms`); }
+  else drawFingerPanel(g, W, 0, H, medY || rawY, D, "");
+}
+function drawFingerPanel(g, W, top, bottom, ys, D, title) {
+  const { take, xs, T, c, now, from } = D;
+  const x0 = 52, x1 = W - 170, y0 = top + 8, y1 = bottom - 20;
   const vis = [0, 1, 2, 3, 4].filter(i => CH.show[i]);
-  const all = [];
-  vis.forEach(i => ys[i].forEach(v => { if (v != null && Number.isFinite(v)) all.push(v * 1000); }));
-  if ($("chCal").checked) vis.forEach(i => { if (c.open) all.push(c.open[i] * 1000); if (c.closed) all.push(c.closed[i] * 1000); });
-  g.font = "11px ui-monospace, Consolas, monospace";
-  if (!all.length) { g.fillStyle = "#8b94a3"; g.fillText(vis.length ? "waiting for data…" : "no finger shown", x0 + 10, H / 2); CH.legend = []; drawLegend(g, x1, y0, ys, now, take); return; }
-  let lo = Math.min(...all), hi = Math.max(...all);
+  // the scale follows the measured values only; calibration lines outside it are cut off
+  let lo = Infinity, hi = -Infinity;
+  vis.forEach(i => { for (let j = from; j < xs.length; j++) { const v = ys[i][j]; if (v != null && Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; } } });
+  lo *= 1000; hi *= 1000;
+  g.font = "11px ui-monospace, Consolas, monospace"; g.textAlign = "left"; g.textBaseline = "middle";
+  if (!(hi >= lo)) { g.fillStyle = "#8b94a3"; g.fillText(vis.length ? "waiting for data…" : "no finger shown", x0 + 10, (y0 + y1) / 2); drawLegend(g, x1, y0, ys, D); return; }
   const sc = $("chScale").value;
   if (sc === "auto") { const pad = Math.max(10, 0.08 * (hi - lo)); lo -= pad; hi += pad; if (hi - lo < 50) { const m = (hi + lo) / 2; lo = m - 25; hi = m + 25; } }
   else { const m = (hi + lo) / 2, h = +sc / 2; lo = m - h; hi = m + h; }
   const ym = v => y1 - (v - lo) / (hi - lo) * (y1 - y0), xm = t => x0 + t / T * (x1 - x0);
   // grid
-  const raw = (hi - lo) / 5, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw);
-  g.strokeStyle = "#2a3039"; g.fillStyle = "#8b94a3"; g.lineWidth = 1; g.textAlign = "right"; g.textBaseline = "middle";
-  for (let v = Math.ceil(lo / step) * step; v < hi; v += step) { const y = ym(v); g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.fillText(v.toFixed(0), x0 - 6, y); }
-  g.textAlign = "center"; g.textBaseline = "top";
+  const raw = (hi - lo) / 6, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw);
+  g.strokeStyle = "#334155"; g.fillStyle = "#8b94a3"; g.lineWidth = 1; g.textAlign = "right"; g.setLineDash([2, 4]);
+  for (let v = Math.ceil(lo / step) * step; v < hi; v += step) { const y = Math.round(ym(v)) + 0.5; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.fillText(v.toFixed(0), x0 - 6, y); }
+  g.setLineDash([]); g.textAlign = "center"; g.textBaseline = "top";
   const tStep = T > 6 ? 2 : T > 3 ? 1 : 0.5;
   for (let t = 0; t <= T + 1e-9; t += tStep) g.fillText(take ? `${t.toFixed(tStep < 1 ? 1 : 0)}s` : (t >= T - 1e-9 ? "now" : `-${(T - t).toFixed(0)}s`), xm(t), y1 + 4);
   g.save(); g.beginPath(); g.rect(x0, y0, x1 - x0, y1 - y0); g.clip();
@@ -1291,36 +1323,49 @@ function drawFingerChart(k) {
     g.strokeStyle = FCOL5[i]; g.globalAlpha = 0.55; g.lineWidth = 1;
     [[c.open[i], [8, 5]], [c.closed[i], [2, 4]]].forEach(([v, d]) => { g.setLineDash(d); g.beginPath(); g.moveTo(x0, ym(v * 1000)); g.lineTo(x1, ym(v * 1000)); g.stroke(); });
   });
-  g.setLineDash([]); g.globalAlpha = 1; g.lineWidth = 1.6;
+  g.setLineDash([]); g.globalAlpha = 1; g.lineWidth = 2; g.lineJoin = "round";
   vis.forEach(i => {
-    const y = ys[i]; if (!y.length) return;
-    const stride = Math.max(1, Math.floor(y.length / 1200));
-    g.strokeStyle = FCOL5[i]; g.beginPath(); let pen = false;
-    for (let j = 0; j < y.length; j += stride) { const v = y[j]; if (v == null || !Number.isFinite(v)) { pen = false; continue; }
-      const X = xm(xs[j]), Y = ym(v * 1000); pen ? g.lineTo(X, Y) : g.moveTo(X, Y); pen = true; }
+    const y = ys[i]; let pen = false;
+    g.strokeStyle = FCOL5[i]; g.beginPath();
+    for (let j = Math.max(0, from - 1); j < xs.length; j++) {
+      const v = y[j]; if (v == null || !Number.isFinite(v)) { pen = false; continue; }
+      if (pen && xs[j] - xs[j - 1] > 0.1) pen = false;   // nothing was received here: leave a gap
+      const X = xm(xs[j]), Y = ym(v * 1000); pen ? g.lineTo(X, Y) : g.moveTo(X, Y); pen = true;
+    }
     g.stroke();
   });
   if (now != null) { g.strokeStyle = "#fbbf24"; g.lineWidth = 1; g.beginPath(); g.moveTo(xm(xs[now]), y0); g.lineTo(xm(xs[now]), y1); g.stroke(); }
   g.restore();
+  if (title) { g.textAlign = "left"; g.textBaseline = "top"; const w = g.measureText(title).width; g.fillStyle = "rgba(18,22,27,.85)"; g.fillRect(x0 + 2, y0, w + 8, 15); g.fillStyle = "#c7cdd6"; g.fillText(title, x0 + 6, y0 + 2); }
   CH.plot = take ? { x0, x1, T } : null;
-  drawLegend(g, x1, y0, ys, now, take);
+  drawLegend(g, x1, y0, ys, D);
 }
-function drawLegend(g, x1, y0, ys, now, take) {
-  CH.legend = [];
+function drawLegend(g, x1, y0, ys, D) {
+  const { take, now, from } = D;
   g.textAlign = "left"; g.textBaseline = "middle"; g.font = "11px ui-monospace, Consolas, monospace";
   for (let i = 0; i < 5; i++) {
-    const y = y0 + 8 + i * 20, on = CH.show[i], v = ys[i];
-    g.fillStyle = FCOL5[i]; g.strokeStyle = FCOL5[i];
+    const y = y0 + 8 + i * 20, on = CH.show[i];
+    g.fillStyle = FCOL5[i]; g.strokeStyle = FCOL5[i]; g.lineWidth = 1;
     if (on) g.fillRect(x1 + 12, y - 5, 10, 10); else g.strokeRect(x1 + 12.5, y - 4.5, 9, 9);
-    const fin = v.filter(x => x != null && Number.isFinite(x));
-    const cur = !fin.length ? null : now != null ? v[now] : fin[fin.length - 1];
+    const fin = ys[i].slice(from).filter(x => x != null && Number.isFinite(x));
+    const cur = !fin.length ? null : now != null ? ys[i][now] : fin[fin.length - 1];
     const rng = fin.length ? (Math.max(...fin) - Math.min(...fin)) * 1000 : 0;
     g.fillStyle = on ? "#e6e9ee" : "#8b94a3";
-    g.fillText(on ? `${FNAMES[i].padEnd(6)} ${cur == null ? "  –" : (cur * 1000).toFixed(0).padStart(4)} [${rng.toFixed(0).padStart(3)}]` : `${FNAMES[i].padEnd(6)} hidden`, x1 + 28, y);
-    CH.legend.push({ x: x1 + 10, y: y - 9, w: 140, h: 18, i });
+    g.fillText(on ? `${FNAMES[i].padEnd(6)} ${(cur == null ? "–" : (cur * 1000).toFixed(1)).padStart(6)} [${rng.toFixed(0).padStart(3)}]` : `${FNAMES[i].padEnd(6)} hidden`, x1 + 28, y);
+    CH.legend.push({ x: x1 + 10, y: y - 9, w: 158, h: 18, i });
   }
-  g.fillStyle = "#8b94a3"; g.fillText(take ? "[..] = range in take" : "[..] = range, 6 s", x1 + 12, y0 + 8 + 5 * 20);
+  g.fillStyle = "#8b94a3"; g.fillText(take ? "[..] = range in take" : `[..] = range, 6 s  ${S.rateHz.toFixed(0)} Hz`, x1 + 12, y0 + 8 + 5 * 20);
 }
+function chartView() {   // after a change of the view or the median window
+  const kind = $("chKind").value, ms = +$("chMed").value;
+  $("fingerCv").classList.toggle("both", kind === "both");
+  $("chMedRow").style.display = kind === "raw" ? "none" : "";
+  $("chMedTxt").textContent = chartN(ms, S.nominal) <= 1 ? "off" : `${ms} ms`;
+  try { localStorage.setItem("tedge_chart", JSON.stringify({ kind, ms })); } catch (e) {}
+}
+try { const o = JSON.parse(localStorage.getItem("tedge_chart")); if (o && ["med", "raw", "both"].includes(o.kind)) { $("chKind").value = o.kind; $("chMed").value = o.ms; } } catch (e) {}
+$("chKind").onchange = $("chMed").oninput = chartView;
+chartView();
 (function chartEvents() {
   const cv = $("fingerCv");
   const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
