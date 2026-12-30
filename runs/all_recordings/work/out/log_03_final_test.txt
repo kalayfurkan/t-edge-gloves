@@ -1,0 +1,144 @@
+checked: no test recording was learned by Fable's old model, none is among the training recordings (time stamps and contents)
+            model                                                  group  right  n  accuracy  ci95_low  ci95_high
+             main                                    all test recordings     48 50     0.960     0.865      0.989
+             main                                               person_1     29 30     0.967     0.833      0.994
+             main                                               person_2     19 20     0.950     0.764      0.991
+             main     words the old model had learned from one recording     14 14     1.000     0.785      1.000
+             main words the old model had learned from 3 to 9 recordings     34 36     0.944     0.819      0.985
+             main               right word among the first three guesses     49 50     0.980     0.895      0.996
+           strict                                    all test recordings     48 50     0.960     0.865      0.989
+           strict                                               person_1     29 30     0.967     0.833      0.994
+           strict                                               person_2     19 20     0.950     0.764      0.991
+          new day                                    all test recordings     47 50     0.940     0.838      0.979
+          new day                                               person_1     28 30     0.933     0.787      0.982
+          new day                                               person_2     19 20     0.950     0.764      0.991
+     other person                                    all test recordings     43 50     0.860     0.738      0.930
+     other person                                               person_1     24 30     0.800     0.627      0.905
+     other person                                               person_2     19 20     0.950     0.764      0.991
+              old                                    all test recordings     44 50     0.880     0.762      0.944
+              old                                               person_1     25 30     0.833     0.664      0.927
+              old                                               person_2     19 20     0.950     0.764      0.991
+              old     words the old model had learned from one recording     10 14     0.714     0.454      0.883
+              old words the old model had learned from 3 to 9 recordings     34 36     0.944     0.819      0.985
+      extra trees                                    all test recordings     48 50     0.960     0.865      0.989
+      extra trees                                               person_1     29 30     0.967     0.833      0.994
+      extra trees                                               person_2     19 20     0.950     0.764      0.991
+LDA + extra trees                                    all test recordings     48 50     0.960     0.865      0.989
+LDA + extra trees                                               person_1     29 30     0.967     0.833      0.994
+LDA + extra trees                                               person_2     19 20     0.950     0.764      0.991
+
+ {'n_train': 464, 'n_test': 50, 'right_only_with_new_model': 4, 'right_only_with_old_model': 0, 'sign_test_p': 0.125, 'lowest_confidence_when_right': 0.982, 'confidence_when_wrong': [1.0, 1.0]}
+
+mistakes of the main model:
+     word     pred pred2      pred3  p_pred   person calibration_id  n_train_word  n_train_word_person pred_strict pred_new_day pred_other_person  pred_old
+tomorrow    water   see let_me_see     1.0 person_1         cal_31            10                    6       water        water             water     water
+     yes oh_I_see   yes   everyday     1.0 person_2         cal_28             8                    2    oh_I_see     oh_I_see               yes dont_like
+
+mistakes of the other models:
+  pred_strict | tomorrow -> water (1), yes -> oh_I_see (2)
+  pred_new_day | always -> something (1), tomorrow -> water (1), yes -> oh_I_see (2)
+  pred_other_person | I_love_you -> where (1), always -> something (1), eat_1 -> let_me_see (1), hot -> dont_like (2), money_2 -> three (1), tomorrow -> water (1), wrong_1 -> light_2 (1)
+  pred_old | always -> something (1), tell -> one (1), tomorrow -> water (1), toothbrush-ca -> should (1), wrong_1 -> light_2 (1), yes -> dont_like (2)
+
+per word:
+          word  train_person_1  train_person_2 test_person  test    test_named test_strict test_new_day test_old_model cv_new_session cv_new_session_named_instead cv_never_seen                     cv_never_seen_named_instead
+   I_love_you               6               5    person_1 right    I_love_you       right        right          right          11/11                                       8/11                                        where x3
+       always               5               4    person_1 right        always       right        wrong          wrong            8/9                    something           1/9                          something x6, eat_1 x2
+          bed               5               6    person_1 right           bed       right        right          right          11/11                                      11/11                                                
+         best               5               4    person_1 right          best       right        right          right            7/9                    better x2           4/9                                better x4, three
+       better               5               7    person_1 right        better       right        right          right          11/12                         best          8/12                                  best x3, three
+          boy               5               5    person_1 right           boy       right        right          right          10/10                                       5/10                          water x4, think_ponder
+       deaf_1               6               4    person_2 right        deaf_1       right        right          right          10/10                                      10/10                                                
+          dog               6               4    person_2 right           dog       right        right          right          10/10                                      10/10                                                
+    dont_like               5               4    person_1 right     dont_like       right        right          right            9/9                                        8/9                                            like
+        drink               6               4    person_2 right         drink       right        right          right          10/10                                      10/10                                                
+        eat_1               5               4    person_1 right         eat_1       right        right          right            8/9                        three           2/9 three x3, let_me_see x2, wrong_1, toothbrush-ca
+     everyday               6               4    person_2 right      everyday       right        right          right          10/10                                       7/10                                        eat_1 x3
+       friday               7               5    person_1 right        friday       right        right          right          12/12                                       6/12                            thank_you x5, soon_1
+        hello               6               4    person_2 right         hello       right        right          right          10/10                                      10/10                                                
+         hold               6               4    person_2 right          hold       right        right          right           9/10                        eat_1          8/10                               let_me_see, eat_1
+          hot               6               3    person_2 right           hot       right        right          right            9/9                                        9/9                                                
+   let_me_see               7               4    person_1 right    let_me_see       right        right          right          10/11                          see         11/11                                                
+      light_2               7               3    person_2 right       light_2       right        right          right          10/10                                       9/10                                             hot
+         like               6               3    person_2 right          like       right        right          right            9/9                                        9/9                                                
+           me               6               3    person_2 right            me       right        right          right            9/9                                        9/9                                                
+         milk               6               3    person_2 right          milk       right        right          right            9/9                                        9/9                                                
+      money_2               5               3    person_1 right       money_2       right        right          right            8/8                                        1/8                               three x5, milk x2
+         must               6               3    person_2 right          must       right        right          right            9/9                                        5/9           should x2, point_index, toothbrush-ca
+           my               6               3    person_2 right            my       right        right          right            9/9                                        9/9                                                
+     oh_I_see               7               3    person_2 right      oh_I_see       right        right          right          10/10                                       6/10                                        where x4
+          one               5               4    person_1 right           one       right        right          right            9/9                                        9/9                                                
+       please               5               4    person_1 right        please       right        right          right            9/9                                        9/9                                                
+  point_index               5               3    person_1 right   point_index       right        right          right            7/8                       deaf_1           8/8                                                
+          see               7               4    person_1 right           see       right        right          right          11/11                                       9/11                                    water, three
+       should               5               3    person_1 right        should       right        right          right            8/8                                        7/8                                   toothbrush-ca
+    something               5               4    person_1 right     something       right        right          right            9/9                                        7/9                                    three, eat_1
+       soon_1               7               4    person_1 right        soon_1       right        right          right          11/11                                       8/11                                    thank_you x3
+         tell               5               3    person_1 right          tell       right        right          wrong            7/8                          you           7/8                                             you
+    thank_you               7               3    person_2 right     thank_you       right        right          right          10/10                                      10/10                                                
+ think_ponder               5               4    person_1 right  think_ponder       right        right          right            9/9                                        8/9                                             boy
+      this_it               5               4    person_1 right       this_it       right        right          right            9/9                                        9/9                                                
+        three               5               3    person_1 right         three       right        right          right            8/8                                        8/8                                                
+     tomorrow               6               4    person_1 wrong         water       wrong        wrong          wrong           9/10                       better          8/10                               thank_you, better
+toothbrush-ca               5               3    person_1 right toothbrush-ca       right        right          wrong            8/8                                        8/8                                                
+   understand               5               3    person_1 right    understand       right        right          right            8/8                                        8/8                                                
+        water               5               4    person_1 right         water       right        right          right            9/9                                        9/9                                                
+           we               5               4    person_1 right            we       right        right          right            8/9                           me           7/9                                 point_index, me
+        where               5               4    person_1 right         where       right        right          right            9/9                                        9/9                                                
+          who               5               4    person_1 right           who       right        right          right            9/9                                        9/9                                                
+          why               6               2    person_2 right           why       right        right          right            8/8                                        2/8                                    thank_you x6
+         will               6               2    person_2 right          will       right        right          right            8/8                                        7/8                                           hello
+      woman_2               6               2    person_2 right       woman_2       right        right          right            8/8                                        8/8                                                
+      wrong_1               5               4    person_1 right       wrong_1       right        right          wrong            9/9                                        5/9                      eat_1 x2, three, thank_you
+          yes               6               2    person_2 wrong      oh_I_see       wrong        wrong          wrong            8/8                                        8/8                                                
+          you               6               1    person_2 right           you       right        right          right            7/7                                        7/7                                                
+
+confusions:
+       signed         named  test  test_strict  cv_new_session  cv_never_seen
+    tomorrow         water     1            1               0              0
+         yes      oh_I_see     1            1               0              0
+        best        better     0            0               2              4
+      always     something     0            0               1              6
+      better          best     0            0               1              3
+       eat_1         three     0            0               1              3
+        hold         eat_1     0            0               1              1
+        tell           you     0            0               1              1
+    tomorrow        better     0            0               1              1
+          we            me     0            0               1              1
+  let_me_see           see     0            0               1              0
+ point_index        deaf_1     0            0               1              0
+         why     thank_you     0            0               0              6
+      friday     thank_you     0            0               0              5
+     money_2         three     0            0               0              5
+         boy         water     0            0               0              4
+    oh_I_see         where     0            0               0              4
+  I_love_you         where     0            0               0              3
+    everyday         eat_1     0            0               0              3
+      soon_1     thank_you     0            0               0              3
+      always         eat_1     0            0               0              2
+       eat_1    let_me_see     0            0               0              2
+     money_2          milk     0            0               0              2
+        must        should     0            0               0              2
+     wrong_1         eat_1     0            0               0              2
+        best         three     0            0               0              1
+      better         three     0            0               0              1
+         boy  think_ponder     0            0               0              1
+   dont_like          like     0            0               0              1
+       eat_1       wrong_1     0            0               0              1
+       eat_1 toothbrush-ca     0            0               0              1
+      friday        soon_1     0            0               0              1
+        hold    let_me_see     0            0               0              1
+     light_2           hot     0            0               0              1
+        must   point_index     0            0               0              1
+        must toothbrush-ca     0            0               0              1
+         see         water     0            0               0              1
+         see         three     0            0               0              1
+      should toothbrush-ca     0            0               0              1
+   something         three     0            0               0              1
+   something         eat_1     0            0               0              1
+think_ponder           boy     0            0               0              1
+    tomorrow     thank_you     0            0               0              1
+          we   point_index     0            0               0              1
+        will         hello     0            0               0              1
+     wrong_1         three     0            0               0              1
+     wrong_1     thank_you     0            0               0              1
