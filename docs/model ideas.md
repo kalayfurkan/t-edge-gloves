@@ -472,10 +472,10 @@ correct it. The open/fist calibration could become a backup.
 
 **Direction:** the 50 words of Fuat and Furkan. CNNs are set aside for now (Fuat, 25 December).
 
-1. **Try it live.** The recorder uses the extra mix since 30 December (`tools/live_model.py`), trained on all takes of Fuat and Furkan, only for showing it live; Fuat has not
-   said yet which model it should use. It never counts
+1. **Try it live.** The recorder uses the fused DTW + convolution average with a template per person since 31 December (`tools/live_model.py`), trained on all takes of Fuat
+   and Furkan, only for showing it live: of the models with 49/50, Fuat wanted the one that is best at rejecting unknown words. It never counts
    for reports or decisions. Still missing: show the closest existing word when a new word is recorded and warn below 2.5×, and "not one of my
-   words" (the model can do it, the page does not show it; one limit for both people rejects 9% of Furkan's taught signs but 1% of Fuat's).
+   words" (the model can do it, the page does not show it; one limit for both people rejects 8% of Furkan's taught signs but 2% of Fuat's).
 2. **Test set (Fuat, 30 December):** one take per word, the last one recorded before midnight at the end of 30 December 2026, whoever signed it; all other takes are
    training. All models are trained on the same training takes and tested on the same 50. Settings are never changed because of a test result. Later models
    (a CNN, say) are added with `exam.py --later "NAME"`.

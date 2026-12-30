@@ -1,8 +1,8 @@
-"""The model behind the recorder page and predict.py: the one chosen for the 50 words, trained on ALL takes of both people, test takes included.
+"""The model behind the recorder page and predict.py: MODEL below, trained on ALL takes of both people, test takes included.
 
-For live use only. The result to quote is the final test (docs/report/index.html), where the test takes were never trained on; the scores of this
-model on saved takes are not test results. Which model it is and its settings: tools/word_lab/results_50/frozen.json. The model itself is
-word_lab's, imported and not copied. It is not told who is signing.
+For live use only. The results to quote are in docs/report/index.html, where the test takes were never trained on; the scores of this model on
+saved takes are not test results. Fuat, 31 December 2026: of the models with 49 of 50 words right, the recorder uses the one that is best at
+rejecting unknown words. This is no choice for the report. The model itself is word_lab's, imported and not copied. It is not told who is signing.
 
   LiveModel(folder).guess(take)   take: a dtw_core.Take. If it is one of the saved takes, the answer comes from a model that did not learn it.
 refresh() learns again when recordings were added, changed or removed. Prepared takes are kept in the temp folder, so the next start is quicker.
@@ -27,7 +27,7 @@ from data import Clean, Rec, Set, fingerprint  # noqa: E402
 import numpy as np  # noqa: E402
 import models  # noqa: E402
 
-FROZEN = HERE / "word_lab" / "results_50" / "frozen.json"
+MODEL = "Fused DTW and convolution, averaged, template per person"      # a name from models.SPECS or models.PEOPLE
 KINDS = {"plain": "DTW", "fused": "fused DTW", "conv": "convolution", "trees": "trees", "recorder": "DTW"}
 
 
@@ -63,7 +63,7 @@ def prepare(take, spec):
 
 class LiveModel:
     def __init__(s, folder):
-        s.spec = json.loads(FROZEN.read_text(encoding="utf-8"))["settings"]
+        s.spec = (models.SPECS | models.PEOPLE)[MODEL]
         s.name, s.folder, s.learning = short(s.spec), pathlib.Path(folder).resolve(), threading.Lock()
         s.now = None                                    # what is learned: files, paths, words, people, S (all takes), model
         s.store = pathlib.Path(tempfile.gettempdir()) / "word_lab" / "live.pickle"

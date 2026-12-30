@@ -162,7 +162,7 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:14px}
 <ul>
 <li><code>python tools\word_lab\pick_test.py</code> shows the split and checks it.</li>
 <li><code>python tools\word_lab\exam.py</code> prints these results. Every answer of every model is in <code>tools/word_lab/results_50/exam.json</code>. To train and test everything again, delete that file first (about 5 minutes).</li>
-<li><code>python tools\predict.py FILE.csv</code> prints the word of one recording. It uses the model that is in the recorder now, the extra mix.</li>
+<li><code>python tools\predict.py FILE.csv</code> prints the word of one recording. It uses the model that is in the recorder now, the average of the fused DTW and convolution with a template per person.</li>
 </ul>
 </main></body>
 </html>

@@ -26,8 +26,9 @@ Hardware: [docs/HARDWARE.md](docs/HARDWARE.md). Sensor tests: [docs/FINDINGS.md]
 - **The split was made twice.** After a first test (kept in `results_50/first_test/`) Fuat corrected two takes: a *water* saved as *tomorrow*, and a *yes* without a flat
   start, deleted. Then everything was split, trained and tested again. `compare.json`, `tune_*.json` and `old_ideas.json` are experiments on the first split's 464 training takes;
   the extra mix got its settings there, when today's test takes of *tomorrow* and *yes* were still among them. Starting `compare.py` or `tune.py` now replaces these files (about an hour).
-- **The recorder page guesses with the extra mix** (`tools/live_model.py`), trained on all takes of both people, **test takes included**, only to show it live. Fuat has not said yet
-  which model it should use. It never counts for reports. A saved take is guessed by a model that learned all the others. Checked without the glove, not yet tried live.
+- **The recorder page guesses with the fused DTW + convolution average, template per person** (`MODEL` in `tools/live_model.py`), trained on all takes of both people, **test takes
+  included**, only to show it live. Fuat asked for the 49/50 model that is best at rejecting unknown words (31 December): it lets in 14/50 on the test and 25% on the training takes.
+  The page does not reject yet, it always names a word. It never counts for reports. A saved take is guessed by a model that learned all the others. Checked without the glove, not yet tried live.
 - **One recording to its word:** `python tools\predict.py FILE.csv`.
 - **Weak points:** *hot* / *dont_like*, *best* / *better*, untaught words (every model lets in at least 14 of 50), a new person and a new day (extra mix, training takes: 13% and 4.4% mistakes).
 - Short report: `docs/report/index.html` (50 words; before: `31-words.html`, `20-words.html` in the same folder). Details: `docs/model ideas.md`.
@@ -71,7 +72,7 @@ firmware/flash.bat          build + upload (COM6) + write the first 8 s of outpu
 firmware/DTWFitCheck/       old C++ DTW trial for the ESP32 (memory/speed test); starting point for stage 5
 Start recorder.bat          double-click: starts tools/sign_server.py and the word browser, opens both pages; closing the window stops both
 tools/sign_server.py        opens the recorder page, writes to recordings/, returns the guess
-tools/live_model.py         the recorder's model: the extra mix, trained on all takes of both people, for live use only (needs numpy, scipy, numba; without them the plain DTW)
+tools/live_model.py         the recorder's model: fused DTW + convolution average, template per person, trained on all takes of both people, for live use only (needs numpy, scipy, numba; without them the plain DTW)
 tools/predict.py            one recording file -> prints the predicted word (the recorder's model)
 tools/dtw_core.py           DTW model: features, trimming, DTW, templates; pure Python
 tools/dtw_sign.py           DTW tests: eval, test, templates, split, compare, search, classify
