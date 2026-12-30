@@ -36,6 +36,9 @@ Hardware: [docs/HARDWARE.md](docs/HARDWARE.md). Sensor tests: [docs/FINDINGS.md]
 - **Direction:** the 50 words. CNNs are set aside for now (Fuat, 25 December).
 - **Next** (details: `docs/model ideas.md`, "Next"; read it before recording or testing more): try it live; agree on clearer forms of *best* and
   *better*; "not one of my words" and a "too close to another word" warning in the recorder; a third person.
+- **New on 31 December, not yet tried with the glove:** the hand on the recorder page follows faster (fingers about 70 ms behind instead of 118, turning about 18 instead of 54,
+  measured with recordings replayed as Bluetooth sends them). It has its own filter (`HAND` in the page) and moves on between two Bluetooth packets; this is only for the screen, calibration,
+  recordings and guesses still use the 170 ms median. Both pages can count the recordings of Fuat, Furkan or both; the recorder's words can be sorted.
 - **New on 25 December, not yet tried with the glove:** Connect Bluetooth wakes the PC's Bluetooth; the recorder also starts the word browser.
 
 ## Working rules
