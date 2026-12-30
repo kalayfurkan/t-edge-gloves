@@ -1,22 +1,22 @@
 p1_new_session,p2_new_session,p1_never_seen,p2_never_seen,right_new_session,right_never_seen,better,worse,p_value,stage,features,model,flex_mode,k,n_features
-0.989,0.956,0.781,0.873,453,379,0,0,1.0,C,base,lda_shrink,ratio,8,133
-0.975,0.956,0.756,0.862,449,370,19,31,0.11892045255943628,C,base,lda_shrink=0.05,ratio,8,133
-0.986,0.956,0.756,0.873,452,372,13,21,0.22948101302608848,C,base,lda_shrink=0.2,ratio,8,133
-0.986,0.967,0.76,0.867,454,372,11,17,0.34492845088243484,C,base,lda_shrink=0.5,ratio,8,133
-0.989,0.934,0.763,0.779,449,357,26,48,0.014079981429530049,C,base,extratrees seed 0,ratio,8,133
-0.993,0.928,0.76,0.785,449,357,23,45,0.01033766119369546,C,base,extratrees seed 1,ratio,8,133
-1.0,0.934,0.781,0.796,452,365,30,40,0.281978921793656,C,base,extratrees seed 2,ratio,8,133
-0.989,0.956,0.781,0.873,453,379,0,0,1.0,C,base,lda+extratrees seed 0,ratio,8,133
-0.989,0.956,0.781,0.873,453,379,0,0,1.0,C,base,lda+extratrees seed 1,ratio,8,133
-0.989,0.956,0.781,0.873,453,379,0,0,1.0,C,base,lda+extratrees seed 2,ratio,8,133
-0.986,0.95,0.788,0.878,451,382,4,3,1.0,C,base + end_flex+end_up+end_head,lda_shrink,ratio,8,145
-0.986,0.95,0.784,0.878,451,381,3,3,1.0,C,base + end_flex+end_up+end_head,lda+extratrees seed 0,ratio,8,145
-0.989,0.95,0.792,0.873,452,382,3,1,0.625,C,base + dur,lda_shrink,ratio,8,134
-0.989,0.95,0.795,0.873,452,383,4,1,0.375,C,base + dur,lda+extratrees seed 0,ratio,8,134
-0.986,0.967,0.788,0.867,454,380,11,9,0.8238029479980469,C,base + traj_gyr,lda_shrink,ratio,8,157
-0.986,0.967,0.792,0.867,454,381,11,8,0.6476058959960938,C,base + traj_gyr,lda+extratrees seed 0,ratio,8,157
-0.989,0.961,0.777,0.862,454,376,4,6,0.75390625,C,base + stat_flex+stat_up,lda_shrink,ratio,8,165
-0.989,0.961,0.777,0.862,454,376,4,6,0.75390625,C,base + stat_flex+stat_up,lda+extratrees seed 0,ratio,8,165
-0.979,0.917,0.795,0.796,443,369,15,30,0.035697803555194696,C,"base, flex / calibration range",lda_shrink,ratio,8,133
-0.979,0.923,0.795,0.796,444,369,15,29,0.048766765904474596,C,"base, flex / calibration range",lda+extratrees seed 0,ratio,8,133
-0.958,0.84,0.678,0.751,423,328,31,97,4.155995426933083e-09,C,"raw trajectories (flex, tilt, heading), 40 points",DTW nearest neighbour,ratio,40,480
+0.989,0.95,0.77,0.878,451,376,0,0,1.0,C,base,lda_shrink,ratio,8,133
+0.975,0.956,0.735,0.844,448,360,17,35,0.017533235299084904,C,base,lda_shrink=0.05,ratio,8,133
+0.986,0.956,0.746,0.867,451,367,13,22,0.175465248990804,C,base,lda_shrink=0.2,ratio,8,133
+0.986,0.967,0.753,0.872,453,370,13,17,0.5846647117286922,C,base,lda_shrink=0.5,ratio,8,133
+0.993,0.933,0.756,0.789,449,356,27,46,0.034415913668175036,C,base,extratrees seed 0,ratio,8,133
+0.996,0.922,0.731,0.761,448,344,23,55,0.00037779201420676267,C,base,extratrees seed 1,ratio,8,133
+0.993,0.933,0.756,0.761,449,351,27,49,0.01544026202090637,C,base,extratrees seed 2,ratio,8,133
+0.989,0.95,0.77,0.878,451,376,0,0,1.0,C,base,lda+extratrees seed 0,ratio,8,133
+0.989,0.95,0.77,0.878,451,376,0,0,1.0,C,base,lda+extratrees seed 1,ratio,8,133
+0.989,0.95,0.77,0.878,451,376,0,0,1.0,C,base,lda+extratrees seed 2,ratio,8,133
+0.986,0.95,0.77,0.872,450,375,3,5,0.7265625,C,base + end_flex+end_up+end_head,lda_shrink,ratio,8,145
+0.986,0.95,0.77,0.872,450,375,3,5,0.7265625,C,base + end_flex+end_up+end_head,lda+extratrees seed 0,ratio,8,145
+0.989,0.95,0.781,0.878,451,379,3,0,0.25,C,base + dur,lda_shrink,ratio,8,134
+0.989,0.95,0.781,0.872,451,378,3,1,0.625,C,base + dur,lda+extratrees seed 0,ratio,8,134
+0.986,0.967,0.76,0.861,453,370,11,15,0.557197093963623,C,base + traj_gyr,lda_shrink,ratio,8,157
+0.986,0.967,0.756,0.861,453,369,10,15,0.42435622215270996,C,base + traj_gyr,lda+extratrees seed 0,ratio,8,157
+0.989,0.961,0.756,0.867,453,370,5,9,0.4239501953125,C,base + stat_flex+stat_up,lda_shrink,ratio,8,165
+0.989,0.961,0.756,0.867,453,370,5,9,0.4239501953125,C,base + stat_flex+stat_up,lda+extratrees seed 0,ratio,8,165
+0.979,0.917,0.788,0.794,442,366,15,30,0.035697803555194696,C,"base, flex / calibration range",lda_shrink,ratio,8,133
+0.979,0.922,0.788,0.789,443,365,15,30,0.035697803555194696,C,"base, flex / calibration range",lda+extratrees seed 0,ratio,8,133
+0.958,0.833,0.668,0.75,421,324,33,98,1.1299164879007053e-08,C,"raw trajectories (flex, tilt, heading), 40 points",DTW nearest neighbour,ratio,40,480

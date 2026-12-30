@@ -1,4 +1,4 @@
-"""Step 3 - the one and only evaluation on the test recordings (one per word).
+"""Step 3 - the evaluation on the test recordings (one per word).
 
 What is computed here was fixed before in out/PLAN_BEFORE_TEST.md.  Every result is the share of test recordings
 whose first guess is the right word.  They differ in what the model learned from:

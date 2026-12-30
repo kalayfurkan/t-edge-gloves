@@ -1,13 +1,13 @@
-"""Step 5 - are there faulty recordings among all recordings?  Made AFTER the test, for information.  Nothing in the recipe, the test or the models depends on it.
+"""Step 5 - are there faulty recordings among all recordings?  For information: nothing in the recipe, the test or the models depends on it.
 
-Both mistakes of the test turned out to be faulty recordings (REPORT.md).  This looks for more of the same two kinds:
+Looks for two kinds of fault that have happened with this glove:
   start not flat     the recording must begin with the palm flat and still.  Listed when at least 3 of the 5 fingers are, at the start, more than halfway
                      from the open-hand voltage to the fist voltage of the session's calibration, or when the hand is tilted more than 20 degrees
   other word?        listed when a model that did not learn the recording's session names another word AND the recording is further from the centre of the
                      word it is saved as than 99 % of the recordings are, but no further from the centre of the named word than 95 % are.
                      Distance: Mahalanobis distance with the shared spread that the model (linear discriminant analysis) estimates.
-Writes out/suspect_recordings.csv.  Then measures how much the listed recordings matter for the delivered model: every session is left out once, the
-recipe learns from all other recordings (training + test) with and without the listed ones, and names the recordings that are not listed.
+Writes out/suspect_recordings.csv.  Then leaves out every session once, lets the recipe learn from all other recordings (training + test) and counts how many
+recordings it names right.  If recordings are listed, this is done with and without them, to show how much they matter for the delivered model.
 """
 import sys, os, warnings
 import numpy as np, pandas as pd
@@ -45,7 +45,9 @@ pd.set_option("display.width", 250); pd.set_option("display.max_columns", 30); p
 cols = ["file", "split", "named", "distance_own_word", "distance_named_word", "fingers_bent_at_start", "start_tilt_deg", "start_not_flat", "other_word"]
 s[bad][cols].round(1).to_csv(os.path.join(OUT, "suspect_recordings.csv"), index=False)
 print("distance to the own word: median %.1f, 95 %% %.1f, 99 %% %.1f" % (s.distance_own_word.median(), q95, q99))
-print("listed: %d of %d recordings" % (bad.sum(), len(s))); print(s[bad][cols].round(1).to_string(index=False))
+print("listed: %d of %d recordings" % (bad.sum(), len(s)))
+if bad.any(): print(s[bad][cols].round(1).to_string(index=False))
+print("furthest from flat at the start: %.0f degrees; most fingers more than halfway bent at the start: %d" % (s.start_tilt_deg[~bad].max(), s.fingers_bent_at_start[~bad].max()))
 print("\nnot listed, but named as another word by a model that did not learn the session:"); print(s[~bad & (s.named != s.word)][cols[:7]].round(1).to_string(index=False))
 
 # ---- how much do the listed recordings matter?
@@ -53,6 +55,9 @@ def right(learn):
     ok = np.zeros(len(s), bool)
     for k in np.unique(cal): ok[cal == k] = make_model().fit(X[(cal != k) & learn], y[(cal != k) & learn]).predict(X[cal == k]) == y[cal == k]
     return ok
-a, b = right(np.ones(len(s), bool)), right(~bad)
-print("\nrecordings that are not listed, named right with their session left out (of %d): learned from all %d, from all but the listed %d; different answers right/wrong: %d"
-      % ((~bad).sum(), a[~bad].sum(), b[~bad].sum(), (a != b)[~bad].sum()))
+a = right(np.ones(len(s), bool))
+print("\nnamed right with their session left out, learned from all other recordings: %d of %d" % (a.sum(), len(s)))
+if bad.any():
+    b = right(~bad)
+    print("recordings that are not listed (%d): %d right when the listed ones are learned, %d when not; right/wrong differs for %d"
+          % ((~bad).sum(), a[~bad].sum(), b[~bad].sum(), (a != b)[~bad].sum()))

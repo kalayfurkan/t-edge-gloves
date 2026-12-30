@@ -1,10 +1,16 @@
-# Plan written before the test recordings were opened
+# Plan written before the test
 
-Written 30 December 2026, after all comparisons on the training recordings. Until now the test recordings were only converted to the
-scripts' file format. In this run none of them was looked at, measured or named by a model.
+First version: 30 December 2026, after all comparisons and before the test was opened (git `b52f3b6`). This version: 31 December 2026, before the test was
+repeated with corrected recordings. The rule for the test recordings, the recipe, the main result, the extra results and the breakdowns are those of the
+first version. Only the figures that describe the data changed.
+
+**Why the test is repeated.** The first test gave 48 of 50 right. Both mistakes were faulty recordings: one *water* had been saved as *tomorrow*, and one *yes* had no
+flat start. The first was renamed, the second deleted, and everything was repeated from the split on. The test recordings of *tomorrow* and *yes* are now
+the last remaining ones of these words. In the first run they were training recordings, and models that had not learned their session named them right.
+The other 48 test recordings are the same as in the first test, where all 48 were named right. The repeated test is therefore not a second blind test.
 
 **Test recordings (50).** The last recording of each word before midnight at the end of 30 December 2026, chosen from `metadata.csv` alone:
-30 by person 1, 20 by person 2. List: `test_recordings.csv`. All other recordings (464) are training recordings.
+30 by person 1, 20 by person 2. List: `test_recordings.csv`. All other recordings (463) are training recordings.
 
 **Recipe (will not be changed after the test): Fable's, unchanged**
 - Cleaning: running upper quantile on the flex voltages; finger bend as the fractional voltage drop from the recording's own flat-hand start;
@@ -14,9 +20,9 @@ scripts' file format. In this run none of them was looked at, measured or named 
 - Model: standardise, then linear discriminant analysis with automatic shrinkage.
 
 Why it stays: the rule for changing it was written into `02_dev_experiments.py` before the first comparison. 258 alternatives were compared, none
-passes. The best one names 838 right over both measures, the recipe 832 (of 928; p = 0.12, needed: below 0.0002).
+passes. The best ones name 830 right over both measures, the recipe 827 (of 926; smallest p = 0.25, needed: below 0.0002).
 
-**Main result:** the share of the 50 test recordings whose first guess is the right word, when the model has learned all 464 training recordings.
+**Main result:** the share of the 50 test recordings whose first guess is the right word, when the model has learned all 463 training recordings.
 With a 95 % Wilson interval.
 
 **Extra results with the same recipe, fixed in advance. They are information only and cannot change the choice.**
@@ -34,12 +40,11 @@ other 36; which word was named instead.
 **Also fixed:** a test recording that cannot be processed counts as wrong.
 
 **Known before the test**
-- 44 of the 50 test recordings share their session with training recordings of other words, three of them (*always, something, tomorrow*) also with a
-  training recording of the same word. For 40 of the 50, the same person signed the same word on the same day in a training recording. The main result
+- 44 of the 50 test recordings share their session with training recordings of other words, two of them (*always, something*) also with a training
+  recording of the same word. For 39 of the 50, the same person signed the same word on the same day in a training recording. The main result
   is therefore about sessions and days the model knows. Results 1 and 2 show how much this helps.
 - The two people have different test words, so their results cannot be compared with each other directly.
-- On the training recordings the recipe names 97.6 % right for a known person in a new session, 94.0 % on a new day, and 81.7 % for a person
-  never seen. The main and strict results should be near the first figure.
-- The test script was tried once on a stand-in test of 50 training recordings (the last one of each word that is newer than Fable's first model): 50 of 50.
-- On 30 December, before this run, Fable's first model was run over recordings of 28 and 29 December while the tools were checked, and its answers were on
-  screen. The 20 test recordings of person 2 (29 December, `cal_28`) may have been among them. Nothing was counted or chosen from it.
+- On the training recordings the recipe names 97.4 % right for a known person in a new session, 94.2 % on a new day, and 81.2 % for a person
+  never seen.
+- On 30 December, before the first run, Fable's first model was run over recordings of 28 and 29 December while the tools were checked, and its answers were on
+  screen. The 20 test recordings of person 2 (29 December) may have been among them. Nothing was counted or chosen from it.

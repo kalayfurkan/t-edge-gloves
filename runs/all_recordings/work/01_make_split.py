@@ -8,7 +8,7 @@ sessions Fable held out the first time, and anything recorded later.
 
 Session = calibration id: the recordings made with the same calibration of the glove.
 All exploration, comparison and tuning use the training recordings only.  The test recordings are
-read once, by 03_final_test.py.  Person, date and session are never model inputs.
+read after that, by 03_final_test.py.  Person, date and session are never model inputs.
 
 Writes  out/split.csv            all recordings, with the column "split" (train / test)
         out/test_recordings.csv  the test recordings only
