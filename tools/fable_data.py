@@ -43,9 +43,9 @@ def find_takes():
     return sorted(takes, key=lambda t: (t[2], t[0].name))
 
 
-def calibration_ids(takes):
-    """{calibration time: id}"""
-    old = pd.read_csv(FABLE / "out" / "split.csv").set_index("file").calibration_id
+def calibration_ids(takes, known):
+    """{calibration time: id}. known: a table of recordings with the ids they already have; other calibrations get the next free ids."""
+    old = known.set_index("file").calibration_id
     old.index = old.index.str[-19:-4]                                           # by time stamp
     ids = {m["cal_time"]: old[stamp] for _, m, stamp in takes if stamp in old.index}
     new = sorted({m["cal_time"] for _, m, _ in takes} - set(ids))
@@ -53,14 +53,21 @@ def calibration_ids(takes):
     return {**ids, **{c: f"cal_{i:02d}" for i, c in enumerate(new, first)}}
 
 
-def build(out):
-    """Writes the data folder `out` (must not exist yet) with all recordings -> its metadata table."""
+def build(out, only=None):
+    """Writes the data folder `out` (must not exist yet) with all recordings -> its metadata table.
+    only: the split.csv of a finished run -> the same recordings and calibration ids as in that run, without anything recorded since."""
     out = pathlib.Path(out)
     takes = find_takes()
+    known = pd.read_csv(only or FABLE / "out" / "split.csv")
+    if only:
+        wanted = set(known.file.str[-19:-4])
+        takes = [t for t in takes if t[2] in wanted]
+        if len(takes) != len(wanted):
+            raise FileNotFoundError(f"{len(wanted) - len(takes)} of the {len(wanted)} recordings of this run are not in {RECORDINGS} any more")
     persons = dict(PERSONS)
     for _, m, _ in takes:
         persons.setdefault(m["who"].lower(), f"person_{len(persons) + 1}")
-    cal_id = calibration_ids(takes)
+    cal_id = calibration_ids(takes, known)
 
     out.mkdir(parents=True)
     rows, cals = [], {}
