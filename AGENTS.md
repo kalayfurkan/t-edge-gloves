@@ -39,9 +39,8 @@ Hardware: [docs/HARDWARE.md](docs/HARDWARE.md). Sensor tests: [docs/FINDINGS.md]
 
 ## Working rules
 
-- Speak **Turkish** with the user. Explain hardware terms in plain words.
+- Explain hardware terms in plain words.
 - Do not hand the user a list of "do this" instructions: **if a tool can do the job, build the tool and run it.**
-  The only things the user should have to do by hand are put on the glove and move.
 - The recorder page's interface is in **English**; new text should also be English, short, one clear command at a time.
 - **The point of the visualisation is to see what the sensor really measures.** Do not add corrections that hide the raw behaviour
   (thresholding, a calibration that drifts by itself); the raw channels always go into the recording. The fused model's finger
@@ -96,7 +95,7 @@ docs/report/                model report: what was tried on the 155 takes and th
 ## Commands (Windows, PowerShell)
 
 ```powershell
-python tools\sign_server.py                    # recorder page: http://127.0.0.1:8770 (Chrome or Edge) + word browser; --no-words: without it
+python tools\sign_server.py                    # recorder page: http://127.0.0.1:8770 (Chrome or Brave ) + word browser; --no-words: without it
 python tools\dtw_sign.py eval                  # every take against all other takes
 python tools\dtw_sign.py templates --holdout person --who-default furkan   # new-person test (session: new wearing)
 #   --who-default: the first "you" take has no name; without this it leaks into the templates and the result looks better than it is
@@ -146,7 +145,7 @@ Order: thumb, index, middle, ring, pinky. `v` = raw volts (model input), `m` = a
 - **To do:** look into three odd takes (finger or sensor?): *deaf_1* round 1 thumb, *milk* round 3 thumb, *must* round 3
   index. Do not delete them; the model recognises all three.
 - **Middle finger contact fault** (glove side): downward jumps of 20–100 mV with the hand still. It did not affect results on 40 takes.
-- **The PC's Bluetooth sometimes stops hearing every device** (seen on Fuat's PC on 24 and 25 December), so the glove is missing from the list.
+- **The PC's Bluetooth sometimes stops hearing every device** (seen on Fuat's PC), so the glove is missing from the list.
   A Windows device search wakes it. The recorder starts one on **Connect Bluetooth** and while reconnecting (`/api/wake` in `sign_server.py`)
   and stops it once connected. By hand: Windows Settings > Bluetooth > **Add device**. If other devices are heard but not the glove, check
   the glove's battery.
