@@ -1,0 +1,60 @@
+                              measure   person  right   n  accuracy
+                          new_session person_1    280 283     0.989
+                          new_session person_2    173 181     0.956
+                           never_seen person_1    221 283     0.781
+                           never_seen person_2    158 181     0.873
+                              new_day person_1    268 283     0.947
+                              new_day person_2    168 181     0.928
+new_session, labels shuffled (seed 0)     both      7 464     0.015
+ never_seen, labels shuffled (seed 0)     both      9 464     0.019
+new_session, labels shuffled (seed 1)     both     10 464     0.022
+ never_seen, labels shuffled (seed 1)     both      5 464     0.011
+new_session, labels shuffled (seed 2)     both     11 464     0.024
+ never_seen, labels shuffled (seed 2)     both      8 464     0.017
+new_session, labels shuffled (seed 3)     both     15 464     0.032
+ never_seen, labels shuffled (seed 3)     both      7 464     0.015
+new_session, labels shuffled (seed 4)     both     10 464     0.022
+ never_seen, labels shuffled (seed 4)     both      8 464     0.017
+{'p1_new_session': 0.989, 'p2_new_session': 0.934, 'p1_never_seen': 0.763, 'p2_never_seen': 0.779, 'right_new_session': 449, 'right_never_seen': 357, 'better': 26, 'worse': 48, 'p_value': 0.014079981429530049, 'stage': 'C', 'features': 'base', 'model': 'extratrees seed 0', 'flex_mode': 'ratio', 'k': 8, 'n_features': 133}
+{'p1_new_session': 0.993, 'p2_new_session': 0.928, 'p1_never_seen': 0.76, 'p2_never_seen': 0.785, 'right_new_session': 449, 'right_never_seen': 357, 'better': 23, 'worse': 45, 'p_value': 0.01033766119369546, 'stage': 'C', 'features': 'base', 'model': 'extratrees seed 1', 'flex_mode': 'ratio', 'k': 8, 'n_features': 133}
+{'p1_new_session': 1.0, 'p2_new_session': 0.934, 'p1_never_seen': 0.781, 'p2_never_seen': 0.796, 'right_new_session': 452, 'right_never_seen': 365, 'better': 30, 'worse': 40, 'p_value': 0.281978921793656, 'stage': 'C', 'features': 'base', 'model': 'extratrees seed 2', 'flex_mode': 'ratio', 'k': 8, 'n_features': 133}
+{'p1_new_session': 0.989, 'p2_new_session': 0.956, 'p1_never_seen': 0.781, 'p2_never_seen': 0.873, 'right_new_session': 453, 'right_never_seen': 379, 'better': 0, 'worse': 0, 'p_value': 1.0, 'stage': 'C', 'features': 'base', 'model': 'lda+extratrees seed 0', 'flex_mode': 'ratio', 'k': 8, 'n_features': 133}
+{'p1_new_session': 0.989, 'p2_new_session': 0.956, 'p1_never_seen': 0.781, 'p2_never_seen': 0.873, 'right_new_session': 453, 'right_never_seen': 379, 'better': 0, 'worse': 0, 'p_value': 1.0, 'stage': 'C', 'features': 'base', 'model': 'lda+extratrees seed 1', 'flex_mode': 'ratio', 'k': 8, 'n_features': 133}
+{'p1_new_session': 0.989, 'p2_new_session': 0.956, 'p1_never_seen': 0.781, 'p2_never_seen': 0.873, 'right_new_session': 453, 'right_never_seen': 379, 'better': 0, 'worse': 0, 'p_value': 1.0, 'stage': 'C', 'features': 'base', 'model': 'lda+extratrees seed 2', 'flex_mode': 'ratio', 'k': 8, 'n_features': 133}
+{'p1_new_session': 0.986, 'p2_new_session': 0.95, 'p1_never_seen': 0.784, 'p2_never_seen': 0.878, 'right_new_session': 451, 'right_never_seen': 381, 'better': 3, 'worse': 3, 'p_value': 1.0, 'stage': 'C', 'features': 'base + end_flex+end_up+end_head', 'model': 'lda+extratrees seed 0', 'flex_mode': 'ratio', 'k': 8, 'n_features': 145}
+{'p1_new_session': 0.989, 'p2_new_session': 0.95, 'p1_never_seen': 0.795, 'p2_never_seen': 0.873, 'right_new_session': 452, 'right_never_seen': 383, 'better': 4, 'worse': 1, 'p_value': 0.375, 'stage': 'C', 'features': 'base + dur', 'model': 'lda+extratrees seed 0', 'flex_mode': 'ratio', 'k': 8, 'n_features': 134}
+{'p1_new_session': 0.986, 'p2_new_session': 0.967, 'p1_never_seen': 0.792, 'p2_never_seen': 0.867, 'right_new_session': 454, 'right_never_seen': 381, 'better': 11, 'worse': 8, 'p_value': 0.6476058959960938, 'stage': 'C', 'features': 'base + traj_gyr', 'model': 'lda+extratrees seed 0', 'flex_mode': 'ratio', 'k': 8, 'n_features': 157}
+{'p1_new_session': 0.989, 'p2_new_session': 0.961, 'p1_never_seen': 0.777, 'p2_never_seen': 0.862, 'right_new_session': 454, 'right_never_seen': 376, 'better': 4, 'worse': 6, 'p_value': 0.75390625, 'stage': 'C', 'features': 'base + stat_flex+stat_up', 'model': 'lda+extratrees seed 0', 'flex_mode': 'ratio', 'k': 8, 'n_features': 165}
+{'p1_new_session': 0.979, 'p2_new_session': 0.923, 'p1_never_seen': 0.795, 'p2_never_seen': 0.796, 'right_new_session': 444, 'right_never_seen': 369, 'better': 15, 'worse': 29, 'p_value': 0.048766765904474596, 'stage': 'C', 'features': 'base, flex / calibration range', 'model': 'lda+extratrees seed 0', 'flex_mode': 'ratio', 'k': 8, 'n_features': 133}
+{'p1_new_session': 0.989, 'p2_new_session': 0.956, 'p1_never_seen': 0.781, 'p2_never_seen': 0.873, 'right_new_session': 453, 'right_never_seen': 379, 'better': 0, 'worse': 0, 'p_value': 1.0, 'stage': 'C', 'features': 'base', 'model': 'lda_shrink', 'flex_mode': 'ratio', 'k': 8, 'n_features': 133}
+{'p1_new_session': 0.975, 'p2_new_session': 0.956, 'p1_never_seen': 0.756, 'p2_never_seen': 0.862, 'right_new_session': 449, 'right_never_seen': 370, 'better': 19, 'worse': 31, 'p_value': 0.11892045255943628, 'stage': 'C', 'features': 'base', 'model': 'lda_shrink=0.05', 'flex_mode': 'ratio', 'k': 8, 'n_features': 133}
+{'p1_new_session': 0.986, 'p2_new_session': 0.956, 'p1_never_seen': 0.756, 'p2_never_seen': 0.873, 'right_new_session': 452, 'right_never_seen': 372, 'better': 13, 'worse': 21, 'p_value': 0.22948101302608848, 'stage': 'C', 'features': 'base', 'model': 'lda_shrink=0.2', 'flex_mode': 'ratio', 'k': 8, 'n_features': 133}
+{'p1_new_session': 0.986, 'p2_new_session': 0.967, 'p1_never_seen': 0.76, 'p2_never_seen': 0.867, 'right_new_session': 454, 'right_never_seen': 372, 'better': 11, 'worse': 17, 'p_value': 0.34492845088243484, 'stage': 'C', 'features': 'base', 'model': 'lda_shrink=0.5', 'flex_mode': 'ratio', 'k': 8, 'n_features': 133}
+{'p1_new_session': 0.986, 'p2_new_session': 0.95, 'p1_never_seen': 0.788, 'p2_never_seen': 0.878, 'right_new_session': 451, 'right_never_seen': 382, 'better': 4, 'worse': 3, 'p_value': 1.0, 'stage': 'C', 'features': 'base + end_flex+end_up+end_head', 'model': 'lda_shrink', 'flex_mode': 'ratio', 'k': 8, 'n_features': 145}
+{'p1_new_session': 0.989, 'p2_new_session': 0.95, 'p1_never_seen': 0.792, 'p2_never_seen': 0.873, 'right_new_session': 452, 'right_never_seen': 382, 'better': 3, 'worse': 1, 'p_value': 0.625, 'stage': 'C', 'features': 'base + dur', 'model': 'lda_shrink', 'flex_mode': 'ratio', 'k': 8, 'n_features': 134}
+{'p1_new_session': 0.986, 'p2_new_session': 0.967, 'p1_never_seen': 0.788, 'p2_never_seen': 0.867, 'right_new_session': 454, 'right_never_seen': 380, 'better': 11, 'worse': 9, 'p_value': 0.8238029479980469, 'stage': 'C', 'features': 'base + traj_gyr', 'model': 'lda_shrink', 'flex_mode': 'ratio', 'k': 8, 'n_features': 157}
+{'p1_new_session': 0.989, 'p2_new_session': 0.961, 'p1_never_seen': 0.777, 'p2_never_seen': 0.862, 'right_new_session': 454, 'right_never_seen': 376, 'better': 4, 'worse': 6, 'p_value': 0.75390625, 'stage': 'C', 'features': 'base + stat_flex+stat_up', 'model': 'lda_shrink', 'flex_mode': 'ratio', 'k': 8, 'n_features': 165}
+{'p1_new_session': 0.979, 'p2_new_session': 0.917, 'p1_never_seen': 0.795, 'p2_never_seen': 0.796, 'right_new_session': 443, 'right_never_seen': 369, 'better': 15, 'worse': 30, 'p_value': 0.035697803555194696, 'stage': 'C', 'features': 'base, flex / calibration range', 'model': 'lda_shrink', 'flex_mode': 'ratio', 'k': 8, 'n_features': 133}
+{'p1_new_session': 0.958, 'p2_new_session': 0.84, 'p1_never_seen': 0.678, 'p2_never_seen': 0.751, 'right_new_session': 423, 'right_never_seen': 328, 'better': 31, 'worse': 97, 'p_value': 4.155995426933083e-09, 'stage': 'C', 'features': 'raw trajectories (flex, tilt, heading), 40 points', 'model': 'DTW nearest neighbour', 'flex_mode': 'ratio', 'k': 40, 'n_features': 480}
+                                             features                  model  n_features  p1_new_session  p2_new_session  p1_never_seen  p2_never_seen  better  worse       p_value
+0                                                base             lda_shrink         133           0.989           0.956          0.781          0.873       0      0  1.000000e+00
+1                                                base        lda_shrink=0.05         133           0.975           0.956          0.756          0.862      19     31  1.189205e-01
+2                                                base         lda_shrink=0.2         133           0.986           0.956          0.756          0.873      13     21  2.294810e-01
+3                                                base         lda_shrink=0.5         133           0.986           0.967          0.760          0.867      11     17  3.449285e-01
+4                                                base      extratrees seed 0         133           0.989           0.934          0.763          0.779      26     48  1.407998e-02
+5                                                base      extratrees seed 1         133           0.993           0.928          0.760          0.785      23     45  1.033766e-02
+6                                                base      extratrees seed 2         133           1.000           0.934          0.781          0.796      30     40  2.819789e-01
+7                                                base  lda+extratrees seed 0         133           0.989           0.956          0.781          0.873       0      0  1.000000e+00
+8                                                base  lda+extratrees seed 1         133           0.989           0.956          0.781          0.873       0      0  1.000000e+00
+9                                                base  lda+extratrees seed 2         133           0.989           0.956          0.781          0.873       0      0  1.000000e+00
+10                    base + end_flex+end_up+end_head             lda_shrink         145           0.986           0.950          0.788          0.878       4      3  1.000000e+00
+11                    base + end_flex+end_up+end_head  lda+extratrees seed 0         145           0.986           0.950          0.784          0.878       3      3  1.000000e+00
+12                                         base + dur             lda_shrink         134           0.989           0.950          0.792          0.873       3      1  6.250000e-01
+13                                         base + dur  lda+extratrees seed 0         134           0.989           0.950          0.795          0.873       4      1  3.750000e-01
+14                                    base + traj_gyr             lda_shrink         157           0.986           0.967          0.788          0.867      11      9  8.238029e-01
+15                                    base + traj_gyr  lda+extratrees seed 0         157           0.986           0.967          0.792          0.867      11      8  6.476059e-01
+16                           base + stat_flex+stat_up             lda_shrink         165           0.989           0.961          0.777          0.862       4      6  7.539062e-01
+17                           base + stat_flex+stat_up  lda+extratrees seed 0         165           0.989           0.961          0.777          0.862       4      6  7.539062e-01
+18                     base, flex / calibration range             lda_shrink         133           0.979           0.917          0.795          0.796      15     30  3.569780e-02
+19                     base, flex / calibration range  lda+extratrees seed 0         133           0.979           0.923          0.795          0.796      15     29  4.876677e-02
+20  raw trajectories (flex, tilt, heading), 40 points  DTW nearest neighbour         480           0.958           0.840          0.678          0.751      31     97  4.155995e-09
