@@ -1,13 +1,13 @@
 person  person_1  person_2
 split                     
 test          30        20
-train        283       181
+train        283       180
 recordings after midnight: 0
 
 test recordings (50), oldest first:
          word   person         recorded_at calibration_id  duration_ms  n_train_word  n_train_word_person  n_train_word_session  n_train_session  n_train_word_other_sessions
+          yes person_2 2026-12-29 20:42:17         cal_27         1689             7                    1                     0               48                            7
           you person_2 2026-12-29 21:56:09         cal_28         1306             7                    1                     0               29                            7
-          yes person_2 2026-12-29 21:56:29         cal_28         1270             8                    2                     0               29                            8
       woman_2 person_2 2026-12-29 21:57:14         cal_28         1848             8                    2                     0               29                            8
          will person_2 2026-12-29 21:57:28         cal_28         1558             8                    2                     0               29                            8
           why person_2 2026-12-29 21:58:55         cal_28         2009             8                    2                     0               29                            8
@@ -28,13 +28,13 @@ test recordings (50), oldest first:
        deaf_1 person_2 2026-12-29 22:34:07         cal_28         1464            10                    4                     0               29                           10
        better person_1 2026-12-30 20:30:34         cal_31         1226            12                    5                     0               20                           12
       this_it person_1 2026-12-30 20:30:54         cal_31         1266             9                    5                     0               20                            9
-     tomorrow person_1 2026-12-30 20:31:38         cal_31         1423            10                    6                     1               20                            9
+     tomorrow person_1 2026-12-30 20:31:10         cal_31         1209             9                    5                     0               20                            9
         where person_1 2026-12-30 20:32:00         cal_31         1559             9                    5                     0               20                            9
           who person_1 2026-12-30 20:34:45         cal_31         2193             9                    5                     0               20                            9
           boy person_1 2026-12-30 20:47:35         cal_32         2037            10                    5                     0               15                           10
        please person_1 2026-12-30 20:48:50         cal_32         2322             9                    5                     0               15                            9
  think_ponder person_1 2026-12-30 20:50:02         cal_32         2008             9                    5                     0               15                            9
-        water person_1 2026-12-30 20:51:01         cal_32         1433             9                    5                     0               15                            9
+        water person_1 2026-12-30 20:51:01         cal_32         1433            10                    6                     0               15                           10
           bed person_1 2026-12-30 21:04:55         cal_33         1830            11                    5                     0                2                           11
          best person_1 2026-12-30 21:05:14         cal_33         2038             9                    5                     0                2                            9
     dont_like person_1 2026-12-30 21:05:33         cal_33         2000             9                    5                     0                2                            9
