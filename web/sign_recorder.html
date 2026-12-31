@@ -71,9 +71,9 @@
   .hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
   .finger { display: grid; grid-template-columns: 96px 1fr 40px; gap: 8px; align-items: center; margin: 4px 0; font-size: 13px; }
   .bar { height: 12px; background: #232a33; border-radius: 4px; overflow: hidden; }
-  .bar > i { display: block; height: 100%; width: 0; }
+  .bar > i { display: block; height: 100%; width: 100%; transform: scaleX(0); transform-origin: left; }
   #takes { max-height: 260px; overflow: auto; margin-top: 8px; }
-  .word { margin-top: 6px; }
+  .word { margin-top: 6px; content-visibility: auto; }   /* the browser skips the words that are not on screen: 500 rows cost 10 ms at every change of the page */
   .word > b { color: var(--muted); font-size: 12px; }
   .word.picked > b { color: var(--ok); }
   .take { display: flex; justify-content: space-between; padding: 4px 6px; border-radius: 4px; cursor: pointer; font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -136,7 +136,7 @@
     <div class="row">
       <b style="font-size:12px; color:var(--muted)">FINGERS (mV)</b>
       <select id="chKind" title="Raw = as measured. Filtered = median around each reading. Graph only: recordings always keep the raw values."><option value="med">filtered</option><option value="raw">raw</option><option value="both">raw + filtered</option></select>
-      <label class="chk" id="chMedRow" title="How much the filtered graph is smoothed. Graph only: the 3D hand always uses 170 ms.">median <input type="range" id="chMed" min="0" max="200" step="1" value="80"><span id="chMedTxt" style="min-width:48px"></span></label>
+      <label class="chk" id="chMedRow" title="How much the filtered graph is smoothed. Graph only: it does not change the 3D hand or the recording.">median <input type="range" id="chMed" min="0" max="200" step="1" value="80"><span id="chMedTxt" style="min-width:48px"></span></label>
       <select id="chScale"><option value="auto">auto scale</option><option value="100">100 mV</option><option value="200">200 mV</option><option value="400">400 mV</option><option value="800">800 mV</option><option value="1000">1000 mV</option></select>
       <label class="chk"><input type="checkbox" id="chCal" checked> calibration open/fist lines</label>
       <span class="hint" style="margin:0">Live: last 6 s. Recording: whole take, click to seek.</span>
@@ -159,6 +159,12 @@
         </div>
         <input type="text" id="wordNew" list="signList" placeholder="or type a sign" style="flex:1; min-width:0">
         <datalist id="signList"></datalist>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <span class="hint" style="margin:0; width:40px">List</span>
+        <select id="listSort" style="flex:1; min-width:0" aria-label="Order of the words" title="Order of the words, here and in the recordings below. Most common first: by how often the sign is used, as in the word browser.">
+          <option value="az">A to Z</option><option value="common">Most common first</option><option value="takes">Most recordings first</option></select>
+        <select id="listWho" style="flex:1; min-width:0" aria-label="Whose recordings to count and show" title="Whose recordings to count and show"><option value="">Everyone</option></select>
       </div>
       <div class="row" style="margin-top:8px">
         <span class="hint" style="margin:0; width:40px">Who</span>
@@ -189,7 +195,7 @@
     </section>
 
     <section class="panel">
-      <h2>Fingers (0 open, 1 closed) · median 170 ms</h2>
+      <h2>Fingers (0 open, 1 closed)</h2>
       <div class="row" style="margin-bottom:6px">
         <span class="hint" style="margin:0">Fingers:</span>
         <select id="mrSel">
@@ -402,6 +408,40 @@ const LAG = { min: null, lastT: 0, now: 0 };   // data delay meter
 const LV = { t: [], raw: [[], [], [], [], []], med: [[], [], [], [], []], n: 0, done: 0 };
 function clearLive() { LV.t = []; LV.raw = [[], [], [], [], []]; LV.med = [[], [], [], [], []]; LV.done = 0; }
 const FPS = { n: 0, t0: performance.now(), v: 0 };
+// The hand on screen, LIVE view only. S.med (170 ms median) stays what calibration and recordings use; it lags about 85 ms, too much to look at.
+// Fingers: median of the last n frames against the spikes, then a low-pass that is slow while the finger is still (still, Hz) and opens up with its
+// speed (speed, Hz per open-fist range and second). Frames arrive in packets of 4: between packets the hand goes on moving as it last moved,
+// for at most `carry` ms. Measured on 57 recordings replayed as Bluetooth sends them: fingers 60 ms behind (before: 116), turning 26 ms (62), no more tremble.
+const HAND = { n: 7, still: 0.4, speed: 10, speedHz: 4, carry: 50, carryTurn: 60 };
+const LH = { t: null, v: [null, null, null, null, null], d: [0, 0, 0, 0, 0], q: [] };   // filtered volts and their speed (V/s); q: the last 3 orientations {t, q}
+function handFinger(i, tms) {
+  const ok = cal.open && cal.closed, range = ok && Math.abs(cal.open[i] - cal.closed[i]) || 0.2;
+  let x = median(S.win[i].slice(-HAND.n));
+  if (ok) x = Math.min(Math.max(cal.open[i], cal.closed[i]) + 0.2 * range, Math.max(Math.min(cal.open[i], cal.closed[i]) - 0.2 * range, x));
+  const dt = LH.t == null || LH.v[i] == null ? 0 : (tms - LH.t) / 1000;
+  if (!(dt > 0 && dt < 0.5)) { LH.v[i] = x; LH.d[i] = 0; return; }
+  const part = hz => 1 / (1 + 1 / (2 * Math.PI * hz * dt)), step = part(HAND.still + HAND.speed * Math.abs(LH.d[i]) / range) * (x - LH.v[i]);
+  LH.v[i] += step; LH.d[i] += part(HAND.speedHz) * (step / dt - LH.d[i]);
+}
+function handTurn(tms) {
+  const h = LH.q, last = h[h.length - 1];
+  if (last && tms <= last.t) h.length = 0;   // the board restarted
+  const same = !last || last.q.reduce((sum, c, k) => sum + c * S.q[k], 0) >= 0, q = same ? S.q : S.q.map(c => -c);   // q and -q are the same orientation
+  if (h.length && last.q.every((c, k) => c === q[k])) return;                    // the sensor repeats each value until the next one
+  h.push({ t: tms, q }); if (h.length > 3) h.shift();
+}
+function handNow() {   // the hand at this moment: { v, q, pos }
+  const board = LAG.min == null || S.lastT == null ? null : performance.now() - LAG.min, h = LH.q, b = h[h.length - 1];
+  // ms to carry on; when nothing new comes for more than 100 ms, back to the last measured value
+  const ahead = (since, most) => { const ms = board == null ? 0 : Math.max(0, board - since); return ms <= 100 ? Math.min(ms, most) : most * Math.max(0, 1 - (ms - 100) / 150); };
+  const dt = ahead(S.lastT, HAND.carry) / 1000;
+  let q = S.q;
+  if (h.length > 1) {
+    const go = ahead(b.t, HAND.carryTurn) / Math.max(5, b.t - h[0].t);
+    q = b.q.map((c, k) => c + go * (c - h[0].q[k])); const n = Math.hypot(...q); q = q.map(c => c / n);
+  }
+  return { v: LH.v.map((v, i) => v == null ? null : v + dt * LH.d[i]), q, pos: S.pos.map((x, k) => x + dt * S.vel[k]) };
+}
 // LIVE view only: leaky integration, velocity and position are pulled slowly back to zero so drift cannot build up
 // (the hand drifts back to the centre). Reset heading also zeroes the position.
 // Replays do NOT use this: they show the path computed from the recorded acceleration (computePath), as recorded.
@@ -422,12 +462,14 @@ function onFrame(p) {
     if (!Number.isFinite(u) || u === READ_FAIL) continue;
     S.uv[i] = u; S.raw[i] = u / 1e6;
     const w = S.win[i]; w.push(S.raw[i]); while (w.length > nMed) w.shift();
-    S.med[i] = median(w);   // live: trailing 170 ms median; recordings get a centred median
+    S.med[i] = median(w);   // trailing 170 ms median; recordings get a centred median
+    handFinger(i, tms);
   }
+  LH.t = tms;
   const a = p.slice(11, 14).map(Number), q = p.slice(14, 18).map(Number);
   if (a.every(Number.isFinite)) S.acc = a;
   const qn = Math.hypot(...q);
-  if (q.every(Number.isFinite) && qn > 0.5) S.q = q.map(c => c / qn);
+  if (q.every(Number.isFinite) && qn > 0.5) { S.q = q.map(c => c / qn); handTurn(tms); }
   S.sgam = p[18] || "----"; S.flags = +p[19] || 0;
 
   // live motion: world accel -> velocity -> position (see LIVE)
@@ -718,24 +760,52 @@ async function refreshList() {
   const sel = $("wordSel"), cur = sel.value;
   sel.innerHTML = '<option value=""></option>' + Object.keys(LIB.words).sort((a, b) => a.localeCompare(b)).map(w => `<option value="${w}">${w}</option>`).join("");
   if (cur && LIB.words[cur]) sel.value = cur;
-  renderTakes(); updateRecHint();
+  fillListRow(); renderTakes(); updateRecHint();
 }
 // file name: <word>_<who>_<YYYYMMDD_HHMMSS>.csv (older takes: <word>_<YYYYMMDD_HHMMSS>.csv, no who)
 function whoOf(word, fn) {
   const m = /^(.*)_\d{8}_\d{6}\.csv$/.exec(fn);
   return m && m[1].length > word.length + 1 ? m[1].slice(word.length + 1) : "";
 }
+// the "List" row: whose recordings are counted and shown, and the order of the words
+const LIST = { sort: "az", who: "" };   // who: "" = everybody
+try { const o = JSON.parse(localStorage.getItem("tedge_list")); if (o && ["az", "common", "takes"].includes(o.sort)) { LIST.sort = o.sort; LIST.who = String(o.who || ""); } } catch (e) {}
+const capital = t => t.charAt(0).toUpperCase() + t.slice(1);
+const takesOf = w => (LIB.words[w] || []).filter(fn => !LIST.who || whoOf(w, fn) === LIST.who);
+function listedWords() {
+  const words = Object.keys(LIB.words).sort((a, b) => a.localeCompare(b));
+  if (LIST.sort === "takes") return words.sort((a, b) => takesOf(b).length - takesOf(a).length);   // equal numbers stay A to Z
+  if (LIST.sort === "common" && SIGNS.list) {   // the server lists the signs from the most to the least common
+    const rank = new Map(Object.keys(SIGNS.list).map((w, i) => [w, i])), of = w => rank.has(w) ? rank.get(w) : Infinity;
+    return words.sort((a, b) => of(a) === of(b) ? 0 : of(a) - of(b));
+  }
+  return words;
+}
+function setList(change) {
+  Object.assign(LIST, change);
+  try { localStorage.setItem("tedge_list", JSON.stringify(LIST)); } catch (e) {}
+  fillListRow(); renderTakes(); updateRecHint(); scrollToWord(currentWord(), false);
+}
+function fillListRow() {
+  const people = [...new Set(Object.entries(LIB.words).flatMap(([w, fs]) => fs.map(fn => whoOf(w, fn))))].filter(Boolean).sort();
+  if (LIST.who && people.length && !people.includes(LIST.who)) LIST.who = "";
+  $("listWho").replaceChildren(new Option(people.length === 2 ? people.map(capital).join(" + ") : "Everyone", ""), ...people.map(x => new Option(`Only ${capital(x)}`, x)));
+  $("listWho").value = LIST.who; $("listSort").value = LIST.sort;
+  $("listSort").querySelector('[value="common"]').disabled = !SIGNS.list;   // the order comes from the word browser
+}
 function renderTakes() {
   const box = $("takes"), top = box.scrollTop; box.innerHTML = "";
-  const words = Object.keys(LIB.words).sort();
+  const words = listedWords();
   if (!words.length) { box.innerHTML = '<div class="hint">No recordings yet.</div>'; return; }
   for (const w of words) {
     const d = document.createElement("div"); d.className = "word"; d.dataset.word = w;
     if (w === currentWord()) d.classList.add("picked");
-    d.innerHTML = `<b>${w} · ${LIB.words[w].length} take${LIB.words[w].length === 1 ? "" : "s"}</b>` +
+    const takes = takesOf(w);
+    d.style.containIntrinsicSize = `auto ${Math.round(20 + 26.2 * takes.length)}px`;   // its height before it was on screen
+    d.innerHTML = `<b>${w} · ${takes.length} take${takes.length === 1 ? "" : "s"}</b>` +
       (SERVER.on ? `<button class="edit" title="Rename this word (all its takes)">✎</button>` : "");
     if (SERVER.on) d.querySelector("button.edit").onclick = () => renameWord(w);
-    for (const fn of LIB.words[w]) {
+    for (const fn of takes) {
       const r = document.createElement("div"); r.className = "take";
       if (P.take && P.take.word === w && P.take.name === fn) r.classList.add("sel");
       const who = whoOf(w, fn);
@@ -751,12 +821,12 @@ function renderTakes() {
   }
   box.scrollTop = top;   // stay where the list was
 }
-function scrollToWord(w) {   // the picked word's takes go to the top of the list
+function scrollToWord(w, show = true) {   // the picked word's takes go to the top of the list; show: bring the list on screen too
   const box = $("takes"); let hit = null;
   for (const d of box.querySelectorAll(".word")) { const on = d.dataset.word === w; d.classList.toggle("picked", on); if (on) hit = d; }
   if (!hit) return;
   box.scrollTop += hit.getBoundingClientRect().top - box.getBoundingClientRect().top;
-  box.scrollIntoView({ block: "nearest" });
+  if (show) box.scrollIntoView({ block: "nearest" });
 }
 async function openTake(word, fn) {
   if (R.on) return;
@@ -795,6 +865,7 @@ async function loadSigns() {
   if (!SIGNS.list) { logLine("The word browser's signs were not found: any word is accepted."); return; }
   for (const [folder, s] of Object.entries(SIGNS.list)) SIGNS.byName[folder.toLowerCase()] = SIGNS.byName[cleanWord(s.name).toLowerCase()] = folder;
   $("signList").innerHTML = Object.keys(SIGNS.list).sort((a, b) => a.localeCompare(b)).map(w => `<option value="${w}">`).join("");
+  fillListRow(); if (LIST.sort === "common") renderTakes();
   updateRecHint();
 }
 const signFolder = w => SIGNS.list ? SIGNS.byName[cleanWord(w).toLowerCase()] || "" : cleanWord(w);   // "" = not one of the signs
@@ -822,14 +893,14 @@ function toggleVideo() {
 const WL = { open: false, at: -1, typed: "", t: 0 };
 const wordOpts = () => [...$("wordList").querySelectorAll(".opt")];
 function showWordBtn() {
-  const w = $("wordNew").value.trim() ? "" : $("wordSel").value, b = $("wordBtn"), c = b.querySelector(".count"), n = (LIB.words[w] || []).length;
+  const w = $("wordNew").value.trim() ? "" : $("wordSel").value, b = $("wordBtn"), c = b.querySelector(".count"), n = takesOf(w).length;
   b.classList.toggle("empty", !w); b.querySelector(".w").textContent = w || "Pick a word";
-  c.style.display = w ? "" : "none"; c.textContent = n; c.title = `${n} recording${n === 1 ? "" : "s"}`;
+  c.style.display = w ? "" : "none"; c.textContent = n; c.title = `${n} recording${n === 1 ? "" : "s"}${LIST.who ? " by " + capital(LIST.who) : ""}`;
 }
 function openWords() {
-  const cur = $("wordSel").value, words = [...$("wordSel").options].map(o => o.value).filter(Boolean);
-  $("wordList").innerHTML = '<div class="head"><span>Word</span><span>Recordings</span></div>' + (words.length ? "" : '<div class="head">No recordings yet</div>')
-    + words.map(w => `<div class="opt${w === cur ? " cur" : ""}" role="option" aria-selected="${w === cur}" data-w="${w}"><span class="w">${w}</span><span class="count">${(LIB.words[w] || []).length}</span></div>`).join("");
+  const cur = $("wordSel").value, words = listedWords();
+  $("wordList").innerHTML = `<div class="head"><span>Word</span><span>${LIST.who ? capital(LIST.who) : "Recordings"}</span></div>` + (words.length ? "" : '<div class="head">No recordings yet</div>')
+    + words.map(w => `<div class="opt${w === cur ? " cur" : ""}" role="option" aria-selected="${w === cur}" data-w="${w}"><span class="w">${w}</span><span class="count">${takesOf(w).length}</span></div>`).join("");
   WL.open = true; WL.typed = ""; $("wordList").style.display = "block"; $("wordBtn").setAttribute("aria-expanded", "true");
   atWord(Math.max(0, words.indexOf(cur)));
 }
@@ -941,6 +1012,7 @@ async function savePending() {
     R.pending = null;
     rememberWho(take.who);
     $("wordNew").value = "";
+    if (LIST.who && LIST.who !== take.who) LIST.who = "";   // the new take must not be hidden
     await refreshList();
     $("wordSel").value = take.word; updateRecHint();
     P.mode = "play";   // the same take, now saved and selected in the list
@@ -957,7 +1029,7 @@ async function savePending() {
     showBanner(`NOT saved: ${take.word}`, "Could not write: " + e.message, [["Try again", "green", savePending], ["✗ Delete", "red", discardPending]]);
   }
 }
-// Guess from tools/sign_server.py by a model that learned every OTHER take: the fused DTW (tools/live_model.py).
+// Guess from tools/sign_server.py by a model that learned every OTHER take of both people (tools/live_model.py).
 let dtwSeq = 0;
 async function dtwGuess(word, name) {
   const el = $("dtwInfo");
@@ -970,7 +1042,7 @@ async function dtwGuess(word, name) {
     if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
     const next = j.ranked.find(x => x.word !== j.pred);
     const line = `${j.model || "DTW"} guess: ${j.pred} ${j.correct ? "✓" : "✗ (true: " + word + ", rank " + (j.own_rank || "-") + ")"}` +
-      (next ? ` · next ${next.word}, margin ${j.margin ? j.margin.toFixed(2) + "×" : "-"}` : "") + ` · ${j.templates} other takes`;
+      (next ? ` · next ${next.word}${j.margin ? ", margin " + j.margin.toFixed(2) + "×" : ""}` : "") + ` · ${j.templates} other takes`;
     if (my === dtwSeq) { el.textContent = line; el.style.color = j.correct ? "var(--ok)" : "var(--bad)"; }
     logLine(line);
     return line;
@@ -1111,7 +1183,7 @@ function stepPlayer() {
 
 // ======================================================================== 3D scene 
 const view = $("view");
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });   // on a PC with two graphics chips: the faster one
 renderer.setPixelRatio(window.devicePixelRatio || 1);
 renderer.outputEncoding = THREE.sRGBEncoding;
 view.appendChild(renderer.domElement);
@@ -1178,7 +1250,7 @@ const FLEX_DEG = [[30, 45, 65], [80, 100, 65], [80, 100, 65], [80, 100, 65], [80
 const shown = [0, 0, 0, 0, 0];
 function poseFingers(f5, smooth, dt) {
   for (let i = 0; i < 5; i++) {
-    shown[i] = smooth ? shown[i] + (f5[i] - shown[i]) * (1 - 0.5 ** (dt * 60)) : f5[i];
+    shown[i] = smooth ? shown[i] + (f5[i] - shown[i]) * (1 - 0.55 ** (dt * 60)) : f5[i];
     fingerJoints[i].forEach((j, k) => { j.rotation.y = THREE.MathUtils.degToRad(FLEX_DEG[i][k] * shown[i]); });
   }
 }
@@ -1186,7 +1258,7 @@ const target = new THREE.Quaternion();
 function poseHand(q, B, H, pos, smooth, dt) {
   const d = qmul(qconj(H), qmul(q, B));
   target.set(d[1], d[2], d[3], d[0]);
-  if (smooth) hand.quaternion.slerp(target, 1 - 0.65 ** (dt * 60)); else hand.quaternion.copy(target);
+  if (smooth) hand.quaternion.slerp(target, 1 - 0.55 ** (dt * 60)); else hand.quaternion.copy(target);
   const pw = $("optMove").checked ? qrot(qconj(H), pos) : [0, 0, 0];
   carrier.position.set(pw[0] * SC, pw[1] * SC, pw[2] * SC);
 }
@@ -1441,13 +1513,14 @@ const voltEls = ["Thumb", "Index", "Middle", "Ring", "Pinky"].map((name, i) => {
   $("voltTbl").appendChild(tr);
   return [...tr.querySelectorAll("td.num")];
 });
+const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };   // writing the same text again would lay out the page again
 function updateVolts() {
   const mv = x => x == null || !Number.isFinite(x) ? "–" : (x * 1000).toFixed(0);
   voltEls.forEach((td, i) => {
-    td[0].textContent = mv(S.med[i]);
-    td[1].textContent = cal.open ? mv(cal.open[i]) : "–";
-    td[2].textContent = cal.closed ? mv(cal.closed[i]) : "–";
-    td[3].textContent = cal.open && cal.closed ? mv(cal.open[i] - cal.closed[i]) : "–";
+    setText(td[0], mv(S.med[i]));
+    setText(td[1], cal.open ? mv(cal.open[i]) : "–");
+    setText(td[2], cal.closed ? mv(cal.closed[i]) : "–");
+    setText(td[3], cal.open && cal.closed ? mv(cal.open[i] - cal.closed[i]) : "–");
   });
 }
 // BNO055 calibration: SGAM = system, gyro, accel, mag, each 0 (none) .. 3 (fully calibrated).
@@ -1459,7 +1532,7 @@ function updateImuCal(live) {
   const d = /^\d{4}$/.test(S.sgam) ? S.sgam.split("").map(Number) : null;
   "SGAM".split("").forEach((k, i) => {
     const v = d ? d[i] : null;
-    els[k].textContent = `${names[k]} ${v ?? "–"}`;
+    setText(els[k], `${names[k]} ${v ?? "–"}`);
     els[k].style.background = v == null || !live ? "#232a33" : v === 3 ? "#166534" : v === 0 ? "#7f1d1d" : "#854d0e";
   });
   // a quaternion that never changes means the BNO055 is not sending (firmware sends 1,0,0,0 when it was not found)
@@ -1472,44 +1545,46 @@ function updateImuCal(live) {
   else if (frozen && qs === "1.0000,0.0000,0.0000,0.0000") msg = "⚠ Orientation is not changing (BNO055 sends nothing): check its wires, then switch the glove off and on.";
   else if (d && d.every(v => v === 3)) msg = "IMU fully calibrated ✓";
   else if (d) msg = "Not calibrated yet. " + "GAMS".split("").filter(k => d["SGAM".indexOf(k)] < 3).map(k => IMU_TIPS[k]).join(" ");
-  const h = $("imuHint"); h.textContent = msg; h.style.color = msg.startsWith("⚠") ? "var(--warn)" : "";
+  const h = $("imuHint"); setText(h, msg); h.style.color = msg.startsWith("⚠") ? "var(--warn)" : "";
 }
 function updatePanel(g, f5, speed) {
   const t = S.tms;
   if (t.length > 10) { const span = t[t.length - 1] - t[0]; S.rateHz = span > 0 ? (t.length - 1) * 1000 / span : 0; }
   const live = performance.now() - S.lastRx < 1000;
-  $("rateHz").textContent = live ? `${S.rateHz.toFixed(0)} Hz` : "no data";
-  FPS.n++; if (performance.now() - FPS.t0 >= 1000) { FPS.v = FPS.n * 1000 / (performance.now() - FPS.t0); FPS.n = 0; FPS.t0 = performance.now(); }
-  $("fps").textContent = `${FPS.v.toFixed(0)} /s`;
-  const lagEl = $("lagMs"); lagEl.textContent = live ? `${LAG.now.toFixed(0)} ms` : "–";
+  setText($("rateHz"), live ? `${S.rateHz.toFixed(0)} Hz` : "no data");
+  if (performance.now() - FPS.t0 >= 1000) { FPS.v = FPS.n * 1000 / (performance.now() - FPS.t0); FPS.n = 0; FPS.t0 = performance.now(); }
+  setText($("fps"), `${FPS.v.toFixed(0)} /s`);
+  const lagEl = $("lagMs"); setText(lagEl, live ? `${LAG.now.toFixed(0)} ms` : "–");
   lagEl.style.color = live && LAG.now > 150 ? "var(--warn)" : "";
-  if (LINK.kind) $("status").textContent = LINK.lost ? "Connection lost, reconnecting…" : live ? `Live over ${LINK.kind === "usb" ? "USB" : "Bluetooth"}, ${S.rateHz.toFixed(0)} Hz` : "Connected, waiting for data…";
-  for (let i = 0; i < fingerEls.length; i++) { fingerEls[i].bar.style.width = (g[i] * 100).toFixed(0) + "%"; fingerEls[i].v.textContent = g[i].toFixed(2); }
-  $("mrRaw").textContent = mrMode === "five" ? "Every finger uses its own sensor (m0..m4). The middle+ring variants are still saved in every take."
-    : `Sensors: middle ${f5[2].toFixed(2)} · ring ${f5[3].toFixed(2)} · average ${((f5[2] + f5[3]) / 2).toFixed(2)}. All three are saved in every take.`;
+  if (LINK.kind) setText($("status"), LINK.lost ? "Connection lost, reconnecting…" : live ? `Live over ${LINK.kind === "usb" ? "USB" : "Bluetooth"}, ${S.rateHz.toFixed(0)} Hz` : "Connected, waiting for data…");
+  for (let i = 0; i < fingerEls.length; i++) { setText(fingerEls[i].v, g[i].toFixed(2)); }
+  setText($("mrRaw"), mrMode === "five" ? "Every finger uses its own sensor (m0..m4). The middle+ring variants are still saved in every take."
+    : `Sensors: middle ${f5[2].toFixed(2)} · ring ${f5[3].toFixed(2)} · average ${((f5[2] + f5[3]) / 2).toFixed(2)}. All three are saved in every take.`);
   updateVolts();
-  $("speed").textContent = `${speed.toFixed(2)} m/s`;
-  $("pathLen").textContent = P.take ? `${(P.take.len * 100).toFixed(0)} cm` : "–";
-  $("sgam").textContent = S.sgam;
+  setText($("speed"), `${speed.toFixed(2)} m/s`);
+  setText($("pathLen"), P.take ? `${(P.take.len * 100).toFixed(0)} cm` : "–");
+  setText($("sgam"), S.sgam);
   updateImuCal(live);
   const cs = $("calState");
-  cs.textContent = cal.open && cal.closed ? `Calibrated (${cal.source}). Axes: ${mount.source}.`
-    : cal.open ? "Open hand captured, Fist still needed." : "Not calibrated: Calibrate, or use the last calibration if the glove stayed on.";
+  setText(cs, cal.open && cal.closed ? `Calibrated (${cal.source}). Axes: ${mount.source}.`
+    : cal.open ? "Open hand captured, Fist still needed." : "Not calibrated: Calibrate, or use the last calibration if the glove stayed on.");
   cs.style.color = cal.open && cal.closed ? "" : "var(--warn)";
   $("calNote").style.display = live && !(cal.open && cal.closed) && !G.active && !capt.mode && !P.take ? "block" : "none";
-  if (R.on && R.frames.length) $("bannerText").textContent = `Do the sign, then press Stop (or Space).\n${((R.frames[R.frames.length - 1].t_ms - R.frames[0].t_ms) / 1000).toFixed(1)} s / ${MAX_REC_S} s`;
+  if (R.on && R.frames.length) setText($("bannerText"), `Do the sign, then press Stop (or Space).\n${((R.frames[R.frames.length - 1].t_ms - R.frames[0].t_ms) / 1000).toFixed(1)} s / ${MAX_REC_S} s`);
 }
 const DRAW = { max: 60, next: 0, last: 0 };   // max: drawings per second, 0 = as often as the screen refreshes
 try { const m = localStorage.getItem("tedge_draw_max"); if ([...$("fpsMax").options].some(o => o.value === m)) DRAW.max = +m; } catch (e) {}
 $("fpsMax").value = DRAW.max;
 $("fpsMax").onchange = () => { DRAW.max = +$("fpsMax").value; $("fpsMax").blur(); try { localStorage.setItem("tedge_draw_max", DRAW.max); } catch (e) {} };
-function loop() {
+const PANEL = { every: 100, last: 0 };   // ms between updates of the numbers on the right: nobody reads them 60 times per second, and they cost more than the hand
+function loop(screen) {   // screen: the time of this screen refresh, steadier than the clock
   requestAnimationFrame(loop);
-  const now = performance.now();
+  if (screen == null) screen = performance.now();
   if (DRAW.max) {
-    if (now < DRAW.next - 1) return;
-    DRAW.next = Math.max(DRAW.next + 1000 / DRAW.max, now);
+    if (screen < DRAW.next - 3) return;
+    DRAW.next = Math.max(DRAW.next + 1000 / DRAW.max, screen);
   }
+  const now = performance.now();
   const dt = Math.min(0.25, (now - DRAW.last) / 1000); DRAW.last = now;
   let f5, speed;
   const k = stepPlayer();
@@ -1522,8 +1597,9 @@ function loop() {
     speed = tk.speed[k];
     drawSpeed(k);
   } else {
-    f5 = [0, 1, 2, 3, 4].map(i => flexOf(cal, i, S.med[i]));
-    poseHand(S.q, mount.B, headQ, S.pos, true, dt);
+    const h = handNow();
+    f5 = h.v.map((v, i) => flexOf(cal, i, v));
+    poseHand(h.q, mount.B, headQ, h.pos, true, dt);
     headDot.visible = false;
     speed = Math.hypot(...S.vel);
   }
@@ -1533,7 +1609,9 @@ function loop() {
   placeCamera();
   renderer.render(scene, camera);
   drawFingerChart(k);
-  updatePanel(g, f5, speed);
+  FPS.n++;
+  fingerEls.forEach((e, i) => { e.bar.style.transform = `scaleX(${g[i].toFixed(3)})`; });
+  if (now - PANEL.last >= PANEL.every) { PANEL.last = now; updatePanel(g, f5, speed); }
 }
 
 // ======================================================================== guided calibration
@@ -1743,6 +1821,8 @@ $("mrSel").value = mrMode;
 $("mrSel").onchange = () => { mrMode = $("mrSel").value; buildFingerRows(); try { localStorage.setItem("tedge_mr_mode", mrMode); } catch (e) {} };
 $("wordSel").onchange = () => { $("wordNew").value = ""; wordChanged(); };
 $("wordNew").oninput = wordChanged;
+$("listSort").onchange = () => { setList({ sort: $("listSort").value }); $("listSort").blur(); };
+$("listWho").onchange = () => { setList({ who: $("listWho").value }); $("listWho").blur(); };
 $("wordBtn").onclick = () => WL.open ? closeWords() : openWords();
 $("wordPick").onkeydown = wordKey;
 $("wordList").onmousedown = e => e.preventDefault();   // keep the focus on the button, so the keys go on working

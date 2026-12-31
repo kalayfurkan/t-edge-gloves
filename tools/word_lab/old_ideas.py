@@ -1,6 +1,7 @@
-"""The ideas that did not help on 20 words, once more on 31: the models of tools/fusion_lab/ under the tests of the word lab.
+"""The ideas that did not help on 20 and 31 words, once more: the models of tools/fusion_lab/ under the tests of the word lab.
 
-    python tools\\word_lab\\old_ideas.py          takes 1-4 only, 50 points per sign, saved in results/old_ideas.json
+    python tools\\word_lab\\old_ideas.py                                       training takes only, 50 points per sign, saved in results_50/old_ideas.json
+    python tools\\word_lab\\old_ideas.py "DTW lines up, convolution decides"   only this one. Each takes about 20 minutes of one core
 
 Left out: the small neural network inside the DTW. Its training needs made-up words of rounds that contain every word, and the new
 words were not recorded in the same rounds as the old ones."""
@@ -57,13 +58,14 @@ SPECS = {k: dict(kind="old idea", idea=k) for k in IDEAS}
 
 
 def main():
-    p = plan(arguments("The ideas that did not help on 20 words, on takes 1-4").parse_args())
+    ap = arguments("The ideas that did not help on 20 words, on the training takes")
+    ap.add_argument("ideas", nargs="*", metavar="IDEA", help="names from IDEAS; without any: all")
+    a = ap.parse_args()
+    p = plan(a)
     clean = [Clean(r, t) for r, t in load(p)]
-    res = tests.Results(p, "old_ideas")
-    specs = {models.PICK: models.SPECS[models.PICK]} | SPECS
+    res, specs = tests.Results(p, "old_ideas"), {k: SPECS[k] for k in a.ideas or SPECS}
     res.run(specs, clean)
-    res.table(list(specs), against=models.PICK)
-    print(f"By the rule in tests.py the pick is: {res.pick(models.PICK, list(specs))}")
+    res.table(list(specs))
 
 
 if __name__ == "__main__":

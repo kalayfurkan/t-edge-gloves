@@ -1,0 +1,253 @@
+p1_new_session,p2_new_session,p1_never_seen,p2_never_seen,right_new_session,right_never_seen,better,worse,p_value,stage,features,model,flex_mode,k,n_features
+0.753,0.594,0.456,0.467,320,213,22,227,4.3549313918714566e-44,A,end pose only (flex+tilt),logreg_C1,ratio,8,8
+0.534,0.483,0.329,0.406,238,166,17,306,1.0287456040121427e-69,A,end pose only (flex+tilt),logreg_C0.1,ratio,8,8
+0.799,0.6,0.442,0.511,334,217,18,213,1.7559615677673593e-43,A,end pose only (flex+tilt),logreg_C10,ratio,8,8
+0.795,0.611,0.442,0.467,335,209,19,224,1.3079588187633635e-45,A,end pose only (flex+tilt),lda_shrink,ratio,8,8
+0.749,0.55,0.428,0.478,311,207,18,239,1.896012202911844e-50,A,end pose only (flex+tilt),knn1,ratio,8,8
+0.806,0.572,0.431,0.494,331,211,21,217,3.196668575493709e-42,A,end pose only (flex+tilt),svm_rbf_C10,ratio,8,8
+0.615,0.522,0.385,0.478,268,195,24,286,4.194215466782489e-58,A,end pose only (flex+tilt),svm_lin_C0.1,ratio,8,8
+0.795,0.578,0.438,0.4,329,196,18,234,4.214717885399134e-49,A,end pose only (flex+tilt),extratrees,ratio,8,8
+0.813,0.589,0.413,0.422,336,193,21,238,9.619250016296768e-48,A,end pose only (flex+tilt),randforest,ratio,8,8
+0.862,0.667,0.527,0.561,364,250,23,178,7.01489811315414e-31,A,end pose + heading,logreg_C1,ratio,8,12
+0.767,0.583,0.389,0.556,322,210,24,245,2.6945991506105366e-47,A,end pose + heading,logreg_C0.1,ratio,8,12
+0.887,0.694,0.516,0.533,376,242,22,180,5.018063570712587e-32,A,end pose + heading,logreg_C10,ratio,8,12
+0.869,0.706,0.537,0.55,373,251,18,174,3.062307279432626e-33,A,end pose + heading,lda_shrink,ratio,8,12
+0.876,0.65,0.523,0.567,365,250,21,179,1.9469657355817759e-32,A,end pose + heading,knn1,ratio,8,12
+0.876,0.683,0.516,0.556,371,246,17,168,2.078870424842016e-32,A,end pose + heading,svm_rbf_C10,ratio,8,12
+0.788,0.672,0.466,0.583,344,237,24,212,8.731280991760004e-39,A,end pose + heading,svm_lin_C0.1,ratio,8,12
+0.912,0.683,0.509,0.444,381,224,14,188,4.5765555747648874e-40,A,end pose + heading,extratrees,ratio,8,12
+0.887,0.7,0.484,0.45,377,218,15,193,1.417295333011195e-40,A,end pose + heading,randforest,ratio,8,12
+0.647,0.544,0.339,0.356,281,160,14,283,2.8843068652512196e-66,A,flex trajectory only,logreg_C1,ratio,8,40
+0.59,0.467,0.283,0.35,251,143,18,305,1.755247761321326e-68,A,flex trajectory only,logreg_C0.1,ratio,8,40
+0.65,0.522,0.339,0.344,278,158,14,289,5.994085305193895e-68,A,flex trajectory only,logreg_C10,ratio,8,40
+0.629,0.561,0.3,0.394,279,156,16,288,1.1053119376428926e-65,A,flex trajectory only,lda_shrink,ratio,8,40
+0.551,0.444,0.272,0.356,236,141,17,329,4.0483907342539877e-76,A,flex trajectory only,knn1,ratio,8,40
+0.597,0.489,0.279,0.35,257,142,17,309,1.50998280504088e-70,A,flex trajectory only,svm_rbf_C10,ratio,8,40
+0.576,0.489,0.3,0.389,251,155,19,297,2.3619618226310506e-65,A,flex trajectory only,svm_lin_C0.1,ratio,8,40
+0.629,0.567,0.375,0.433,280,184,30,274,1.810547228035417e-50,A,flex trajectory only,extratrees,ratio,8,40
+0.633,0.517,0.3,0.444,272,165,20,286,1.8613132077243463e-61,A,flex trajectory only,randforest,ratio,8,40
+0.731,0.561,0.332,0.317,308,151,4,270,1.5363314792056728e-74,A,tilt trajectory only,logreg_C1,ratio,8,24
+0.611,0.5,0.272,0.328,263,136,5,297,5.054700144780002e-81,A,tilt trajectory only,logreg_C0.1,ratio,8,24
+0.77,0.561,0.314,0.294,319,142,3,280,4.861569584912364e-79,A,tilt trajectory only,logreg_C10,ratio,8,24
+0.739,0.556,0.307,0.35,309,150,8,276,6.295299060882942e-71,A,tilt trajectory only,lda_shrink,ratio,8,24
+0.604,0.467,0.226,0.272,255,113,4,321,1.3519743543316747e-89,A,tilt trajectory only,knn1,ratio,8,24
+0.76,0.561,0.272,0.35,316,140,6,285,4.1112363803473487e-76,A,tilt trajectory only,svm_rbf_C10,ratio,8,24
+0.682,0.544,0.261,0.344,291,136,4,292,4.991345475545231e-81,A,tilt trajectory only,svm_lin_C0.1,ratio,8,24
+0.731,0.539,0.254,0.306,304,127,6,293,1.8912845799790586e-78,A,tilt trajectory only,extratrees,ratio,8,24
+0.714,0.489,0.237,0.261,290,114,4,307,1.8568621439080958e-85,A,tilt trajectory only,randforest,ratio,8,24
+0.908,0.822,0.618,0.667,405,295,25,127,1.2183899262321181e-17,A,flex+tilt trajectory,logreg_C1,ratio,8,64
+0.89,0.783,0.629,0.65,393,295,24,134,9.955867731308444e-20,A,flex+tilt trajectory,logreg_C0.1,ratio,8,64
+0.912,0.839,0.608,0.689,409,296,24,121,8.920070266300998e-17,A,flex+tilt trajectory,logreg_C10,ratio,8,64
+0.898,0.861,0.643,0.761,409,319,19,96,1.446747778667985e-13,A,flex+tilt trajectory,lda_shrink,ratio,8,64
+0.845,0.75,0.509,0.661,374,263,24,175,1.6272070820869612e-29,A,flex+tilt trajectory,knn1,ratio,8,64
+0.912,0.794,0.572,0.683,401,285,23,135,1.7517983982977945e-20,A,flex+tilt trajectory,svm_rbf_C10,ratio,8,64
+0.905,0.833,0.565,0.656,406,278,26,145,3.1020881046391664e-21,A,flex+tilt trajectory,svm_lin_C0.1,ratio,8,64
+0.915,0.844,0.625,0.689,411,301,26,121,7.513515312204097e-16,A,flex+tilt trajectory,extratrees,ratio,8,64
+0.869,0.856,0.512,0.694,400,270,24,154,2.0057846077470095e-24,A,flex+tilt trajectory,randforest,ratio,8,64
+0.968,0.911,0.643,0.75,438,317,19,82,1.6587715917767935e-10,A,flex+tilt+heading trajectory,logreg_C1,ratio,8,96
+0.961,0.889,0.654,0.767,432,323,23,86,9.593063014050702e-10,A,flex+tilt+heading trajectory,logreg_C0.1,ratio,8,96
+0.961,0.894,0.629,0.75,433,313,18,89,1.7809890783266106e-12,A,flex+tilt+heading trajectory,logreg_C10,ratio,8,96
+0.965,0.9,0.703,0.772,435,338,13,61,1.3936467518320873e-08,A,flex+tilt+heading trajectory,lda_shrink,ratio,8,96
+0.933,0.85,0.597,0.756,417,305,26,117,5.518637613848173e-15,A,flex+tilt+heading trajectory,knn1,ratio,8,96
+0.968,0.872,0.622,0.744,431,310,18,97,2.792528455178105e-14,A,flex+tilt+heading trajectory,svm_rbf_C10,ratio,8,96
+0.958,0.889,0.647,0.756,431,319,23,90,1.4884906475803411e-10,A,flex+tilt+heading trajectory,svm_lin_C0.1,ratio,8,96
+0.968,0.878,0.696,0.7,432,323,26,88,4.5895722935023815e-09,A,flex+tilt+heading trajectory,extratrees,ratio,8,96
+0.951,0.889,0.594,0.683,429,291,22,118,4.4887920120309275e-17,A,flex+tilt+heading trajectory,randforest,ratio,8,96
+0.943,0.894,0.64,0.744,428,315,28,97,4.1968202542339164e-10,A,flex+tilt traj + gyro traj,logreg_C1,ratio,8,88
+0.94,0.878,0.611,0.733,424,305,28,111,6.813312267265689e-13,A,flex+tilt traj + gyro traj,logreg_C0.1,ratio,8,88
+0.943,0.894,0.647,0.744,428,317,30,97,1.984553317143075e-09,A,flex+tilt traj + gyro traj,logreg_C10,ratio,8,88
+0.933,0.911,0.664,0.794,428,331,15,72,4.260536478846756e-10,A,flex+tilt traj + gyro traj,lda_shrink,ratio,8,88
+0.883,0.833,0.548,0.711,400,283,21,142,2.913795973259594e-23,A,flex+tilt traj + gyro traj,knn1,ratio,8,88
+0.947,0.867,0.594,0.722,424,298,22,112,1.0209383910358198e-15,A,flex+tilt traj + gyro traj,svm_rbf_C10,ratio,8,88
+0.951,0.894,0.601,0.806,430,315,33,102,2.1594630021214176e-09,A,flex+tilt traj + gyro traj,svm_lin_C0.1,ratio,8,88
+0.951,0.9,0.65,0.767,431,322,26,92,7.747818821928e-10,A,flex+tilt traj + gyro traj,extratrees,ratio,8,88
+0.936,0.883,0.562,0.772,424,298,30,119,9.583340702506098e-14,A,flex+tilt traj + gyro traj,randforest,ratio,8,88
+0.922,0.872,0.587,0.717,418,295,23,113,1.818716912352605e-15,A,flex+tilt traj + acc traj,logreg_C1,ratio,8,88
+0.912,0.867,0.576,0.717,414,292,23,119,8.277090033172631e-17,A,flex+tilt traj + acc traj,logreg_C0.1,ratio,8,88
+0.915,0.861,0.587,0.711,414,294,20,112,1.0363075244891659e-16,A,flex+tilt traj + acc traj,logreg_C10,ratio,8,88
+0.926,0.889,0.668,0.811,422,335,27,81,1.9074127708662278e-07,A,flex+tilt traj + acc traj,lda_shrink,ratio,8,88
+0.887,0.789,0.519,0.683,393,270,18,147,2.3851293661281204e-26,A,flex+tilt traj + acc traj,knn1,ratio,8,88
+0.94,0.883,0.597,0.711,425,297,22,112,1.0209383910358198e-15,A,flex+tilt traj + acc traj,svm_rbf_C10,ratio,8,88
+0.936,0.878,0.569,0.744,423,295,26,117,5.518637613848173e-15,A,flex+tilt traj + acc traj,svm_lin_C0.1,ratio,8,88
+0.94,0.856,0.647,0.706,420,310,23,106,6.260285489771429e-14,A,flex+tilt traj + acc traj,extratrees,ratio,8,88
+0.915,0.861,0.519,0.678,414,269,24,149,3.102186742371257e-23,A,flex+tilt traj + acc traj,randforest,ratio,8,88
+0.933,0.872,0.611,0.683,421,296,25,113,1.4641886167068647e-14,A,flex+tilt traj + world acc traj,logreg_C1,ratio,8,88
+0.915,0.85,0.594,0.683,412,291,23,123,1.0273868726367439e-17,A,flex+tilt traj + world acc traj,logreg_C0.1,ratio,8,88
+0.926,0.872,0.622,0.689,419,300,25,111,3.939677440745631e-14,A,flex+tilt traj + world acc traj,logreg_C10,ratio,8,88
+0.926,0.906,0.678,0.772,425,331,26,80,1.4269643738923103e-07,A,flex+tilt traj + world acc traj,lda_shrink,ratio,8,88
+0.869,0.822,0.502,0.694,394,267,20,153,1.4505999908658285e-26,A,flex+tilt traj + world acc traj,knn1,ratio,8,88
+0.936,0.872,0.583,0.722,422,295,26,115,1.482381211092684e-14,A,flex+tilt traj + world acc traj,svm_rbf_C10,ratio,8,88
+0.919,0.878,0.59,0.744,418,301,26,114,2.4239447396778804e-14,A,flex+tilt traj + world acc traj,svm_lin_C0.1,ratio,8,88
+0.933,0.872,0.65,0.711,421,312,27,104,7.431826959701346e-12,A,flex+tilt traj + world acc traj,extratrees,ratio,8,88
+0.915,0.867,0.537,0.694,415,277,24,137,2.0172241708363742e-20,A,flex+tilt traj + world acc traj,randforest,ratio,8,88
+0.989,0.9,0.714,0.839,442,353,31,56,0.009673218547269866,A,flex+tilt traj + movement stats,logreg_C1,ratio,8,101
+0.986,0.906,0.686,0.828,442,343,29,65,0.000261683232376927,A,flex+tilt traj + movement stats,logreg_C0.1,ratio,8,101
+0.989,0.906,0.714,0.811,443,348,30,58,0.0037465093469812305,A,flex+tilt traj + movement stats,logreg_C10,ratio,8,101
+0.975,0.95,0.753,0.861,447,368,18,26,0.2912152365458951,A,flex+tilt traj + movement stats,lda_shrink,ratio,8,101
+0.975,0.906,0.618,0.756,439,311,23,94,2.2313814815989472e-11,A,flex+tilt traj + movement stats,knn1,ratio,8,101
+0.979,0.9,0.65,0.772,439,323,25,82,2.9080967413009272e-08,A,flex+tilt traj + movement stats,svm_rbf_C10,ratio,8,101
+0.979,0.894,0.654,0.828,438,334,26,72,3.6886460339466607e-06,A,flex+tilt traj + movement stats,svm_lin_C0.1,ratio,8,101
+0.982,0.906,0.746,0.811,441,357,36,61,0.014389633007095667,A,flex+tilt traj + movement stats,extratrees,ratio,8,101
+0.958,0.894,0.558,0.717,432,287,19,118,1.199153418158447e-18,A,flex+tilt traj + movement stats,randforest,ratio,8,101
+0.989,0.9,0.721,0.839,442,355,32,55,0.017827552929735955,A,flex+tilt traj + stats + duration,logreg_C1,ratio,8,102
+0.986,0.9,0.682,0.828,441,342,28,66,0.00011112062020663294,A,flex+tilt traj + stats + duration,logreg_C0.1,ratio,8,102
+0.989,0.917,0.721,0.817,445,351,31,54,0.016508822028535212,A,flex+tilt traj + stats + duration,logreg_C10,ratio,8,102
+0.975,0.956,0.76,0.861,448,370,18,23,0.5327092552361137,A,flex+tilt traj + stats + duration,lda_shrink,ratio,8,102
+0.975,0.9,0.618,0.761,438,312,24,94,5.560432964003839e-11,A,flex+tilt traj + stats + duration,knn1,ratio,8,102
+0.982,0.9,0.65,0.767,440,322,25,83,1.8829338019072798e-08,A,flex+tilt traj + stats + duration,svm_rbf_C10,ratio,8,102
+0.979,0.894,0.657,0.817,438,333,27,74,3.1798876310461662e-06,A,flex+tilt traj + stats + duration,svm_lin_C0.1,ratio,8,102
+0.982,0.922,0.763,0.806,444,361,34,53,0.05300311301096223,A,flex+tilt traj + stats + duration,extratrees,ratio,8,102
+0.958,0.9,0.601,0.75,433,305,21,103,3.495517142189367e-14,A,flex+tilt traj + stats + duration,randforest,ratio,8,102
+0.979,0.894,0.717,0.794,438,346,28,61,0.0006102590502807983,A,flex+tilt traj + all stats,logreg_C1,ratio,8,133
+0.979,0.906,0.693,0.794,440,339,26,67,2.5258189217190576e-05,A,flex+tilt traj + all stats,logreg_C0.1,ratio,8,133
+0.979,0.9,0.7,0.783,439,339,29,68,9.340687100229208e-05,A,flex+tilt traj + all stats,logreg_C10,ratio,8,133
+0.972,0.95,0.742,0.85,446,363,17,29,0.10380535550410741,A,flex+tilt traj + all stats,lda_shrink,ratio,8,133
+0.958,0.867,0.576,0.744,427,297,19,112,3.107534600701465e-17,A,flex+tilt traj + all stats,knn1,ratio,8,133
+0.975,0.883,0.643,0.756,435,318,21,86,1.6010060804361699e-10,A,flex+tilt traj + all stats,svm_rbf_C10,ratio,8,133
+0.975,0.894,0.64,0.811,437,327,23,77,5.513580775850052e-08,A,flex+tilt traj + all stats,svm_lin_C0.1,ratio,8,133
+0.982,0.917,0.749,0.783,443,353,30,56,0.0066739231422248664,A,flex+tilt traj + all stats,extratrees,ratio,8,133
+0.951,0.9,0.572,0.706,431,289,19,114,1.0551613780244042e-17,A,flex+tilt traj + all stats,randforest,ratio,8,133
+0.993,0.956,0.784,0.85,453,375,30,29,1.0,A,flex+tilt+heading traj + stats,logreg_C1,ratio,8,133
+0.993,0.944,0.756,0.861,451,369,27,34,0.4426260049464714,A,flex+tilt+heading traj + stats,logreg_C0.1,ratio,8,133
+0.993,0.95,0.777,0.833,452,370,30,34,0.7079807541347641,A,flex+tilt+heading traj + stats,logreg_C10,ratio,8,133
+0.989,0.95,0.77,0.878,451,376,0,0,1.0,A,flex+tilt+heading traj + stats,lda_shrink,ratio,8,133
+0.993,0.9,0.647,0.767,443,321,21,80,2.726637769573417e-09,A,flex+tilt+heading traj + stats,knn1,ratio,8,133
+0.986,0.944,0.686,0.811,449,340,21,59,2.5291102564670602e-05,A,flex+tilt+heading traj + stats,svm_rbf_C10,ratio,8,133
+0.982,0.956,0.714,0.861,450,357,26,44,0.04139142867391546,A,flex+tilt+heading traj + stats,svm_lin_C0.1,ratio,8,133
+0.993,0.933,0.756,0.789,449,356,27,46,0.034415913668175036,A,flex+tilt+heading traj + stats,extratrees,ratio,8,133
+0.972,0.911,0.569,0.711,439,289,16,107,1.0428494776914374e-17,A,flex+tilt+heading traj + stats,randforest,ratio,8,133
+0.986,0.95,0.735,0.833,450,358,34,49,0.12385305946180147,A,flex+tilt+gyro traj + stats,logreg_C1,ratio,8,125
+0.986,0.939,0.724,0.844,448,357,30,49,0.04216544399495113,A,flex+tilt+gyro traj + stats,logreg_C0.1,ratio,8,125
+0.986,0.944,0.749,0.822,449,360,35,48,0.18745986796619285,A,flex+tilt+gyro traj + stats,logreg_C10,ratio,8,125
+0.982,0.961,0.742,0.867,451,366,19,28,0.24296021728332556,A,flex+tilt+gyro traj + stats,lda_shrink,ratio,8,125
+0.968,0.906,0.618,0.789,437,317,24,91,2.2576566137993826e-10,A,flex+tilt+gyro traj + stats,knn1,ratio,8,125
+0.982,0.939,0.668,0.761,447,326,26,78,3.277703497138628e-07,A,flex+tilt+gyro traj + stats,svm_rbf_C10,ratio,8,125
+0.986,0.95,0.675,0.85,450,344,34,65,0.0023946293575060097,A,flex+tilt+gyro traj + stats,svm_lin_C0.1,ratio,8,125
+0.993,0.917,0.777,0.817,446,367,33,44,0.2543046661477,A,flex+tilt+gyro traj + stats,extratrees,ratio,8,125
+0.968,0.917,0.64,0.778,439,321,26,90,1.894640656756038e-09,A,flex+tilt+gyro traj + stats,randforest,ratio,8,125
+0.947,0.894,0.618,0.711,429,303,25,105,7.380343677887176e-13,A,summary stats only,logreg_C1,ratio,8,69
+0.947,0.906,0.597,0.722,431,299,27,111,2.7134498405562956e-13,A,summary stats only,logreg_C0.1,ratio,8,69
+0.951,0.883,0.601,0.689,428,294,26,116,9.051618305252369e-15,A,summary stats only,logreg_C10,ratio,8,69
+0.965,0.922,0.71,0.817,439,348,20,56,4.3689322062244415e-05,A,summary stats only,lda_shrink,ratio,8,69
+0.933,0.833,0.463,0.639,414,246,18,168,1.0811292595233363e-31,A,summary stats only,knn1,ratio,8,69
+0.958,0.889,0.572,0.583,431,267,16,129,3.9486813615345247e-23,A,summary stats only,svm_rbf_C10,ratio,8,69
+0.961,0.889,0.59,0.7,432,293,20,110,2.9914264919694234e-16,A,summary stats only,svm_lin_C0.1,ratio,8,69
+0.975,0.928,0.657,0.733,443,318,23,83,3.787227599932374e-09,A,summary stats only,extratrees,ratio,8,69
+0.965,0.894,0.541,0.678,434,275,20,127,3.12503895970105e-20,A,summary stats only,randforest,ratio,8,69
+0.979,0.961,0.731,0.85,450,360,31,45,0.13538510529943087,A,everything,logreg_C1,ratio,8,250
+0.979,0.961,0.739,0.861,450,364,33,45,0.21268281985080573,A,everything,logreg_C0.1,ratio,8,250
+0.986,0.944,0.742,0.844,449,362,32,45,0.17106097355391153,A,everything,logreg_C10,ratio,8,250
+0.979,0.967,0.756,0.867,451,370,18,23,0.5327092552361137,A,everything,lda_shrink,ratio,8,250
+0.94,0.9,0.608,0.811,428,318,23,93,3.5971461923291597e-11,A,everything,knn1,ratio,8,250
+0.982,0.933,0.668,0.722,446,319,19,76,2.9990721379379377e-09,A,everything,svm_rbf_C10,ratio,8,250
+0.982,0.939,0.693,0.872,447,353,28,52,0.009682849923057572,A,everything,svm_lin_C0.1,ratio,8,250
+0.989,0.917,0.746,0.744,445,345,25,58,0.0003783427631607787,A,everything,extratrees,ratio,8,250
+0.975,0.917,0.558,0.744,441,292,21,108,2.667293660294377e-15,A,everything,randforest,ratio,8,250
+0.912,0.828,0.625,0.65,407,294,25,124,5.695232461132502e-17,B,flex+tilt trajectory,logreg_C1,logr,4,32
+0.901,0.872,0.64,0.717,412,310,22,105,3.66344640232477e-14,B,flex+tilt trajectory,lda_shrink,logr,4,32
+0.88,0.822,0.604,0.667,397,291,27,140,1.3531388272752777e-19,B,flex+tilt trajectory,extratrees,logr,4,32
+0.88,0.811,0.548,0.672,395,276,21,146,3.1195125708000103e-24,B,flex+tilt trajectory,svm_rbf_C10,logr,4,32
+0.982,0.917,0.671,0.817,443,337,33,74,9.18202620626861e-05,B,flex+tilt traj + movement stats,logreg_C1,logr,4,69
+0.979,0.944,0.746,0.844,447,363,23,36,0.11747735024505848,B,flex+tilt traj + movement stats,lda_shrink,logr,4,69
+0.986,0.917,0.735,0.822,444,356,31,56,0.009673218547269866,B,flex+tilt traj + movement stats,extratrees,logr,4,69
+0.975,0.917,0.654,0.728,441,316,29,90,1.8572197619267014e-08,B,flex+tilt traj + movement stats,svm_rbf_C10,logr,4,69
+0.993,0.944,0.749,0.839,451,363,32,44,0.20673684180839247,B,flex+tilt+heading traj + stats,logreg_C1,logr,4,85
+0.989,0.961,0.774,0.85,453,372,14,16,0.8555355519056321,B,flex+tilt+heading traj + stats,lda_shrink,logr,4,85
+0.989,0.922,0.763,0.806,446,361,31,48,0.07116340869529121,B,flex+tilt+heading traj + stats,extratrees,logr,4,85
+0.986,0.939,0.654,0.75,448,320,21,74,4.24989199238447e-08,B,flex+tilt+heading traj + stats,svm_rbf_C10,logr,4,85
+0.908,0.822,0.611,0.667,405,293,25,131,1.5318895672120165e-18,B,flex+tilt trajectory,logreg_C1,logr,8,64
+0.887,0.867,0.647,0.739,407,316,17,98,5.056827098324028e-15,B,flex+tilt trajectory,lda_shrink,logr,8,64
+0.898,0.844,0.65,0.689,406,308,26,117,5.518637613848173e-15,B,flex+tilt trajectory,extratrees,logr,8,64
+0.905,0.811,0.551,0.672,402,277,20,141,1.3071098149359169e-23,B,flex+tilt trajectory,svm_rbf_C10,logr,8,64
+0.982,0.906,0.7,0.839,441,349,31,61,0.002314601521425493,B,flex+tilt traj + movement stats,logreg_C1,logr,8,101
+0.975,0.944,0.724,0.872,446,362,18,33,0.04887389231827033,B,flex+tilt traj + movement stats,lda_shrink,logr,8,101
+0.975,0.917,0.746,0.811,441,357,31,56,0.009673218547269866,B,flex+tilt traj + movement stats,extratrees,logr,8,101
+0.972,0.9,0.643,0.767,437,320,23,83,3.787227599932374e-09,B,flex+tilt traj + movement stats,svm_rbf_C10,logr,8,101
+0.993,0.944,0.774,0.85,451,372,29,33,0.7035366713552733,B,flex+tilt+heading traj + stats,logreg_C1,logr,8,133
+0.989,0.95,0.763,0.867,451,372,2,6,0.2890625,B,flex+tilt+heading traj + stats,lda_shrink,logr,8,133
+0.993,0.917,0.753,0.783,446,354,25,48,0.009542211425865477,B,flex+tilt+heading traj + stats,extratrees,logr,8,133
+0.986,0.939,0.686,0.806,448,339,22,61,2.1806574627155318e-05,B,flex+tilt+heading traj + stats,svm_rbf_C10,logr,8,133
+0.894,0.844,0.611,0.65,405,290,22,129,1.2985264549289515e-19,B,flex+tilt trajectory,logreg_C1,logr,12,96
+0.901,0.878,0.64,0.739,413,314,20,99,9.20254356955225e-14,B,flex+tilt trajectory,lda_shrink,logr,12,96
+0.908,0.856,0.611,0.683,411,296,27,128,6.297635860369826e-17,B,flex+tilt trajectory,extratrees,logr,12,96
+0.905,0.806,0.544,0.661,401,273,18,142,4.271766425510922e-25,B,flex+tilt trajectory,svm_rbf_C10,logr,12,96
+0.986,0.906,0.7,0.811,442,344,28,61,0.0006102590502807983,B,flex+tilt traj + movement stats,logreg_C1,logr,12,133
+0.975,0.939,0.749,0.85,445,365,20,33,0.09837064844049181,B,flex+tilt traj + movement stats,lda_shrink,logr,12,133
+0.975,0.917,0.728,0.806,441,351,29,58,0.002479419793816073,B,flex+tilt traj + movement stats,extratrees,logr,12,133
+0.972,0.894,0.643,0.778,436,322,23,83,3.787227599932374e-09,B,flex+tilt traj + movement stats,svm_rbf_C10,logr,12,133
+0.993,0.95,0.781,0.844,452,373,34,35,1.0,B,flex+tilt+heading traj + stats,logreg_C1,logr,12,181
+0.989,0.956,0.756,0.867,452,370,5,9,0.4239501953125,B,flex+tilt+heading traj + stats,lda_shrink,logr,12,181
+0.986,0.911,0.735,0.778,443,348,22,54,0.0003129786008370502,B,flex+tilt+heading traj + stats,extratrees,logr,12,181
+0.986,0.928,0.682,0.822,446,341,24,64,2.3726590787439646e-05,B,flex+tilt+heading traj + stats,svm_rbf_C10,logr,12,181
+0.887,0.833,0.601,0.628,401,283,21,136,8.098371556932458e-22,B,flex+tilt trajectory,logreg_C1,delta,4,32
+0.894,0.878,0.629,0.694,411,303,26,118,3.3595938579900474e-15,B,flex+tilt trajectory,lda_shrink,delta,4,32
+0.883,0.822,0.594,0.644,398,284,27,141,8.048176348197816e-20,B,flex+tilt trajectory,extratrees,delta,4,32
+0.88,0.778,0.555,0.639,389,272,20,152,2.5682574859792453e-26,B,flex+tilt trajectory,svm_rbf_C10,delta,4,32
+0.975,0.911,0.668,0.806,440,334,30,77,6.277610296590555e-06,B,flex+tilt traj + movement stats,logreg_C1,delta,4,69
+0.975,0.933,0.731,0.839,444,358,21,42,0.011141407415305074,B,flex+tilt traj + movement stats,lda_shrink,delta,4,69
+0.975,0.928,0.724,0.794,443,348,31,65,0.0006747185703333388,B,flex+tilt traj + movement stats,extratrees,delta,4,69
+0.972,0.917,0.629,0.739,440,311,24,90,3.5862160099959136e-10,B,flex+tilt traj + movement stats,svm_rbf_C10,delta,4,69
+0.993,0.944,0.749,0.828,451,361,32,46,0.14053828626952242,B,flex+tilt+heading traj + stats,logreg_C1,delta,4,85
+0.989,0.961,0.777,0.844,453,372,16,18,0.8641662404406816,B,flex+tilt+heading traj + stats,lda_shrink,delta,4,85
+0.989,0.917,0.742,0.772,445,349,27,56,0.0019314374822250477,B,flex+tilt+heading traj + stats,extratrees,delta,4,85
+0.986,0.933,0.643,0.761,447,319,22,78,1.5905328473786136e-08,B,flex+tilt+heading traj + stats,svm_rbf_C10,delta,4,85
+0.908,0.817,0.604,0.65,404,288,23,134,2.997986145084223e-20,B,flex+tilt trajectory,logreg_C1,delta,8,64
+0.88,0.883,0.636,0.717,408,309,23,109,1.3865723932093646e-14,B,flex+tilt trajectory,lda_shrink,delta,8,64
+0.887,0.833,0.629,0.65,401,295,22,126,6.485282938356565e-19,B,flex+tilt trajectory,extratrees,delta,8,64
+0.898,0.806,0.558,0.689,399,282,20,139,4.0157731101098577e-23,B,flex+tilt trajectory,svm_rbf_C10,delta,8,64
+0.979,0.9,0.696,0.811,439,343,30,67,0.00021890976301036633,B,flex+tilt traj + movement stats,logreg_C1,delta,8,101
+0.975,0.95,0.728,0.844,447,358,20,39,0.018337087779101986,B,flex+tilt traj + movement stats,lda_shrink,delta,8,101
+0.986,0.917,0.717,0.828,444,352,28,56,0.002985323184447229,B,flex+tilt traj + movement stats,extratrees,delta,8,101
+0.965,0.917,0.636,0.767,438,318,21,83,6.6760437705023e-10,B,flex+tilt traj + movement stats,svm_rbf_C10,delta,8,101
+0.989,0.939,0.767,0.844,449,369,28,37,0.3210841356849955,B,flex+tilt+heading traj + stats,logreg_C1,delta,8,133
+0.989,0.956,0.763,0.856,452,370,6,11,0.332305908203125,B,flex+tilt+heading traj + stats,lda_shrink,delta,8,133
+0.996,0.9,0.731,0.772,444,346,25,57,0.0005347214913281793,B,flex+tilt+heading traj + stats,extratrees,delta,8,133
+0.989,0.939,0.671,0.817,449,337,20,59,1.2967077325175125e-05,B,flex+tilt+heading traj + stats,svm_rbf_C10,delta,8,133
+0.901,0.85,0.597,0.656,408,287,23,128,7.361930185727888e-19,B,flex+tilt trajectory,logreg_C1,delta,12,96
+0.894,0.883,0.622,0.728,412,307,22,108,7.969285615912287e-15,B,flex+tilt trajectory,lda_shrink,delta,12,96
+0.905,0.85,0.625,0.661,409,296,26,124,1.6591295608044e-16,B,flex+tilt trajectory,extratrees,delta,12,96
+0.908,0.822,0.562,0.656,405,277,19,137,3.1062763997368485e-23,B,flex+tilt trajectory,svm_rbf_C10,delta,12,96
+0.982,0.911,0.71,0.811,442,347,32,63,0.0019243477775263038,B,flex+tilt traj + movement stats,logreg_C1,delta,12,133
+0.972,0.95,0.735,0.839,446,359,21,38,0.036343179957053884,B,flex+tilt traj + movement stats,lda_shrink,delta,12,133
+0.972,0.911,0.735,0.811,439,354,31,61,0.002314601521425493,B,flex+tilt traj + movement stats,extratrees,delta,12,133
+0.972,0.894,0.64,0.767,436,319,24,87,1.4180922486418413e-09,B,flex+tilt traj + movement stats,svm_rbf_C10,delta,12,133
+0.986,0.95,0.77,0.85,450,371,30,35,0.6201447650813029,B,flex+tilt+heading traj + stats,logreg_C1,delta,12,181
+0.989,0.967,0.749,0.844,454,364,7,16,0.0931396484375,B,flex+tilt+heading traj + stats,lda_shrink,delta,12,181
+0.989,0.911,0.731,0.778,444,347,27,56,0.0019314374822250477,B,flex+tilt+heading traj + stats,extratrees,delta,12,181
+0.986,0.922,0.678,0.817,445,339,24,66,1.0902049191089246e-05,B,flex+tilt+heading traj + stats,svm_rbf_C10,delta,12,181
+0.905,0.844,0.633,0.667,408,299,26,118,3.3595938579900474e-15,B,flex+tilt trajectory,logreg_C1,ratio,4,32
+0.898,0.856,0.643,0.739,408,315,21,103,3.495517142189367e-14,B,flex+tilt trajectory,lda_shrink,ratio,4,32
+0.89,0.85,0.601,0.672,405,291,26,134,9.91719663165173e-19,B,flex+tilt trajectory,extratrees,ratio,4,32
+0.919,0.828,0.576,0.683,409,286,25,134,3.1942773543776986e-19,B,flex+tilt trajectory,svm_rbf_C10,ratio,4,32
+0.982,0.911,0.671,0.822,442,338,32,73,7.808423662658282e-05,B,flex+tilt traj + movement stats,logreg_C1,ratio,4,69
+0.975,0.944,0.77,0.839,446,369,24,32,0.34968195298368476,B,flex+tilt traj + movement stats,lda_shrink,ratio,4,69
+0.986,0.939,0.746,0.811,448,357,35,56,0.0354495948795191,B,flex+tilt traj + movement stats,extratrees,ratio,4,69
+0.975,0.911,0.647,0.717,440,312,27,92,1.7323422836309298e-09,B,flex+tilt traj + movement stats,svm_rbf_C10,ratio,4,69
+0.993,0.956,0.753,0.85,453,366,32,40,0.40957939592707177,B,flex+tilt+heading traj + stats,logreg_C1,ratio,4,85
+0.989,0.967,0.781,0.861,454,376,16,13,0.711071103811264,B,flex+tilt+heading traj + stats,lda_shrink,ratio,4,85
+0.993,0.911,0.799,0.783,445,367,35,46,0.2664123096713203,B,flex+tilt+heading traj + stats,extratrees,ratio,4,85
+0.986,0.939,0.678,0.761,448,329,21,65,2.1531788923465577e-06,B,flex+tilt+heading traj + stats,svm_rbf_C10,ratio,4,85
+0.908,0.822,0.618,0.667,405,295,25,127,1.2183899262321181e-17,B,flex+tilt trajectory,logreg_C1,ratio,8,64
+0.898,0.861,0.643,0.761,409,319,19,96,1.446747778667985e-13,B,flex+tilt trajectory,lda_shrink,ratio,8,64
+0.915,0.844,0.625,0.689,411,301,26,121,7.513515312204097e-16,B,flex+tilt trajectory,extratrees,ratio,8,64
+0.912,0.794,0.572,0.683,401,285,23,135,1.7517983982977945e-20,B,flex+tilt trajectory,svm_rbf_C10,ratio,8,64
+0.989,0.9,0.714,0.839,442,353,31,56,0.009673218547269866,B,flex+tilt traj + movement stats,logreg_C1,ratio,8,101
+0.975,0.95,0.753,0.861,447,368,18,26,0.2912152365458951,B,flex+tilt traj + movement stats,lda_shrink,ratio,8,101
+0.982,0.906,0.746,0.811,441,357,36,61,0.014389633007095667,B,flex+tilt traj + movement stats,extratrees,ratio,8,101
+0.979,0.9,0.65,0.772,439,323,25,82,2.9080967413009272e-08,B,flex+tilt traj + movement stats,svm_rbf_C10,ratio,8,101
+0.993,0.956,0.784,0.85,453,375,30,29,1.0,B,flex+tilt+heading traj + stats,logreg_C1,ratio,8,133
+0.989,0.95,0.77,0.878,451,376,0,0,1.0,B,flex+tilt+heading traj + stats,lda_shrink,ratio,8,133
+0.993,0.933,0.756,0.789,449,356,27,46,0.034415913668175036,B,flex+tilt+heading traj + stats,extratrees,ratio,8,133
+0.986,0.944,0.686,0.811,449,340,21,59,2.5291102564670602e-05,B,flex+tilt+heading traj + stats,svm_rbf_C10,ratio,8,133
+0.901,0.85,0.611,0.678,408,295,22,123,3.205794045474075e-18,B,flex+tilt trajectory,logreg_C1,ratio,12,96
+0.908,0.872,0.654,0.778,414,325,21,90,2.3144662509616954e-11,B,flex+tilt trajectory,lda_shrink,ratio,12,96
+0.912,0.844,0.633,0.7,410,305,26,116,9.051618305252369e-15,B,flex+tilt trajectory,extratrees,ratio,12,96
+0.919,0.794,0.572,0.678,403,284,22,133,1.4980018736787067e-20,B,flex+tilt trajectory,svm_rbf_C10,ratio,12,96
+0.989,0.906,0.724,0.822,443,353,30,53,0.015232201861994662,B,flex+tilt traj + movement stats,logreg_C1,ratio,12,133
+0.975,0.939,0.749,0.85,445,365,18,30,0.11140289106101878,B,flex+tilt traj + movement stats,lda_shrink,ratio,12,133
+0.975,0.911,0.735,0.811,440,354,30,57,0.005013598900146386,B,flex+tilt traj + movement stats,extratrees,ratio,12,133
+0.979,0.894,0.65,0.794,438,327,24,79,4.980762968257179e-08,B,flex+tilt traj + movement stats,svm_rbf_C10,ratio,12,133
+0.993,0.944,0.795,0.856,451,379,34,30,0.7079807541347641,B,flex+tilt+heading traj + stats,logreg_C1,ratio,12,181
+0.989,0.956,0.777,0.872,452,377,7,4,0.548828125,B,flex+tilt+heading traj + stats,lda_shrink,ratio,12,181
+0.993,0.922,0.756,0.783,447,355,28,50,0.016853089894602595,B,flex+tilt+heading traj + stats,extratrees,ratio,12,181
+0.986,0.933,0.693,0.828,447,345,24,59,0.00015455941078329168,B,flex+tilt+heading traj + stats,svm_rbf_C10,ratio,12,181

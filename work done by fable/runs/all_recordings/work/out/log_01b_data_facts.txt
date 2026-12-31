@@ -1,0 +1,46 @@
+463 training recordings; quantiles over the recordings:
+                  0.00    0.05    0.50    0.95    1.00
+nan              0.000   0.000   0.000   0.000   0.000
+gap_ms          10.000  10.000  10.000  10.000  11.000
+still_s          0.000   0.062   0.280   0.540   1.200
+move_s           0.780   1.100   1.560   2.140   2.960
+start_acc        0.030   0.074   0.134   0.285   4.193
+start_tilt_deg   0.490   2.012   5.338   9.383  14.853
+dip_share        0.080   0.170   0.253   0.378   0.618
+rise_share       0.000   0.000   0.000   0.020   0.160
+dip_mV           6.344   8.110  14.375  25.990  41.750
+dip_single       0.125   0.282   0.615   0.857   1.000
+dip_together     0.000   0.182   0.400   0.600   0.857
+flat_thumb       1.159   1.191   1.361   1.559   1.667
+flat_index       0.749   0.794   0.959   1.097   1.149
+flat_middle      0.735   0.762   0.926   1.060   1.116
+flat_ring        0.782   0.861   1.052   1.199   1.257
+flat_pinky       1.034   1.081   1.217   1.360   1.394
+
+start while the hand already moves (start_acc > 1.0): 3 | no still start found (still_s = 0): 5
+start more than 20 degrees from flat: 0
+
+median per person:
+          still_s  move_s  start_tilt_deg  dip_share
+person                                              
+person_1     0.32    1.58           6.285      0.270
+person_2     0.18    1.49           4.037      0.226
+
+flat-hand voltage, lowest and highest session median:
+     flat_thumb  flat_index  flat_middle  flat_ring  flat_pinky
+min        1.17        0.77         0.74       0.85        1.06
+max        1.60        1.12         1.12       1.24        1.39
+
+sgam at the start: 308 recordings with 3 in all four digits (67 %)
+digit below 3 in: {'system': 106, 'gyroscope': 32, 'accelerometer': 46, 'magnetometer': 7}
+                                                     file  still_s  move_s  start_acc  start_tilt_deg
+    recordings/deaf_1/deaf_1_person_2_20261226_150539.csv      0.0    1.50       3.28           12.46
+recordings/everyday/everyday_person_2_20261226_150751.csv      0.0    1.38       4.19           14.85
+          recordings/see/see_person_2_20261228_154405.csv      0.0    1.20       1.10            5.46
+                                                     file  still_s  start_acc  start_tilt_deg
+recordings/everyday/everyday_person_2_20261226_150751.csv     0.00       4.19           14.85
+    recordings/deaf_1/deaf_1_person_2_20261226_150539.csv     0.00       3.28           12.46
+      recordings/where/where_person_1_20261224_230243.csv     0.38       0.12           11.84
+          recordings/see/see_person_1_20261224_230145.csv     0.34       0.14           11.82
+          recordings/boy/boy_person_1_20261229_110904.csv     0.48       0.11           11.10
+  recordings/light_2/light_2_person_1_20261226_002914.csv     0.46       0.16           10.82

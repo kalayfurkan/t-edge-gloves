@@ -1,0 +1,4 @@
+word,pred,pred2,pred3,p_pred,person,calibration_id,n_dev_same_word,n_dev_same_word_same_person,in_top3
+think_ponder,boy,who,think_ponder,1.0,person_2,cal_21,2,0,True
+why,hello,why,will,1.0,person_2,cal_21,4,0,True
+you,tell,you,everyday,0.99,person_2,cal_21,4,0,True

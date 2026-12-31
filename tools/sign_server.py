@@ -12,8 +12,8 @@ Only listens on 127.0.0.1. Endpoints:
     POST /api/save  {word, name, csv, meta}  -> writes recordings/<word>/<name> (+ .json)
     POST /api/delete {word, name}            -> removes recordings/<word>/<name> (+ .json)
     POST /api/rename {word, name, new_word, new_who} -> relabels a take (CSV data untouched)
-    POST /api/classify {word, name}          -> guess for a saved take, by a model that learned every OTHER take:
-                                                the fused DTW (live_model.py), or the plain DTW if numpy / numba are missing
+    POST /api/classify {word, name}          -> guess for a saved take, by a model that learned every OTHER take of both people:
+                                                the chosen model (live_model.py), or the plain DTW if numpy / numba are missing
     POST /api/wake {on}                      -> starts / stops a Windows search for Bluetooth devices (see wake_bluetooth)
 Only the 200 signs can be saved or used as a new name (any word if words/ is missing).
 Everything else is served from web/.
@@ -54,7 +54,7 @@ _live, _live_lock = None, threading.Lock()              # None = not loaded yet,
 
 
 def live_model():
-    """The fused DTW, or False when it cannot run on this PC."""
+    """The model chosen for the 50 words, or False when it cannot run on this PC."""
     global _live
     with _live_lock:
         if _live is None:
@@ -63,10 +63,10 @@ def live_model():
                 m = lm.LiveModel(REC)
                 m.refresh()
                 _live = m
-                print(f"model: {m.name}, learned {len(m.paths)} takes of {len(m.words)} words", flush=True)
+                print(f"model: {m.name}, learned {len(m.now.paths)} takes of {len(m.now.words)} words by {' and '.join(m.now.people)}", flush=True)
             except Exception as e:
                 _live = False
-                print(f"model: plain DTW, because the fused DTW cannot run here ({e})", flush=True)
+                print(f"model: plain DTW, because the chosen model cannot run here ({e})", flush=True)
         return _live
 
 
@@ -77,6 +77,7 @@ def classify(word, name):
     if not path.is_file():
         raise FileNotFoundError(f"{word}/{name} not found")
     r = m.guess(dc.load_take(path, word=word))
+    threading.Thread(target=m.refresh, daemon=True).start()     # learns a new take after answering, while nobody waits
     r["correct"] = r["pred"] == word
     r["own_rank"] = next((i + 1 for i, x in enumerate(r["ranked"]) if x["word"] == word), None)
     r["ranked"] = r["ranked"][:5]

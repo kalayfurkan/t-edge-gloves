@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+# each run's copy of the recordings, made by tools/fable_run.py
+/runs/*/send_to_Fable/

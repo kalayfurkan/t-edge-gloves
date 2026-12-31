@@ -1,0 +1,9 @@
+disturbance,p1_new_session,p2_new_session,p1_never_seen,p2_never_seen
+none (reference),0.989,0.95,0.77,0.878
+middle finger fault: -0.06 V for 0.25 s during the sign,0.988,0.961,0.786,0.861
+middle finger fault during the still start,0.968,0.95,0.668,0.872
+heading turned by a random angle,0.989,0.95,0.77,0.878
+all flex voltages x 0.88 (battery sag),0.989,0.95,0.77,0.878
+0.6 s more stillness before the sign,0.989,0.95,0.77,0.878
+still start cut down to about 0.1 s,0.989,0.95,0.767,0.861
+last 15 % of the recording cut off (stopped early),0.929,0.856,0.739,0.794
