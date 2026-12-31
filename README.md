@@ -7,11 +7,12 @@ orientation, and a raw 125 Hz data stream from an ESP32-S3 over Bluetooth or USB
 Needs Chrome or Edge. If the ASL word browser is in `words/`, it opens too.
 
 - **Plan:** [docs/50 word target.md](<docs/50 word target.md>) — the 50-word target, method, results
-- **Results:** [docs/model ideas.md](<docs/model ideas.md>), short report: `docs/report/index.html`
+- **Models:** [models](models/README.md) — nine models, trained and tested on N new splits with one command: `python models\run.py N`
+- **Results:** [models/results/summary.md](models/results/summary.md), [docs/model ideas.md](<docs/model ideas.md>), short report: `docs/report/index.html`
 - **Hardware:** [docs/HARDWARE.md](docs/HARDWARE.md) · **Sensor tests:** [docs/FINDINGS.md](docs/FINDINGS.md)
 - **Firmware:** `firmware\flash.bat` (USB, COM6)
 - **Tools, commands, data format:** [AGENTS.md](AGENTS.md)
-- **Fable's word classifier,** made separately from the recordings alone: [work done by fable](<work done by fable/README.md>)
+- **Made separately from the recordings alone:** Fable's word classifier: [fable_work](fable_work/README.md) · Astra's models: [astra_work](astra_work/AGENTS.md)
 
-Requirements: Windows, Python 3. numpy, scipy, numba and scikit-learn for the model comparison; Arduino IDE 2 and the Adafruit
+Requirements: Windows, Python 3. numpy, scipy, numba, scikit-learn and pandas (and `g++` for Astra's two, one of them is the recorder's model) for the models; Arduino IDE 2 and the Adafruit
 BNO055 library for the firmware.

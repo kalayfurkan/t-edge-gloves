@@ -12,6 +12,8 @@ Written 22 December 2026, based on 40 takes: 10 words, Furkan 3 takes each, Fuat
 the last one recorded before midnight at the end of 30 December 2026, whoever signed it. Results and the current plan are in
 [model ideas.md](<model ideas.md>), "Next"; the stages and numbers below are from 22 December.
 
+**Update, 31 December 2026:** tests are repeated in rounds with new test takes, for nine models at once: [models/README.md](../models/README.md).
+
 ## Where we are
 
 | Situation | 10 words, measured | 50 words, projected (DTW) |

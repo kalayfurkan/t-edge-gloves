@@ -13,9 +13,10 @@ Only listens on 127.0.0.1. Endpoints:
     POST /api/delete {word, name}            -> removes recordings/<word>/<name> (+ .json)
     POST /api/rename {word, name, new_word, new_who} -> relabels a take (CSV data untouched)
     POST /api/classify {word, name}          -> guess for a saved take, by a model that learned every OTHER take of both people:
-                                                the chosen model (live_model.py), or the plain DTW if numpy / numba are missing
+                                                Astra Fuse-R (live_model.py), or the plain DTW if numpy or the compiler g++ is missing
     POST /api/wake {on}                      -> starts / stops a Windows search for Bluetooth devices (see wake_bluetooth)
 Only the 200 signs can be saved or used as a new name (any word if words/ is missing).
+After every save, rename and delete the cleaned versions of the recordings for models/ are brought up to date (see keep_cleaned).
 Everything else is served from web/.
 """
 import argparse
@@ -38,6 +39,7 @@ WORDS = ROOT / "words" / "server.py"                  # the ASL word browser, a 
 WORDS_PORT = 8000                                      # its shortlist is saved per address, so this must stay the same
 SIGNS = WORDS.parent / "data.js"                       # the 200 signs
 VIDEOS = WORDS.parent / "media" / "videos"
+CLEAN = ROOT / "models" / "system" / "clean.py"        # makes the cleaned versions of new recordings for the models
 FOLDER_OF = {"hold_2": "hold"}                         # signs whose recordings folder has another name
 WORD_RE = re.compile(r"^[\w-]{1,64}$")                 # letters (any language), digits, _ and -
 NAME_RE = re.compile(r"^[\w-]{1,64}_\d{8}_\d{6}\.(csv|json)$")
@@ -54,19 +56,19 @@ _live, _live_lock = None, threading.Lock()              # None = not loaded yet,
 
 
 def live_model():
-    """The model chosen for the 50 words, or False when it cannot run on this PC."""
+    """Astra Fuse-R, or False when it cannot run on this PC."""
     global _live
     with _live_lock:
         if _live is None:
             try:
                 import live_model as lm
-                m = lm.LiveModel(REC)
+                m = lm.LiveModel()
                 m.refresh()
                 _live = m
-                print(f"model: {m.name}, learned {len(m.now.paths)} takes of {len(m.now.words)} words by {' and '.join(m.now.people)}", flush=True)
+                print(f"model: {m.name}, learned {len(m.now.takes)} takes of {len(m.now.words)} words by {' and '.join(m.now.people)}", flush=True)
             except Exception as e:
                 _live = False
-                print(f"model: plain DTW, because the chosen model cannot run here ({e})", flush=True)
+                print(f"model: plain DTW, because Astra Fuse-R cannot run here ({e})", flush=True)
         return _live
 
 
@@ -76,7 +78,7 @@ def classify(word, name):
         return dtw_classify(word, name)
     if not path.is_file():
         raise FileNotFoundError(f"{word}/{name} not found")
-    r = m.guess(dc.load_take(path, word=word))
+    r = m.guess(path)
     threading.Thread(target=m.refresh, daemon=True).start()     # learns a new take after answering, while nobody waits
     r["correct"] = r["pred"] == word
     r["own_rank"] = next((i + 1 for i, x in enumerate(r["ranked"]) if x["word"] == word), None)
@@ -172,6 +174,22 @@ def rename_take(word, name, new_word, new_who):
     if old.parent != new.parent and not any(old.parent.iterdir()):
         old.parent.rmdir()
     return new_name
+
+
+_changed = threading.Event()                            # a recording was saved, renamed or deleted
+
+
+def keep_cleaned():
+    """Runs models/system/clean.py once at the start and after every change of the recordings. It is a program of its own with low
+    priority, so it can neither slow down nor stop the recorder. Whatever it misses, models/run.py does at its next start."""
+    quiet = {"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS} if sys.platform == "win32" else {}
+    _changed.set()
+    while _changed.wait() and CLEAN.is_file():
+        _changed.clear()
+        p = subprocess.run([sys.executable, str(CLEAN)], stdin=subprocess.DEVNULL, capture_output=True, text=True, errors="replace", **quiet)
+        said = (p.stdout + p.stderr).strip()
+        if p.returncode or ", 0 cleaned" not in said or "left out" in said:
+            print(f"for the models: {said}", flush=True)
 
 
 WAKE_S = 25                                             # seconds a search lasts unless the page stops it
@@ -292,6 +310,7 @@ class Handler(SimpleHTTPRequestHandler):
                 n = int(self.headers.get("Content-Length", "0"))
                 req = json.loads(self.rfile.read(n).decode("utf-8"))
                 new_name = rename_take(req["word"], req["name"], req["new_word"], req.get("new_who", ""))
+                _changed.set()
                 print(f"renamed {req['word']}/{req['name']} -> {req['new_word']}/{new_name}", flush=True)
                 return self._json(200, {"ok": True, "word": req["new_word"], "name": new_name})
             except Exception as e:
@@ -325,6 +344,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json(409, {"error": "file exists"})
             csv_path.write_text(req["csv"], encoding="utf-8", newline="\n")
             csv_path.with_suffix(".json").write_text(json.dumps(req.get("meta", {}), indent=2, ensure_ascii=False), encoding="utf-8")
+            _changed.set()
             print(f"saved {csv_path.relative_to(ROOT)}", flush=True)
             return self._json(200, {"ok": True, "path": str(csv_path.relative_to(ROOT))})
         except Exception as e:                          # report, never crash the server
@@ -345,6 +365,7 @@ class Handler(SimpleHTTPRequestHandler):
             csv_path.with_suffix(".json").unlink(missing_ok=True)
             if not any(csv_path.parent.iterdir()):      # last take of the word: drop the empty folder too
                 csv_path.parent.rmdir()
+            _changed.set()
             print(f"deleted {csv_path.relative_to(ROOT)}", flush=True)
             return self._json(200, {"ok": True})
         except Exception as e:
@@ -383,6 +404,7 @@ def main():
     url = f"http://127.0.0.1:{a.port}/sign_recorder.html"
     print(f"Sign recorder: {url}  (saves to {REC})  Ctrl+C to stop", flush=True)
     threading.Thread(target=live_model, daemon=True).start()    # learns the takes while the page opens
+    threading.Thread(target=keep_cleaned, daemon=True).start()
     words = None
     if not a.no_browser:
         words_url, words = (None, None) if a.no_words else start_words()
