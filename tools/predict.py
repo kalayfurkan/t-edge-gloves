@@ -3,7 +3,7 @@
     python tools\\predict.py recordings\\milk\\milk_fuat_20261229_113933.csv           -> milk
     python tools\\predict.py FILE --top 5                                            the five best words, best first
 
-Uses the recorder's model (live_model.py), trained on all recordings of both people. The .json next to the .csv is needed: it holds the calibration.
+Uses Astra Fuse-R (live_model.py), trained on all recordings of both people. The .json next to the .csv is needed: it holds the calibration.
 If the file is itself one of the learned recordings, the answer comes from a model that did not learn it. The word in the file name or folder is
 never used. Needs numpy and the C++ compiler g++."""
 import argparse

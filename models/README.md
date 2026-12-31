@@ -38,7 +38,7 @@ A round takes about 5 seconds, the very first one longer. The scores are in [res
 
 A model folder holds everything of that model: `model.py` and `notes.md`. No model uses the code of another one. The code was copied from `tools/word_lab`,
 `fable_work` and `astra_work`. Checked on two splits: all answers are the same as with the original code. The originals are not touched by a change
-here. The recorder's live guess uses `8_astra_fuse_r` and `cleaned/astra` directly (`tools/live_model.py`), so a change there changes the recorder too.
+here. `tools/predict.py` uses `8_astra_fuse_r` and `cleaned/astra` directly (`tools/live_model.py`), so a change there changes its answers too.
 
 ## Test recordings
 

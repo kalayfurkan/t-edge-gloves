@@ -12,8 +12,6 @@ Only listens on 127.0.0.1. Endpoints:
     POST /api/save  {word, name, csv, meta}  -> writes recordings/<word>/<name> (+ .json)
     POST /api/delete {word, name}            -> removes recordings/<word>/<name> (+ .json)
     POST /api/rename {word, name, new_word, new_who} -> relabels a take (CSV data untouched)
-    POST /api/classify {word, name}          -> guess for a saved take, by a model that learned every OTHER take of both people:
-                                                Astra Fuse-R (live_model.py), or the plain DTW if numpy or the compiler g++ is missing
     POST /api/wake {on}                      -> starts / stops a Windows search for Bluetooth devices (see wake_bluetooth)
 Only the 200 signs can be saved or used as a new name (any word if words/ is missing).
 After every save, rename and delete the cleaned versions of the recordings for models/ are brought up to date (see keep_cleaned).
@@ -43,78 +41,6 @@ CLEAN = ROOT / "models" / "system" / "clean.py"        # makes the cleaned versi
 FOLDER_OF = {"hold_2": "hold"}                         # signs whose recordings folder has another name
 WORD_RE = re.compile(r"^[\w-]{1,64}$")                 # letters (any language), digits, _ and -
 NAME_RE = re.compile(r"^[\w-]{1,64}_\d{8}_\d{6}\.(csv|json)$")
-
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import dtw_core as dc  # noqa: E402
-
-DTW_CFG = dc.Config()
-_dtw_lock = threading.Lock()
-_takes = {}                                            # path -> (mtime, Take); features stay cached per take
-
-
-_live, _live_lock = None, threading.Lock()              # None = not loaded yet, False = not possible here
-
-
-def live_model():
-    """Astra Fuse-R, or False when it cannot run on this PC."""
-    global _live
-    with _live_lock:
-        if _live is None:
-            try:
-                import live_model as lm
-                m = lm.LiveModel()
-                m.refresh()
-                _live = m
-                print(f"model: {m.name}, learned {len(m.now.takes)} takes of {len(m.now.words)} words by {' and '.join(m.now.people)}", flush=True)
-            except Exception as e:
-                _live = False
-                print(f"model: plain DTW, because Astra Fuse-R cannot run here ({e})", flush=True)
-        return _live
-
-
-def classify(word, name):
-    path, m = REC / word / name, live_model()
-    if not m:
-        return dtw_classify(word, name)
-    if not path.is_file():
-        raise FileNotFoundError(f"{word}/{name} not found")
-    r = m.guess(path)
-    threading.Thread(target=m.refresh, daemon=True).start()     # learns a new take after answering, while nobody waits
-    r["correct"] = r["pred"] == word
-    r["own_rank"] = next((i + 1 for i, x in enumerate(r["ranked"]) if x["word"] == word), None)
-    r["ranked"] = r["ranked"][:5]
-    return r
-
-
-def dtw_classify(word, name):
-    """The saved take recordings/<word>/<name> against every other take (the same as a held-out test)."""
-    with _dtw_lock:
-        files = sorted(REC.glob("*/*.csv"))
-        live, skipped = {}, []
-        for f in files:
-            key, mt = str(f.resolve()), f.stat().st_mtime
-            if key in _takes and _takes[key][0] == mt:
-                live[key] = _takes[key]
-                continue
-            try:
-                live[key] = (mt, dc.load_take(f, word=f.parent.name))
-            except Exception as e:                      # e.g. no calibration in the .json
-                skipped.append(f"{f.name}: {e}")
-        _takes.clear(); _takes.update(live)
-        qkey = str((REC / word / name).resolve())
-        if qkey not in _takes:
-            raise FileNotFoundError(f"{word}/{name} not found or not readable")
-        query = _takes[qkey][1]
-        templates = [tk for k, (_, tk) in _takes.items() if k != qkey]
-        if not templates:
-            raise ValueError("no other takes to compare with")
-        ranked, margin = dc.classify(query, templates, DTW_CFG)
-        own_rank = next((i + 1 for i, (w, _, _) in enumerate(ranked) if w == word), None)
-        return {"model": "DTW", "pred": ranked[0][0], "correct": ranked[0][0] == word, "margin": margin if margin != dc.INF else None,
-                "own_rank": own_rank, "ranked": [{"word": w, "score": round(sc, 4), "template": n} for w, sc, n in ranked[:5]],
-                "templates": len(templates), "words": len({t.word for t in templates}), "skipped": skipped,
-                "config": DTW_CFG.describe()}
-
 
 _signs = (None, None)                                   # (time of the file, signs)
 
@@ -315,19 +241,6 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json(200, {"ok": True, "word": req["new_word"], "name": new_name})
             except Exception as e:
                 return self._json(500, {"error": str(e)})
-        if path == "/api/classify":
-            try:
-                n = int(self.headers.get("Content-Length", "0"))
-                req = json.loads(self.rfile.read(n).decode("utf-8"))
-                word, name = req["word"], req["name"]
-                if not WORD_RE.match(word) or not NAME_RE.match(name) or not name.endswith(".csv"):
-                    return self._json(400, {"error": "bad word or file name"})
-                r = classify(word, name)
-                print(f"{r['model']} {word}/{name}: {r['pred']} ({'ok' if r['correct'] else 'MISS'}"
-                      f"{', margin %.2fx' % r['margin'] if r['margin'] else ''})", flush=True)
-                return self._json(200, r)
-            except Exception as e:
-                return self._json(500, {"error": str(e)})
         if path != "/api/save":
             return self._json(404, {"error": "not found"})
         try:
@@ -403,7 +316,6 @@ def main():
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
     url = f"http://127.0.0.1:{a.port}/sign_recorder.html"
     print(f"Sign recorder: {url}  (saves to {REC})  Ctrl+C to stop", flush=True)
-    threading.Thread(target=live_model, daemon=True).start()    # learns the takes while the page opens
     threading.Thread(target=keep_cleaned, daemon=True).start()
     words = None
     if not a.no_browser:

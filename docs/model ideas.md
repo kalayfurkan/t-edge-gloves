@@ -474,9 +474,7 @@ correct it. The open/fist calibration could become a backup.
 
 **Direction:** the 50 words of Fuat and Furkan. CNNs are set aside for now (Fuat, 25 December).
 
-1. **Try it live.** The recorder uses Astra Fuse-R since 31 December (`tools/live_model.py`), trained on all takes of Fuat and Furkan, only for showing it live. It never counts
-   for reports or decisions. Still missing: show the closest existing word when a new word is recorded and warn below 2.5×, and "not one of my
-   words" (the model gives a number for it, the page does not use it).
+1. **No guessing in the recorder (Fuat, 31 December).** The recorder page only records; the live guess was removed. One recording can still be named with `tools/predict.py`.
 2. **Repeated tests (Fuat, 31 December):** `python models\run.py N`. In every round each word has one test take that was never a test before, all other takes are training,
    and all nine models get the same lists. Round 1 is the split of 30 December (each word's last take before midnight). Settings are never changed because of a test
    result. A later model (a CNN, say) is a new folder in `models/`; it then also runs on the old rounds. Still to discuss: the settings were tuned on takes that are

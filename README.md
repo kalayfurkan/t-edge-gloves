@@ -14,5 +14,5 @@ Needs Chrome or Edge. If the ASL word browser is in `words/`, it opens too.
 - **Tools, commands, data format:** [AGENTS.md](AGENTS.md)
 - **Made separately from the recordings alone:** Fable's word classifier: [fable_work](fable_work/README.md) · Astra's models: [astra_work](astra_work/AGENTS.md)
 
-Requirements: Windows, Python 3. numpy, scipy, numba, scikit-learn and pandas (and `g++` for Astra's two, one of them is the recorder's model) for the models; Arduino IDE 2 and the Adafruit
+Requirements: Windows, Python 3. numpy, scipy, numba, scikit-learn and pandas (and `g++` for Astra's two, one of them is the model of `tools/predict.py`) for the models; Arduino IDE 2 and the Adafruit
 BNO055 library for the firmware.

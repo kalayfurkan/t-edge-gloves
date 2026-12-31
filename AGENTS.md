@@ -34,19 +34,17 @@ Hardware: [docs/HARDWARE.md](docs/HARDWARE.md). Sensor tests: [docs/FINDINGS.md]
 - **The split was made twice.** After a first test (kept in `results_50/first_test/`) Fuat corrected two takes: a *water* saved as *tomorrow*, and a *yes* without a flat
   start, deleted. Then everything was split, trained and tested again. `compare.json`, `tune_*.json` and `old_ideas.json` are experiments on the first split's 464 training takes;
   the extra mix got its settings there, when today's test takes of *tomorrow* and *yes* were still among them. Starting `compare.py` or `tune.py` now replaces these files (about an hour).
-- **The recorder page guesses with Astra Fuse-R** (Fuat, 31 December; `tools/live_model.py`, which uses `models/8_astra_fuse_r` where it is), trained on all takes of both people,
-  **test takes included**, only to show it live. The page does not reject yet, it always names a word. It never counts for reports. A saved take is guessed by a model that learned
-  all the others (about 1 s). Needs `g++`; without it the page uses the plain DTW. Checked without the glove, not yet tried live.
-- **One recording to its word:** `python tools\predict.py FILE.csv`.
+- **The recorder page does not guess words** (Fuat, 31 December: feature removed). It only records, replays, renames and deletes. Do not add it back unless asked.
+- **One recording to its word:** `python tools\predict.py FILE.csv` (model: `tools/live_model.py`, trained on all takes, test takes included; never counts for reports).
 - **Weak points:** *hot* / *dont_like*, *best* / *better*, untaught words (every model lets in at least 14 of 50), a new person and a new day (extra mix, training takes: 13% and 4.4% mistakes).
 - Short report: `docs/report/index.html` (50 words; before: `31-words.html`, `20-words.html` in the same folder). Details: `docs/model ideas.md`.
 - **Finger speed as input** (Fuat's idea): no gain on 50 words either; kept on the to-do list for when a CNN is trained (not now).
 - **Direction:** the 50 words. CNNs are set aside for now (Fuat, 25 December).
-- **Next** (details: `docs/model ideas.md`, "Next"; read it before recording or testing more): try it live; agree on clearer forms of *best* and
-  *better*; "not one of my words" and a "too close to another word" warning in the recorder; a third person.
+- **Next** (details: `docs/model ideas.md`, "Next"; read it before recording or testing more): agree on clearer forms of *best* and
+  *better*; a third person.
 - **New on 31 December, not yet tried with the glove:** the hand on the recorder page follows faster (fingers about 70 ms behind instead of 118, turning about 18 instead of 54,
-  measured with recordings replayed as Bluetooth sends them). It has its own filter (`HAND` in the page) and moves on between two Bluetooth packets; this is only for the screen, calibration,
-  recordings and guesses still use the 170 ms median. Both pages can count the recordings of Fuat, Furkan or both; the recorder's words can be sorted.
+  measured with recordings replayed as Bluetooth sends them). It has its own filter (`HAND` in the page) and moves on between two Bluetooth packets; this is only for the screen; calibration
+  and recordings still use the 170 ms median. Both pages can count the recordings of Fuat, Furkan or both; the recorder's words can be sorted.
 - **New on 25 December, not yet tried with the glove:** Connect Bluetooth wakes the PC's Bluetooth; the recorder also starts the word browser.
 
 ## Working rules
@@ -85,9 +83,9 @@ Start recorder.bat          double-click: starts tools/sign_server.py and the wo
 models/                     nine models, one folder each, and run.py: split, train, test and log, N times. Guide: models/README.md
 models/cleaned/             the four clean-ups and the cleaned recordings (saved.npz, made by themselves, not in git)
 models/results/             the log: summary.md, answers.csv, one folder per round, test_history.csv (which takes were a test already; do not edit)
-tools/sign_server.py        opens the recorder page, writes to recordings/, returns the guess, keeps the cleaned recordings of models/ up to date
-tools/live_model.py         the recorder's model: Astra Fuse-R from models/, trained on all takes of both people, for live use only (needs numpy and g++; without them the plain DTW)
-tools/predict.py            one recording file -> prints the predicted word (the recorder's model)
+tools/sign_server.py        opens the recorder page, writes to recordings/, keeps the cleaned recordings of models/ up to date
+tools/live_model.py         the model behind predict.py: Astra Fuse-R from models/, trained on all takes of both people, never for reports (needs numpy and g++)
+tools/predict.py            one recording file -> prints the predicted word (live_model.py)
 tools/dtw_core.py           DTW model: features, trimming, DTW, templates; pure Python
 tools/dtw_sign.py           DTW tests: eval, test, templates, split, compare, search, classify
 tools/model_lab.py          DTW / convolution / style translator comparison (needs numpy + scikit-learn)

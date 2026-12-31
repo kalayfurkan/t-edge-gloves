@@ -1,7 +1,7 @@
-"""The model behind the recorder page and predict.py: Astra Fuse-R (models/8_astra_fuse_r), trained on ALL takes of both people, test takes included.
+"""The model behind predict.py: Astra Fuse-R (models/8_astra_fuse_r), trained on ALL takes of both people, test takes included.
 
 For live use only. The results to quote are in models/results/summary.md, where a test take was never trained on; the scores of this model on saved
-takes are not test results. Fuat chose it for the recorder on 31 December 2026; this is no choice for the report. The model and its clean-up are used
+takes are not test results. Fuat chose it on 31 December 2026; this is no choice for the report. The model and its clean-up are used
 where they are, not copied. The model is not told who is signing.
 
   LiveModel().guess(file)   file: a .csv of the recorder with its .json next to it. If it is one of the saved takes, the answer comes from a model that
