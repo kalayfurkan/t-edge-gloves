@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+# generated / runtime files
+firmware/flash_log.txt
+# Local Phase 1 trial logs and regenerated tables
+/build/phase1/
+/build/phase2/
+/build/phase3/
+# the ASL word browser: its own git repository (github.com/FuatKarakaya/ASL-Sign-Browser)
+/words/

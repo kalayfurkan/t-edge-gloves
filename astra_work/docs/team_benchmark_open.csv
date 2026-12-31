@@ -1,0 +1,13 @@
+split,protocol,model,target,unknown,known,unsupported,false_accepts,twin,kept,identified,far,retention,id_kept,far95
+disjoint,pool,DBA-Scale + Joint,all,50,200,0,22,9,194,191,44.0,97.0,95.5,15.8
+disjoint,pool,DBA-Scale + Joint,fuat,30,120,0,18,6,118,118,60.0,98.33333333333333,98.33333333333333,12.8333
+disjoint,pool,Fuse-R int16 + Relative16,all,50,200,0,25,9,198,195,50.0,99.0,97.5,14.3
+disjoint,pool,Fuse-R int16 + Relative16,fuat,30,120,0,19,5,120,120,63.333333333333336,100.0,100.0,13.3333
+disjoint,own,DBA-Scale + Joint,all,50,196,4,6,3,170,170,12.0,86.73469387755102,86.73469387755102,19.7
+disjoint,own,DBA-Scale + Joint,fuat,30,120,0,4,2,107,107,13.333333333333334,89.16666666666667,89.16666666666667,19.0
+disjoint,own,Fuse-R int16 + Relative16,all,50,196,4,27,10,196,193,54.0,100.0,98.46938775510205,14.8
+disjoint,own,Fuse-R int16 + Relative16,fuat,30,120,0,15,6,120,120,50.0,100.0,100.0,8.1667
+disjoint,pool,DBA-Scale + Joint,furkan,20,80,0,4,3,76,73,20.0,95.0,91.25,20.25
+disjoint,pool,Fuse-R int16 + Relative16,furkan,20,80,0,6,4,78,75,30.0,97.5,93.75,15.75
+disjoint,own,DBA-Scale + Joint,furkan,20,76,4,2,1,63,63,10.0,82.89473684210526,82.89473684210526,20.75
+disjoint,own,Fuse-R int16 + Relative16,furkan,20,76,4,12,4,76,73,60.0,100.0,96.05263157894737,24.75

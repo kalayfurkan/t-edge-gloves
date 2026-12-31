@@ -1,0 +1,43 @@
+split,protocol,model,target,correct,n,accuracy,shared,eligible_n,eligible_correct
+literal,pooled,DBA-Scale + Joint,all,49,50,98.0,44,50,49
+literal,pooled,DBA-Scale + Joint,fuat,29,30,96.66666666666667,24,30,29
+literal,pooled,Fuse-R int16 + Relative16,all,50,50,100.0,44,50,50
+literal,pooled,Fuse-R int16 + Relative16,fuat,30,30,100.0,24,30,30
+literal,same,DBA-Scale + Joint,all,48,50,96.0,44,50,48
+literal,same,DBA-Scale + Joint,fuat,29,30,96.66666666666667,24,30,29
+literal,same,Fuse-R int16 + Relative16,all,48,50,96.0,44,50,48
+literal,same,Fuse-R int16 + Relative16,fuat,30,30,100.0,24,30,30
+disjoint,pooled,DBA-Scale + Joint,all,48,50,96.0,0,50,48
+disjoint,pooled,DBA-Scale + Joint,fuat,29,30,96.66666666666667,0,30,29
+disjoint,pooled,Fuse-R int16 + Relative16,all,49,50,98.0,0,50,49
+disjoint,pooled,Fuse-R int16 + Relative16,fuat,30,30,100.0,0,30,30
+disjoint,same,DBA-Scale + Joint,all,47,50,94.0,0,50,47
+disjoint,same,DBA-Scale + Joint,fuat,29,30,96.66666666666667,0,30,29
+disjoint,same,Fuse-R int16 + Relative16,all,48,50,96.0,0,50,48
+disjoint,same,Fuse-R int16 + Relative16,fuat,30,30,100.0,0,30,30
+disjoint,cross0,DBA-Scale + Joint,all,42,50,84.0,0,50,42
+disjoint,cross0,DBA-Scale + Joint,fuat,24,30,80.0,0,30,24
+disjoint,cross0,Fuse-R int16 + Relative16,all,43,50,86.0,0,50,43
+disjoint,cross0,Fuse-R int16 + Relative16,fuat,25,30,83.33333333333333,0,30,25
+disjoint,cross1,DBA-Scale + Joint,all,45,50,90.0,0,50,45
+disjoint,cross1,DBA-Scale + Joint,fuat,29,30,96.66666666666667,0,30,29
+disjoint,cross1,Fuse-R int16 + Relative16,all,46,50,92.0,0,50,46
+disjoint,cross1,Fuse-R int16 + Relative16,fuat,30,30,100.0,0,30,30
+disjoint,cross2,DBA-Scale + Joint,all,47,50,94.0,0,48,45
+disjoint,cross2,DBA-Scale + Joint,fuat,29,30,96.66666666666667,0,30,29
+disjoint,cross2,Fuse-R int16 + Relative16,all,50,50,100.0,0,48,48
+disjoint,cross2,Fuse-R int16 + Relative16,fuat,30,30,100.0,0,30,30
+literal,pooled,DBA-Scale + Joint,furkan,20,20,100.0,20,20,20
+literal,pooled,Fuse-R int16 + Relative16,furkan,20,20,100.0,20,20,20
+literal,same,DBA-Scale + Joint,furkan,19,20,95.0,20,20,19
+literal,same,Fuse-R int16 + Relative16,furkan,18,20,90.0,20,20,18
+disjoint,pooled,DBA-Scale + Joint,furkan,19,20,95.0,0,20,19
+disjoint,pooled,Fuse-R int16 + Relative16,furkan,19,20,95.0,0,20,19
+disjoint,same,DBA-Scale + Joint,furkan,18,20,90.0,0,20,18
+disjoint,same,Fuse-R int16 + Relative16,furkan,18,20,90.0,0,20,18
+disjoint,cross0,DBA-Scale + Joint,furkan,18,20,90.0,0,20,18
+disjoint,cross0,Fuse-R int16 + Relative16,furkan,18,20,90.0,0,20,18
+disjoint,cross1,DBA-Scale + Joint,furkan,16,20,80.0,0,20,16
+disjoint,cross1,Fuse-R int16 + Relative16,furkan,16,20,80.0,0,20,16
+disjoint,cross2,DBA-Scale + Joint,furkan,18,20,90.0,0,18,16
+disjoint,cross2,Fuse-R int16 + Relative16,furkan,20,20,100.0,0,18,18

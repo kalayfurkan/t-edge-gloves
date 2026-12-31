@@ -1,0 +1,51 @@
+benchmark,target,model,protocol,n,correct,accuracy,paired_n,paired_correct,exact_n,exact_correct,exact_accuracy
+A,all,DBA-Scale + Joint,same,80,77,96.25,79,76,80,77,96.25
+A,fuat,DBA-Scale + Joint,same,31,31,100.0,31,31,31,31,100.0
+B,all,DBA-Scale + Joint,same,86,78,90.6977,76,70,86,78,90.6977
+B,fuat,DBA-Scale + Joint,same,86,78,90.6977,76,70,86,78,90.6977
+A,all,Fuse-R int16 + Relative16,same,80,79,98.75,79,78,80,79,98.75
+A,fuat,Fuse-R int16 + Relative16,same,31,31,100.0,31,31,31,31,100.0
+B,all,Fuse-R int16 + Relative16,same,86,81,94.186,76,73,86,81,94.186
+B,fuat,Fuse-R int16 + Relative16,same,86,81,94.186,76,73,86,81,94.186
+A,all,DBA-Scale + Joint,pooled,80,77,96.25,79,76,80,77,96.25
+A,fuat,DBA-Scale + Joint,pooled,31,31,100.0,31,31,31,31,100.0
+B,all,DBA-Scale + Joint,pooled,86,78,90.6977,76,71,86,78,90.6977
+B,fuat,DBA-Scale + Joint,pooled,86,78,90.6977,76,71,86,78,90.6977
+A,all,Fuse-R int16 + Relative16,pooled,80,79,98.75,79,78,80,79,98.75
+A,fuat,Fuse-R int16 + Relative16,pooled,31,31,100.0,31,31,31,31,100.0
+B,all,Fuse-R int16 + Relative16,pooled,86,83,96.5116,76,74,86,83,96.5116
+B,fuat,Fuse-R int16 + Relative16,pooled,86,83,96.5116,76,74,86,83,96.5116
+A,all,DBA-Scale + Joint,cross0,80,64,80.0,79,63,80,64,80.0
+A,fuat,DBA-Scale + Joint,cross0,31,26,83.871,31,26,31,26,83.871
+B,all,DBA-Scale + Joint,cross0,86,57,66.2791,76,54,86,57,66.2791
+B,fuat,DBA-Scale + Joint,cross0,86,57,66.2791,76,54,86,57,66.2791
+A,all,Fuse-R int16 + Relative16,cross0,80,67,83.75,79,66,80,67,83.75
+A,fuat,Fuse-R int16 + Relative16,cross0,31,29,93.5484,31,29,31,29,93.5484
+B,all,Fuse-R int16 + Relative16,cross0,86,64,74.4186,76,62,86,64,74.4186
+B,fuat,Fuse-R int16 + Relative16,cross0,86,64,74.4186,76,62,86,64,74.4186
+A,all,DBA-Scale + Joint,cross1,80,71,88.75,79,70,80,71,88.75
+A,fuat,DBA-Scale + Joint,cross1,31,29,93.5484,31,29,31,29,93.5484
+B,all,DBA-Scale + Joint,cross1,86,78,90.6977,76,71,86,78,90.6977
+B,fuat,DBA-Scale + Joint,cross1,86,78,90.6977,76,71,86,78,90.6977
+A,all,Fuse-R int16 + Relative16,cross1,80,76,95.0,79,75,80,76,95.0
+A,fuat,Fuse-R int16 + Relative16,cross1,31,31,100.0,31,31,31,31,100.0
+B,all,Fuse-R int16 + Relative16,cross1,86,84,97.6744,76,74,86,84,97.6744
+B,fuat,Fuse-R int16 + Relative16,cross1,86,84,97.6744,76,74,86,84,97.6744
+A,all,DBA-Scale + Joint,cross2,80,75,93.75,79,74,79,74,93.6709
+A,fuat,DBA-Scale + Joint,cross2,31,31,100.0,31,31,31,31,100.0
+B,all,DBA-Scale + Joint,cross2,86,75,87.2093,76,72,76,72,94.7368
+B,fuat,DBA-Scale + Joint,cross2,86,75,87.2093,76,72,76,72,94.7368
+A,all,Fuse-R int16 + Relative16,cross2,80,78,97.5,79,77,79,77,97.4684
+A,fuat,Fuse-R int16 + Relative16,cross2,31,31,100.0,31,31,31,31,100.0
+B,all,Fuse-R int16 + Relative16,cross2,86,76,88.3721,76,75,76,75,98.6842
+B,fuat,Fuse-R int16 + Relative16,cross2,86,76,88.3721,76,75,76,75,98.6842
+A,furkan,DBA-Scale + Joint,same,49,46,93.8776,48,45,49,46,93.8776
+A,furkan,Fuse-R int16 + Relative16,same,49,48,97.9592,48,47,49,48,97.9592
+A,furkan,DBA-Scale + Joint,pooled,49,46,93.8776,48,45,49,46,93.8776
+A,furkan,Fuse-R int16 + Relative16,pooled,49,48,97.9592,48,47,49,48,97.9592
+A,furkan,DBA-Scale + Joint,cross0,49,38,77.551,48,37,49,38,77.551
+A,furkan,Fuse-R int16 + Relative16,cross0,49,38,77.551,48,37,49,38,77.551
+A,furkan,DBA-Scale + Joint,cross1,49,42,85.7143,48,41,49,42,85.7143
+A,furkan,Fuse-R int16 + Relative16,cross1,49,45,91.8367,48,44,49,45,91.8367
+A,furkan,DBA-Scale + Joint,cross2,49,44,89.7959,48,43,48,43,89.5833
+A,furkan,Fuse-R int16 + Relative16,cross2,49,47,95.9184,48,46,48,46,95.8333

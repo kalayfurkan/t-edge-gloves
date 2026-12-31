@@ -2,5 +2,6 @@ __pycache__/
 *.pyc
 # generated / runtime files
 firmware/flash_log.txt
+astra_work/build/
 # the ASL word browser: its own git repository (github.com/FuatKarakaya/ASL-Sign-Browser)
 /words/

@@ -1,0 +1,129 @@
+benchmark,target,model,protocol,truth,pred,n
+A,all,DBA-Scale + Joint,same,better,best,1
+A,all,DBA-Scale + Joint,same,point_index,deaf_1,1
+A,all,DBA-Scale + Joint,same,think_ponder,water,1
+B,all,DBA-Scale + Joint,same,always,something,2
+B,all,DBA-Scale + Joint,same,tell,one,2
+B,all,DBA-Scale + Joint,same,let_me_see,see,1
+B,all,DBA-Scale + Joint,same,tell,three,1
+B,all,DBA-Scale + Joint,same,three,eat_1,1
+B,all,DBA-Scale + Joint,same,tomorrow,water,1
+A,all,Fuse-R int16 + Relative16,same,point_index,deaf_1,1
+B,all,Fuse-R int16 + Relative16,same,always,something,2
+B,all,Fuse-R int16 + Relative16,same,tell,one,2
+B,all,Fuse-R int16 + Relative16,same,tomorrow,water,1
+A,all,DBA-Scale + Joint,pooled,better,best,1
+A,all,DBA-Scale + Joint,pooled,point_index,deaf_1,1
+A,all,DBA-Scale + Joint,pooled,understand,should,1
+B,all,DBA-Scale + Joint,pooled,always,something,3
+B,all,DBA-Scale + Joint,pooled,tell,one,2
+B,all,DBA-Scale + Joint,pooled,let_me_see,see,1
+B,all,DBA-Scale + Joint,pooled,three,eat_1,1
+B,all,DBA-Scale + Joint,pooled,tomorrow,water,1
+A,all,Fuse-R int16 + Relative16,pooled,point_index,deaf_1,1
+B,all,Fuse-R int16 + Relative16,pooled,always,one,1
+B,all,Fuse-R int16 + Relative16,pooled,tomorrow,water,1
+B,all,Fuse-R int16 + Relative16,pooled,wrong_1,light_2,1
+A,all,DBA-Scale + Joint,cross0,I_love_you,where,1
+A,all,DBA-Scale + Joint,cross0,better,best,1
+A,all,DBA-Scale + Joint,cross0,everyday,who,1
+A,all,DBA-Scale + Joint,cross0,hold,money_2,1
+A,all,DBA-Scale + Joint,cross0,soon_1,friday,1
+A,all,DBA-Scale + Joint,cross0,always,one,1
+A,all,DBA-Scale + Joint,cross0,best,better,1
+A,all,DBA-Scale + Joint,cross0,eat_1,wrong_1,1
+A,all,DBA-Scale + Joint,cross0,money_2,dog,1
+A,all,DBA-Scale + Joint,cross0,must,should,1
+A,all,DBA-Scale + Joint,cross0,something,eat_1,1
+A,all,DBA-Scale + Joint,cross0,think_ponder,water,1
+A,all,DBA-Scale + Joint,cross0,three,let_me_see,1
+A,all,DBA-Scale + Joint,cross0,tomorrow,deaf_1,1
+A,all,DBA-Scale + Joint,cross0,understand,should,1
+A,all,DBA-Scale + Joint,cross0,why,hello,1
+B,all,DBA-Scale + Joint,cross0,eat_1,money_2,4
+B,all,DBA-Scale + Joint,cross0,something,always,4
+B,all,DBA-Scale + Joint,cross0,best,better,3
+B,all,DBA-Scale + Joint,cross0,money_2,who,2
+B,all,DBA-Scale + Joint,cross0,please,my,2
+B,all,DBA-Scale + Joint,cross0,I_love_you,where,1
+B,all,DBA-Scale + Joint,cross0,always,who,1
+B,all,DBA-Scale + Joint,cross0,always,understand,1
+B,all,DBA-Scale + Joint,cross0,best,milk,1
+B,all,DBA-Scale + Joint,cross0,boy,who,1
+B,all,DBA-Scale + Joint,cross0,boy,think_ponder,1
+B,all,DBA-Scale + Joint,cross0,dont_like,hot,1
+B,all,DBA-Scale + Joint,cross0,point_index,one,1
+B,all,DBA-Scale + Joint,cross0,should,who,1
+B,all,DBA-Scale + Joint,cross0,something,understand,1
+B,all,DBA-Scale + Joint,cross0,tell,one,1
+B,all,DBA-Scale + Joint,cross0,think_ponder,who,1
+B,all,DBA-Scale + Joint,cross0,tomorrow,water,1
+B,all,DBA-Scale + Joint,cross0,we,eat_1,1
+A,all,Fuse-R int16 + Relative16,cross0,hold,money_2,1
+A,all,Fuse-R int16 + Relative16,cross0,soon_1,thank_you,1
+A,all,Fuse-R int16 + Relative16,cross0,always,one,1
+A,all,Fuse-R int16 + Relative16,cross0,best,better,1
+A,all,Fuse-R int16 + Relative16,cross0,eat_1,one,1
+A,all,Fuse-R int16 + Relative16,cross0,money_2,dog,1
+A,all,Fuse-R int16 + Relative16,cross0,must,point_index,1
+A,all,Fuse-R int16 + Relative16,cross0,point_index,deaf_1,1
+A,all,Fuse-R int16 + Relative16,cross0,something,light_2,1
+A,all,Fuse-R int16 + Relative16,cross0,three,let_me_see,1
+A,all,Fuse-R int16 + Relative16,cross0,tomorrow,deaf_1,1
+A,all,Fuse-R int16 + Relative16,cross0,understand,should,1
+A,all,Fuse-R int16 + Relative16,cross0,why,hello,1
+B,all,Fuse-R int16 + Relative16,cross0,best,better,3
+B,all,Fuse-R int16 + Relative16,cross0,eat_1,money_2,3
+B,all,Fuse-R int16 + Relative16,cross0,something,always,3
+B,all,Fuse-R int16 + Relative16,cross0,money_2,who,2
+B,all,Fuse-R int16 + Relative16,cross0,something,one,2
+B,all,Fuse-R int16 + Relative16,cross0,I_love_you,where,1
+B,all,Fuse-R int16 + Relative16,cross0,always,everyday,1
+B,all,Fuse-R int16 + Relative16,cross0,always,who,1
+B,all,Fuse-R int16 + Relative16,cross0,always,one,1
+B,all,Fuse-R int16 + Relative16,cross0,eat_1,one,1
+B,all,Fuse-R int16 + Relative16,cross0,should,who,1
+B,all,Fuse-R int16 + Relative16,cross0,should,toothbrush-ca,1
+B,all,Fuse-R int16 + Relative16,cross0,think_ponder,who,1
+B,all,Fuse-R int16 + Relative16,cross0,tomorrow,water,1
+A,all,DBA-Scale + Joint,cross1,light_2,one,1
+A,all,DBA-Scale + Joint,cross1,tomorrow,will,1
+A,all,DBA-Scale + Joint,cross1,better,best,1
+A,all,DBA-Scale + Joint,cross1,eat_1,three,1
+A,all,DBA-Scale + Joint,cross1,something,always,1
+A,all,DBA-Scale + Joint,cross1,think_ponder,water,1
+A,all,DBA-Scale + Joint,cross1,three,let_me_see,1
+A,all,DBA-Scale + Joint,cross1,tomorrow,deaf_1,1
+A,all,DBA-Scale + Joint,cross1,understand,should,1
+B,all,DBA-Scale + Joint,cross1,always,something,3
+B,all,DBA-Scale + Joint,cross1,best,better,2
+B,all,DBA-Scale + Joint,cross1,tell,one,1
+B,all,DBA-Scale + Joint,cross1,three,eat_1,1
+B,all,DBA-Scale + Joint,cross1,tomorrow,water,1
+A,all,Fuse-R int16 + Relative16,cross1,better,best,1
+A,all,Fuse-R int16 + Relative16,cross1,eat_1,one,1
+A,all,Fuse-R int16 + Relative16,cross1,point_index,deaf_1,1
+A,all,Fuse-R int16 + Relative16,cross1,something,always,1
+B,all,Fuse-R int16 + Relative16,cross1,best,better,1
+B,all,Fuse-R int16 + Relative16,cross1,tomorrow,water,1
+A,all,DBA-Scale + Joint,cross2,better,best,1
+A,all,DBA-Scale + Joint,cross2,point_index,deaf_1,1
+A,all,DBA-Scale + Joint,cross2,something,always,1
+A,all,DBA-Scale + Joint,cross2,think_ponder,water,1
+A,all,DBA-Scale + Joint,cross2,understand,should,1
+B,all,DBA-Scale + Joint,cross2,always,think_ponder,2
+B,all,DBA-Scale + Joint,cross2,something,one,2
+B,all,DBA-Scale + Joint,cross2,something,always,2
+B,all,DBA-Scale + Joint,cross2,tell,one,2
+B,all,DBA-Scale + Joint,cross2,something,hold,1
+B,all,DBA-Scale + Joint,cross2,three,eat_1,1
+B,all,DBA-Scale + Joint,cross2,tomorrow,water,1
+A,all,Fuse-R int16 + Relative16,cross2,better,best,1
+A,all,Fuse-R int16 + Relative16,cross2,point_index,deaf_1,1
+B,all,Fuse-R int16 + Relative16,cross2,something,hold,3
+B,all,Fuse-R int16 + Relative16,cross2,always,everyday,2
+B,all,Fuse-R int16 + Relative16,cross2,always,friday,1
+B,all,Fuse-R int16 + Relative16,cross2,always,one,1
+B,all,Fuse-R int16 + Relative16,cross2,something,friday,1
+B,all,Fuse-R int16 + Relative16,cross2,something,one,1
+B,all,Fuse-R int16 + Relative16,cross2,tomorrow,water,1

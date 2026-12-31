@@ -1,0 +1,30 @@
+{
+  "name": "DBA-Scale + Joint",
+  "phase": "1B",
+  "status": "frozen",
+  "length": 32,
+  "soft": true,
+  "affine": true,
+  "dba_passes": 5,
+  "yaw_only": false,
+  "finger_trim": false,
+  "radius": 4,
+  "cutoff": "ceil(0.95 * n), one-based, taught calibration only",
+  "folds": 647,
+  "folds_sha256": "d3d88884b5ef8dda9b7aa6ebb79dfcd5d255631c22afdf12c76cd98a405b5329",
+  "files": {
+    "docs/phase1_split.csv": "38e2148b5c4df29e3b627f4e77dfbfc8c1d194ce6d663a7a99a9c9ff1a9d07a0",
+    "docs/phase1_metrics.csv": "9d258e35518830a410a5c318f435848c726461d81635fb6a71fc8d3d8b04eda3",
+    "docs/phase1b_open.csv": "ec515acf46685796b8204cdf5d933de6056aeb77ed7da35ad90ed281fb0c15b1",
+    "docs/phase1b_closed.csv": "7a6d809402a981b319bba01c5d999790c7cf13c58b0eb92c26649904685c14b2",
+    "docs/phase1b_costs.csv": "6e60ff4b9e4f49d638059beaa885a365c7aaa3e855ee40172273eaaee61d9fde",
+    "tools/phase1/protocols.py": "57578e568b42855fb12a5ab96a736e67ecc671887019bbbd63c271949235af01",
+    "tools/phase1/signals.py": "e29e6fbf1caadc6e2869ece3517693e92eda07e21b44c3a7a0560b2a3327a874",
+    "tools/phase1/study_dtw.cpp": "222643e938ee939b6bb2a11896321d56aec21b9d07593e4d8b256af7c9975b35",
+    "tools/phase1/study_match.py": "2b08e3521b88353876453439c42f495f4f2f4046148d43a8de8cd92653e4dd0f",
+    "tools/phase1/study_check.py": "db8c2f14e8c7e0ccfa50a480fc3c2ec9cc7f54b87f7ba3d0697e6c130226facd",
+    "tools/phase1/study_folds.py": "fc4e834e7c9e109fd9eb933063eafe894894e56099d871a17649575b10cd4ac2",
+    "tools/phase1/study.py": "3dc3aa04883f6b5b724b022046f0846385ffb14b010cd60619cf6c9446418224",
+    "tools/phase1/matching.py": "788c22109165ed2384302617d9a45a86378c9a3e7fba367384ee992a7afbc7a8"
+  }
+}

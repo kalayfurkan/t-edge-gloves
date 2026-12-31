@@ -1,0 +1,126 @@
+{
+  "status": "frozen",
+  "phase": "2B",
+  "name": "Fuse-R int16 + Relative16",
+  "model": "Relative16",
+  "selection": "One verifier, same features for all deployments. Prefer <=300 KiB with unchanged identification, at least 95% applied taught retention for each development signer in pool and own, at least 90% in each xsrc direction, then lower FAR. Policy chosen on development only.",
+  "scope": "Fixed algorithm and enrollment rules. Fit weights per authorized gallery. No final evaluation or locked-set fit. No per-signer overrides.",
+  "data": {
+    "dev": 348,
+    "wearings": 27,
+    "sealed_holdout": 80,
+    "sealed_post_freeze_fuat": 19,
+    "split_sha256": "38e2148b5c4df29e3b627f4e77dfbfc8c1d194ce6d663a7a99a9c9ff1a9d07a0",
+    "folds": 647,
+    "distinct_galleries": 327
+  },
+  "folds_sha256": "d3d88884b5ef8dda9b7aa6ebb79dfcd5d255631c22afdf12c76cd98a405b5329",
+  "development_decisions_sha256": "8e24f2cb1f0cf9a328d32aa497e4cac8c7b4325a866f5c69cf0281d136aaea1e",
+  "preprocessing": {
+    "variant": "Phase 1B DBA-Scale",
+    "trim": "IMU-only, 3 degrees or 0.75 m/s^2 for 40 ms, pads 48/120 ms, fallback if <240 ms",
+    "rest": "first min(160 ms,onset), bad if <64 ms covered or median flex >=0.75",
+    "heading": "full start conjugate with hemisphere continuity",
+    "bend": "170 ms median, (rest-v)/max(.05,span), open fallback, 2*tanh(bend/2)",
+    "orientation": "first two columns minus identity",
+    "acc": "5-frame mean, aligned and rest-bias corrected, /4",
+    "steps": 32,
+    "channels": 14,
+    "final_sample": true
+  },
+  "dba": {
+    "prototype": "per signer and word, medoid seed, five unconstrained-length path updates within band, reproject columns",
+    "radius": 4,
+    "channel_weights": "(1/modality_width)/(.2+.8*14*within_SSE/total_SSE)",
+    "affine": "template to query, one path fit and one realignment, gain delta penalty .35 bound .30, offset penalty 2 bound .15",
+    "distance": "min across signers sqrt((DTW+penalty)/32)"
+  },
+  "rocket": {
+    "kernels": 384,
+    "seed": "0x6f43ba21",
+    "rng": "uint32 xorshift 13,17,5",
+    "taps": "length 9, three +2 and six -1",
+    "dilation": "1+k%4",
+    "pad": "dilation==4 or next bit",
+    "channels": "1..3 unique of 14 base + 14 central differences (one-sided edges)",
+    "outputs": "PPV > -0.15,0,0.15 and max after dividing by 3*channel_count",
+    "ridge_features": 1536,
+    "ridge": "centered one-hot dual ridge, lambda .15, fold intercept into primal",
+    "scaling": "center then divide by sqrt(d*(population variance+.0025))"
+  },
+  "fusion": {
+    "training": "4 greedy whole-wearing groups. For group j, omit sorted local gallery words j::4 from inner training. OOF probes with no support are pseudo-unknown. Refit both branches on all gallery takes.",
+    "temperature": "per branch, supported OOF NLL, 18 bisections [.05,100]",
+    "logits": "0.55 * beta_D * -ln(max(1e-6,d)) + 0.45 * beta_R * ridge",
+    "tie": "first in sorted taught vocabulary",
+    "interval": false
+  },
+  "packing": {
+    "arrays": [
+      "448-value DBA prototypes",
+      "1536-value primal ridge rows",
+      "384-value unit centroid rows"
+    ],
+    "dtype": "int16",
+    "scheme": "scale=float32(absmax/32767) per row, 1 for zero row, round half away from zero and saturate to +/-32767, float32 dequantization and dot products",
+    "inner_oof": "float32",
+    "reserved_and_query": "packed int16 with float32 scales, bias, temperatures, normalization, logistic coefficients and cutoff"
+  },
+  "verifier": {
+    "centroid": "mean four outputs per kernel before gallery standardization, unit normalize observations, then normalize class mean. Cosine chord distances.",
+    "cues": "19 in scores.hpp relative(), no absolute distances. k=sqrt(log(C)/log(40)). Stable score ranks with class-index ties.",
+    "model": "OOF taught vs pseudo-unknown, balanced logistic, zero initial weights and bias, variance floor .0025 added, 55 full-batch steps, rate 2, L2 .025 on weights, clamp signed logits to +/-35 for gradients",
+    "score": "negative verifier logit",
+    "extra_transfer_training": false
+  },
+  "policies": {
+    "pool": "Quarter",
+    "own": "Mid",
+    "xsrc": "Floor99",
+    "xtgt": "Pad0.25"
+  },
+  "thresholds": {
+    "R": "kth smallest taught reserved score k=min(n,ceil(19*(n+1)/20))",
+    "A": "A95 and A99 are nearest-rank percentiles of supported regular OOF scores, float training-side anchor after verifier fit",
+    "Quarter": ".25*R+.75*(.75*A95+.25*A99)",
+    "Mid": ".25*R+.75*(.5*A95+.5*A99)",
+    "Floor99": "max(R,A99)",
+    "Pad0_25": "R+.25*(reserved nearest-rank Q75-Q25)",
+    "decision": "accept <= float32 threshold. Closed-set identification always argmax.",
+    "regime": "fixed at enrollment. pool=mixed gallery, own=same signer, xsrc=source-only, xtgt=source references with target calibration"
+  },
+  "build": "Python 3.12.10, GCC 16.2.0 UCRT, C++17 -O3 -ffp-contract=off -shared -static",
+  "hashes": "SHA-256 normalized CRLF to LF. Fold and decision serializations use harness.table, in fold number and gallery-group traversal order respectively.",
+  "files": {
+    "docs/PHASE1_BASELINE.json": "0aa839c94c7f8e8e549bc4d27932e53e53b5da38501af40a4a96842909e063c0",
+    "docs/phase1_metrics.csv": "9d258e35518830a410a5c318f435848c726461d81635fb6a71fc8d3d8b04eda3",
+    "docs/phase1_split.csv": "38e2148b5c4df29e3b627f4e77dfbfc8c1d194ce6d663a7a99a9c9ff1a9d07a0",
+    "docs/phase1b_closed.csv": "7a6d809402a981b319bba01c5d999790c7cf13c58b0eb92c26649904685c14b2",
+    "docs/phase1b_costs.csv": "6e60ff4b9e4f49d638059beaa885a365c7aaa3e855ee40172273eaaee61d9fde",
+    "docs/phase1b_open.csv": "ec515acf46685796b8204cdf5d933de6056aeb77ed7da35ad90ed281fb0c15b1",
+    "docs/phase2b_closed.csv": "3ec48426e3b070d73925ba215690af97a8154438aae1b144ab48fdab4c574004",
+    "docs/phase2b_open.csv": "c9b5c1bc5e9d4927d06f5d6f8f52bc4b6e8cbd347ab6a91dd9c0d739c0232acb",
+    "tools/phase1/matching.py": "788c22109165ed2384302617d9a45a86378c9a3e7fba367384ee992a7afbc7a8",
+    "tools/phase1/protocols.py": "57578e568b42855fb12a5ab96a736e67ecc671887019bbbd63c271949235af01",
+    "tools/phase1/signals.py": "e29e6fbf1caadc6e2869ece3517693e92eda07e21b44c3a7a0560b2a3327a874",
+    "tools/phase1/study.py": "3dc3aa04883f6b5b724b022046f0846385ffb14b010cd60619cf6c9446418224",
+    "tools/phase1/study_check.py": "db8c2f14e8c7e0ccfa50a480fc3c2ec9cc7f54b87f7ba3d0697e6c130226facd",
+    "tools/phase1/study_dtw.cpp": "222643e938ee939b6bb2a11896321d56aec21b9d07593e4d8b256af7c9975b35",
+    "tools/phase1/study_folds.py": "fc4e834e7c9e109fd9eb933063eafe894894e56099d871a17649575b10cd4ac2",
+    "tools/phase1/study_match.py": "2b08e3521b88353876453439c42f495f4f2f4046148d43a8de8cd92653e4dd0f",
+    "tools/phase2/alignment.hpp": "4a9d81b4a990e1f7256c9e239d7f59a73f17c4cf9b4aa26506fd32045f582d78",
+    "tools/phase2/features.hpp": "fbaa3fe71c91f95d77a93e745779095e6e4558777a891584223a72e0c0fe245d",
+    "tools/phase2/harness.py": "405f69a6a36787268b98b29e56aca096f2a72c047fbe789a7e86b0da1b3b92f5",
+    "tools/phase2/learning.hpp": "fd3de073b166113419e03f51cd59d4143e6f26dbd886a91a369d920bbb802542",
+    "tools/phase2/neighborhood.hpp": "c700c26b394fa8ec147e9e75c55d11e6da7f34dc3c275a44b18110b6d0ceea22",
+    "tools/phase2b/calibrate.py": "e765ccc152b219fc5e8725b747d6f2ff1c19edb4517963f31567b85069fba902",
+    "tools/phase2b/champion.py": "90004eb026dcc3e6c6d1c864b975f6f224d6362ca7dbc77e79a65e0bf45020e7",
+    "tools/phase2b/cost_b.py": "8b0d302b55bad8ee94fef3f7f7b24f9b539b995c6c52930b6e0fe3ac0da123d4",
+    "tools/phase2b/engine.cpp": "8fce168db425f507b56925ef256b46af4c18c67bf9645b2279f7ca82fbfb6c22",
+    "tools/phase2b/packing.hpp": "ff038b984d4012b83a55f025f09e47bd2b95c453af10717a92ba2a9dde4e6c4e",
+    "tools/phase2b/report_b.py": "75cd9c786678f3d49d1415dfbd06ef40baba172bc790a4d147bb52db6630dbd5",
+    "tools/phase2b/scores.hpp": "c45f8138cf6ad0fd9ed61026f0056079a58d456e462a373e93c5f8dee3a5c123",
+    "tools/phase2b/study_b.py": "176bc9fcd1c28b6d1be210ea5e09a8dfae0ddd9de9e6f0dadb51c52ad76cb398",
+    "tools/phase2b/test_phase2b.py": "44535d0827928337d9b61a92a5da879cb34339539eabb9aa2f591f45a1085909"
+  }
+}
