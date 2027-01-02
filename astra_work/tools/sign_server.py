@@ -33,8 +33,7 @@ from urllib.parse import unquote, urlparse
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 REC = ROOT / "recordings" if (ROOT / "recordings").is_dir() else ROOT.parent / "recordings"
-WORDS_DIR = ROOT / "words" if (ROOT / "words").is_dir() else ROOT.parent / "words"
-WORDS = WORDS_DIR / "server.py"                  # the ASL word browser, a git repository of its own; may be missing
+WORDS = (ROOT / "words" if (ROOT / "words").is_dir() else ROOT.parent / "words") / "server.py"                  # the ASL word browser, a git repository of its own; may be missing
 WORDS_PORT = 8000                                      # its shortlist is saved per address, so this must stay the same
 SIGNS = WORDS.parent / "data.js"                       # the 200 signs
 VIDEOS = WORDS.parent / "media" / "videos"
@@ -63,6 +62,15 @@ def warm_recognition(server):
     try:
         recognizer(server).warm()
         print("Recognition ready.", flush=True)
+        if __package__:
+            from .phase4.stream import deployment, encoder
+        else:
+            from phase4.stream import deployment, encoder
+        rec = recognizer(server)
+        encoder()
+        with rec.lock:
+            tag, _ = deployment(rec)
+        print(f"Live comparison ready ({tag}).", flush=True)
     except Exception as e:
         print(f"Recognition unavailable: {e}", flush=True)
 
@@ -228,6 +236,21 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
+        if path == "/api/live":
+            try:
+                size = int(self.headers.get("Content-Length", 0))
+                if not 0 < size <= 100000:
+                    raise ValueError("Expected a bounded live capture")
+                if __package__:
+                    from .phase4.stream import classify
+                else:
+                    from phase4.stream import classify
+                return self._json(200, classify(recognizer(self.server), json.loads(self.rfile.read(size))))
+            except (ValueError, TypeError, ArithmeticError) as e:
+                return self._json(400, {"error": str(e)})
+            except Exception as e:
+                print("Live recognition:", e, flush=True)
+                return self._json(503, {"error": "Live model unavailable"})
         if path == "/api/classify":
             try:
                 n = int(self.headers.get("Content-Length", "0"))

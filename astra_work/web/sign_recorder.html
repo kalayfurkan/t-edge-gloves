@@ -153,7 +153,24 @@
   </div>
   <aside>
     <section class="panel">
-      <h2>Record</h2>
+      <h2>Mode</h2>
+      <select id="edgeMode" aria-label="Mode" style="width:100%">
+        <option value="record">Record Training Data</option>
+        <option value="manual">Live Recognition — Manual</option>
+        <option value="auto">Live Recognition — Automatic</option>
+      </select>
+      <div id="edgePanel" hidden>
+        <div class="row" style="margin-top:8px">
+          <select id="edgeEngine" aria-label="Inference engine" style="flex:1">
+            <option value="esp">ESP32-S3</option><option value="pc">PC</option>
+            <option value="both">Compare PC &amp; ESP32-S3</option>
+          </select>
+          <button class="green" id="edgeButton">Start</button>
+        </div>
+        <div class="hint" role="status" id="edgeHint"></div>
+        <div id="edgeResults" aria-live="polite" style="display:flex;gap:8px"></div>
+      </div>
+      <div id="trainingPanel" style="margin-top:8px">
       <div class="row" style="position:relative">
         <button id="btnVideo" class="icon" title="Show the video of this sign" aria-label="Show the video of this sign"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="14" height="14" rx="2"/><path d="M16 10.5l6-4v11l-6-4"/></svg></button>
         <select id="wordSel" hidden></select>
@@ -173,6 +190,7 @@
         <button id="btnRec" class="green" style="flex:1; font-size:16px; padding:9px">● Start recording</button>
       </div>
       <div class="hint" id="recHint"></div>
+      </div>
     </section>
 
     <section class="panel">
@@ -426,6 +444,7 @@ function onFrame(p) {
     S.med[i] = median(w);   // live: trailing 170 ms median; recordings get a centred median
   }
   const a = p.slice(11, 14).map(Number), q = p.slice(14, 18).map(Number);
+  if (typeof EDGE !== "undefined" && EDGE.active) edgeFrame(seq,tms,uv,a,q);
   if (a.every(Number.isFinite)) S.acc = a;
   const qn = Math.hypot(...q);
   if (q.every(Number.isFinite) && qn > 0.5) S.q = q.map(c => c / qn);
@@ -456,6 +475,7 @@ function onFrame(p) {
 }
 function handleLine(line) {
   line = line.trim();
+  if (line.startsWith("E,")) { edgeMessage(line.split(",")); return; }
   if (!line) return;
   if (line.startsWith("D,")) { const p = line.split(","); if (p.length >= 21) onFrame(p); return; }
   if (line.startsWith("INFO,")) {
@@ -475,6 +495,7 @@ function setLink(kind) {
   else $("status").textContent = "Not connected";
 }
 function dropTake(why) {   // a take cannot continue across a lost connection
+  if (EDGE.active) edgeReset(why);
   if (G.active) guidedCancel();
   if (!R.on) return;
   R.on = false; R.frames = [];
@@ -517,6 +538,15 @@ async function openBle() {
   BLE.ch = await svc.getCharacteristic(BLE.data);
   BLE.ch.addEventListener("characteristicvaluechanged", onBleData);
   await BLE.ch.startNotifications();
+  EDGE.ctl = null;
+  EDGE.partial = "";
+  try {
+    const ev = await svc.getCharacteristic(BLE.svc.replace("0001-","0005-"));
+    ev.removeEventListener("characteristicvaluechanged", edgeNotify);
+    ev.addEventListener("characteristicvaluechanged", edgeNotify);
+    await ev.startNotifications();
+    EDGE.ctl = await svc.getCharacteristic(BLE.svc.replace("0001-","0004-"));
+  } catch (e) { logLine("Recognition controls unavailable. Recording still works."); }
 }
 const onBleData = e => blePacket(e.target.value);
 const i24 = (d, o) => (d.getUint8(o) << 8 | d.getUint8(o + 1) << 16 | d.getUint8(o + 2) << 24) >> 8;
@@ -867,7 +897,7 @@ function updateRecHint() {
     : !currentWho() ? `Saving to ${folderLabel()}. Fill in <b>Who</b> before recording.`
     : `Saving to ${folderLabel()} automatically. "${w}" has ${n} take${n === 1 ? "" : "s"}; recording as <b>${currentWho()}</b>. A take is at most ${MAX_REC_S} s.`;
 }
-function toggleRec() { if (G.active) return; if (R.on) stopRecording(); else if (!R.pending) { hideBanner(); startRecording(); } }
+function toggleRec() { if (G.active) return; if ($("edgeMode").value !== "record") return edgeToggle(); if (R.on) stopRecording(); else if (!R.pending) { hideBanner(); startRecording(); } }
 function startRecording() {
   const w = currentWord();
   if (!w) { const typed = $("wordNew").value.trim(); notice(typed && SIGNS.list ? notASign(typed) : "Pick or type a word first."); $("wordNew").focus(); return; }
@@ -1541,6 +1571,7 @@ const ROUND_W = [1, 2, 3, 4, 5];   // weight of round 1..ROUNDS (last round 5x t
 const activePoses = () => G.mode === "thumb" ? THUMB_POSES : POSES;
 const poseTitle = p => `Round ${G.round + 1} / ${ROUNDS} · ${p.title}`;
 function startGuided(mode) {   // mode: "all" (5 fingers + axes) | "thumb" (thumb only, keeps other 4 fingers + axes)
+  if (EDGE.active) return notice("Stop recognition before calibrating.");
   clearInterval(G.timer);
   if (R.on || R.pending) { notice("Finish the current take first."); return; }
   if (performance.now() - S.lastRx > 1000) { notice("No data coming in: connect the glove first."); return; }
@@ -1709,6 +1740,154 @@ $("btnHead").onclick = () => resetHeading();
 $("btnGuided").onclick = guidedStart;
 $("btnThumb").onclick = thumbCalStart;
 $("btnLastCal").onclick = useLastCal;
+// === Board-timed live capture. Keep this path independent of R and the save API.
+const EDGE = { active:false, frames:new Map(), id:0, partial:"", revision:0 };
+function edgeHint(text) { $("edgeHint").textContent=text; }
+function edgeReset(text) {
+  clearTimeout(EDGE.timeout);
+  EDGE.active=EDGE.pending=EDGE.waitCal=false;
+  $("edgeMode").disabled=$("edgeEngine").disabled=false;
+  $("edgeButton").textContent="Start";
+  $("edgeButton").className="green";
+  edgeHint(text);
+}
+function edgeMode() {
+  const record=$("edgeMode").value==="record";
+  if (R.on || R.pending || G.active) {
+    $("edgeMode").value=EDGE.mode||"record";
+    notice("Finish the current task first."); return;
+  }
+  EDGE.mode=$("edgeMode").value;
+  EDGE.revision++;
+  $("trainingPanel").hidden=!record;
+  $("edgePanel").hidden=record;
+  $("edgeResults").replaceChildren();
+  edgeReset("Rest your open hand flat on the desk. Press Space. Live gestures are not saved.");
+}
+function edgeNotify(event) {
+  EDGE.partial+=new TextDecoder().decode(event.target.value);
+  const lines=EDGE.partial.split("\n");
+  EDGE.partial=lines.pop().slice(-512);
+  for (const line of lines) handleLine(line);
+}
+async function edgeWrite(text) {
+  const bytes=new TextEncoder().encode(text+"\n");
+  if (LINK.kind==="bluetooth") {
+    if (!EDGE.ctl) throw Error("Recognition firmware required.");
+    await EDGE.ctl.writeValueWithResponse(bytes);
+  } else {
+    const writer=port.writable.getWriter();
+    try { await writer.write(bytes); } finally { writer.releaseLock(); }
+  }
+}
+function edgeWatch() {
+  clearTimeout(EDGE.timeout);
+  EDGE.timeout=setTimeout(()=>{
+    edgeWrite("CANCEL").catch(()=>{});
+    edgeReset("No board response. Check the connection and firmware.");
+  },4000);
+}
+async function edgeToggle() {
+  if (EDGE.pending || G.active || R.on || R.pending) return;
+  try {
+    if (EDGE.active) {
+      EDGE.pending=true; edgeWatch();
+      await edgeWrite(EDGE.auto?"CANCEL":"STOP");
+      return;
+    }
+    if (!LINK.kind || performance.now()-S.lastRx>1000) return edgeHint("Connect the glove.");
+    if (!cal.open || !cal.closed) return edgeHint("Calibrate the glove first.");
+    if (fmap.join()!=="4,1,0,2,3") return edgeHint("Use the standard finger mapping.");
+    if ($("edgeEngine").value!=="esp" && !SERVER.on) return edgeHint("Start the recorder server for PC inference.");
+    hideBanner(); stopPlayer();
+    EDGE.id=Date.now()>>>0;
+    EDGE.revision++;
+    EDGE.active=EDGE.pending=EDGE.waitCal=true;
+    EDGE.auto=EDGE.mode==="auto";
+    EDGE.engine=$("edgeEngine").value;
+    EDGE.frames.clear();
+    EDGE.cal=[...cal.open,...cal.closed].map(x=>Math.round(x*1e6));
+    $("edgeMode").disabled=$("edgeEngine").disabled=true;
+    $("edgeResults").replaceChildren();
+    edgeHint("Syncing calibration…"); edgeWatch();
+    await edgeWrite("CANCEL");
+    await edgeWrite("CAL,"+EDGE.cal.join(","));
+  } catch (e) { edgeReset(e.message); }
+}
+function edgeFrame(seq,tms,uv,a,q) {
+  if (EDGE.engine==="esp") return;
+  const round=x=>Math.sign(x)*Math.round(Math.abs(x));
+  EDGE.frames.set(seq>>>0,[tms,...[4,1,0,2,3].map(j=>uv[j]),...a.map(x=>round(x*1000)),...q.map(x=>round(x*1e5))]);
+  if (EDGE.frames.size>800) EDGE.frames.delete(EDGE.frames.keys().next().value);
+}
+function edgeCard(title, result) {
+  const panel=document.createElement("div");
+  panel.style.cssText="flex:1;min-width:0;padding:8px;background:#101925;border-radius:6px;font-size:12px;overflow-wrap:anywhere";
+  $("edgeResults").appendChild(panel);
+  const lines=[title];
+  if (result.error) lines.push(result.error);
+  else {
+    lines.push(result.accepted?"Accepted":"Low confidence / unknown");
+    for (const r of result.top5) lines.push(r.word+" "+(100*r.probability).toFixed(2)+"%");
+    lines.push(result.score.toFixed(3)+" / "+result.threshold.toFixed(3)+" cutoff",
+               result.inference_ms.toFixed(2)+" ms",result.duration+" ms capture");
+  }
+  for (const [i,label] of lines.entries()) {
+    const row=document.createElement(i===2?"strong":"div");
+    row.textContent=label;
+    if (i===1) row.style.color=result.accepted?"#84e4bd":"#ffbc80";
+    panel.appendChild(row);
+  }
+}
+async function edgeResult(v) {
+  const rev=++EDGE.revision, first=+v[3], count=+v[4], duration=+v[5];
+  $("edgeResults").replaceChildren();
+  if (v[1]==="RESULT") {
+    const top5=Array.from({length:5},(_,i)=>({word:v[11+2*i],probability:+v[12+2*i]}));
+    if (v.length!==21 || !top5.every(r=>Number.isFinite(r.probability))) return edgeCard("ESP32-S3",{error:"Invalid result"});
+    edgeCard("ESP32-S3",{duration,inference_ms:+v[7]/1000,accepted:v[8]==="1",score:+v[9],threshold:+v[10],top5});
+  }
+  if (EDGE.engine==="esp") return;
+  try {
+    // The last four-frame BLE packet can arrive after the result.
+    for (let i=0;i<20 && !EDGE.frames.has((first+count-1)>>>0);i++) await wait(20);
+    if (rev!==EDGE.revision) return;
+    const frames=Array.from({length:count},(_,i)=>EDGE.frames.get((first+i)>>>0));
+    if (!frames.every(Boolean)) throw Error("Missing frames. Repeat the gesture.");
+    const body={frames:frames.map(([t,...x])=>[(t-frames[0][0])>>>0,...x]),cal:EDGE.cal,checksum:+v[6],snapshot:EDGE.tag};
+    const response=await fetch("/api/live",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const result=await response.json();
+    if (rev===EDGE.revision) edgeCard("PC",{...result,duration});
+  } catch(e) { if (rev===EDGE.revision) edgeCard("PC",{error:e.message}); }
+}
+function edgeMessage(v) {
+  if (!EDGE.active) return;
+  if (v[1]==="ERROR") {
+    if (EDGE.auto && !EDGE.waitCal && v[2]==="Capture too long") {notice(v[2]);return;}
+    return edgeReset(v[2]);
+  }
+  if (v[1]==="CAL" && EDGE.waitCal) {
+    EDGE.waitCal=false;
+    edgeWrite([EDGE.auto?"AUTO":"START",EDGE.id,EDGE.engine==="pc"?"PC":"EDGE"].join(",")).catch(e=>edgeReset(e.message));
+    return;
+  }
+  if (v[1]==="STATE" && !EDGE.waitCal && +v[3]===EDGE.id) {
+    EDGE.tag=v[4];
+    if (v[2]==="IDLE") return edgeReset("Rest your hand flat. Press Space for another gesture.");
+    clearTimeout(EDGE.timeout);
+    EDGE.pending=v[2]==="RECOGNIZING";
+    if (EDGE.pending) edgeWatch();
+    $("edgeButton").textContent=EDGE.auto?"End session":"Stop";
+    $("edgeButton").className="red";
+    edgeHint(({READY:"Ready. Sign now.",WAIT_FOR_RETURN:"Rest your open hand flat on the desk.",
+      CAPTURING:EDGE.auto?"Hold the final pose.":"Sign once. Press Space in the final pose.",
+      RECOGNIZING:"Recognizing…"})[v[2]]);
+  }
+  if ((v[1]==="RESULT" || v[1]==="PC") && +v[2]===EDGE.id) edgeResult(v);
+}
+$("edgeButton").onclick=edgeToggle;
+$("edgeMode").onchange=edgeMode;
+// === End board controls
 $("btnRec").onclick = toggleRec;
 $("mrSel").value = mrMode;
 $("mrSel").onchange = () => { mrMode = $("mrSel").value; buildFingerRows(); try { localStorage.setItem("tedge_mr_mode", mrMode); } catch (e) {} };
@@ -1741,7 +1920,7 @@ document.addEventListener("keydown", e => {
   if (e.target.tagName === "INPUT" && e.target.type === "text") { if (e.key === "Enter") e.target.blur(); return; }
   if (e.target.tagName === "SELECT") return;
   if (e.key === "Enter" && G.active && G.phase === "wait") { e.preventDefault(); guidedGo(); return; }
-  if (e.code === "Space") { e.preventDefault(); toggleRec(); }
+  if (e.code === "Space") { e.preventDefault(); if (!e.repeat) toggleRec(); }
   else if (e.key === "Enter" && R.pending) { e.preventDefault(); savePending(); }
   else if (e.key === "r" || e.key === "R") { e.preventDefault(); replay(); }
   else if (e.key === "Escape" && R.pending) { e.preventDefault(); discardPending(); }

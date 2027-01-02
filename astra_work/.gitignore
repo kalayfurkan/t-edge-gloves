@@ -6,5 +6,6 @@ firmware/flash_log.txt
 /build/phase1/
 /build/phase2/
 /build/phase3/
+/build/phase4/
 # the ASL word browser: its own git repository (github.com/FuatKarakaya/ASL-Sign-Browser)
 /words/
