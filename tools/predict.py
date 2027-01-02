@@ -3,15 +3,15 @@
     python tools\\predict.py recordings\\milk\\milk_fuat_20261229_113933.csv           -> milk
     python tools\\predict.py FILE --top 5                                            the five best words, best first
 
-Uses the recorder's model (live_model.py), trained on all recordings of both people. The .json next to the .csv is needed: it holds the calibration.
+Uses Astra Fuse-R (live_model.py), trained on all recordings of both people. The .json next to the .csv is needed: it holds the calibration.
 If the file is itself one of the learned recordings, the answer comes from a model that did not learn it. The word in the file name or folder is
-never used. Needs numpy, scipy and numba."""
+never used. Needs numpy and the C++ compiler g++."""
 import argparse
 import pathlib
 import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import dtw_core as dc  # noqa: E402
+from live_model import LiveModel  # noqa: E402
 
 
 def main():
@@ -22,11 +22,9 @@ def main():
     if a.file.suffix.lower() != ".csv" or not a.file.is_file():
         sys.exit(f"Not a recording: {a.file}")
     try:
-        take = dc.load_take(a.file, word="?")
-    except (ValueError, KeyError) as e:
-        sys.exit(f"Cannot read this recording: {e}")
-    from live_model import LiveModel
-    ranked = LiveModel(pathlib.Path(__file__).resolve().parents[1] / "recordings").guess(take)["ranked"]
+        ranked = LiveModel().guess(a.file)["ranked"]
+    except (OSError, ValueError, KeyError, RuntimeError) as e:
+        sys.exit(f"Cannot name this recording: {e}")
     print("\n".join(x["word"] for x in ranked[:max(1, a.top)]))
 
 

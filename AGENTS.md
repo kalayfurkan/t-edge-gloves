@@ -8,9 +8,9 @@ test rules: [docs/50 word target.md](<docs/50 word target.md>). **Read it before
 not a limit. New models that could be added to DTW: [docs/model ideas.md](<docs/model ideas.md>).
 Hardware: [docs/HARDWARE.md](docs/HARDWARE.md). Sensor tests: [docs/FINDINGS.md](docs/FINDINGS.md).
 
-## Status (30 December 2026)
+## Status (31 December 2026)
 
-- **Data:** 50 words, 513 takes: Fuat 313, Furkan 200, 34 calibrations. Recording is finished.
+- **Data:** 50 words, 545 takes: Fuat 313, Furkan 232, 36 calibrations. The last 32 (Furkan, 31 December, the words with the fewest takes) came after round 1.
 - The first 40 takes (10 words, 3 each by Furkan, 1 each by Fuat) are archived in `old_recordings/`: the glove changed afterwards
   (battery etc.). **Do not use them for training, templates or tests, and do not delete them.** What they showed: 100% on the person's own
   takes; on the other person's takes DTW 35/40, the convolution model about 39/40. Not confirmed on the new takes.
@@ -18,27 +18,33 @@ Hardware: [docs/HARDWARE.md](docs/HARDWARE.md). Sensor tests: [docs/FINDINGS.md]
   convolution average 49, fused DTW + convolution average 49, DTW 0–1 47, fused DTW with changing parts counting less 47, fused DTW 46, the recorder's first DTW 46,
   fused DTW without the correction per word 45. An extra mix (six convolution models 70%, fused DTW with a template per person 30%) also gets 49.
   All of them misread *hot* (Furkan) as *dont_like*. With an old calibration only the averages with convolution keep 49–50.
+- **`models/` (31 December):** nine models side by side: six of the models above, Fable's and two of Astra's. `python models\run.py N` makes N new splits, trains and tests all
+  nine on each and logs every answer. Guide: `models/README.md`. Scores: `models/results/summary.md`. Round 1 is the split above: fused DTW 46, DTW + convolution 49, DTW 0–1 47,
+  convolution 49, trees 49, recorder's first DTW 46, Fable 50, Astra Fuse-R 50, Astra DBA-Scale 49. The code was copied; all answers are the same as with the original code.
+- **All 10 rounds (31 December, 500 different test takes), words right:** Astra Fuse-R 493, DTW + convolution 492, convolution 490, Fable 490, Astra DBA-Scale 488, trees 484,
+  DTW 0–1 471, fused DTW 461, recorder's first DTW 457. The first five cannot be told apart; the three plain DTW models are clearly behind. 14 words have no unused take left:
+  another round needs new takes of them (or `--go-on`, which leaves them out of the test).
 - **No model is chosen (Fuat, 31 December).** Do not pick one or call one the best: one or two words do not separate models. New models are trained and tested the same way
   and added to the list. Do not present results on made-up words as accuracy.
-- **Test set (Fuat, 30 December):** one take per word, the last one recorded before midnight at the end of 30 December 2026, whoever signed it (30 Fuat, 20 Furkan).
-  All other takes are training (463), also takes recorded later. No take is in both parts. Settings are never changed because of a test result.
-  The list: `results_50/test_takes.json` (`pick_test.py` checks it). If a rename or deletion changes the list, the scripts stop: ask Fuat, then split again.
+- **Test rule (Fuat, 31 December):** in every round each word has exactly one test take, all others are training. A take that was a test once is never a test again and goes
+  back to training; the pick is random among the others. No take is in both parts, all models get the same lists, settings are never changed because of a test result.
+  New rounds use up takes: do not run one just to try something (use `--split` or a copy of the folder).
+- **Round 1 (Fuat, 30 December):** each word's last take before midnight at the end of 30 December 2026, whoever signed it (30 Fuat, 20 Furkan), 463 training takes.
+  `tools/word_lab/` knows only this split: `results_50/test_takes.json` (`pick_test.py` checks it). If a rename or deletion changes the list, its scripts stop: ask Fuat, then split again.
 - **The split was made twice.** After a first test (kept in `results_50/first_test/`) Fuat corrected two takes: a *water* saved as *tomorrow*, and a *yes* without a flat
   start, deleted. Then everything was split, trained and tested again. `compare.json`, `tune_*.json` and `old_ideas.json` are experiments on the first split's 464 training takes;
   the extra mix got its settings there, when today's test takes of *tomorrow* and *yes* were still among them. Starting `compare.py` or `tune.py` now replaces these files (about an hour).
-- **The recorder page guesses with the fused DTW + convolution average, template per person** (`MODEL` in `tools/live_model.py`), trained on all takes of both people, **test takes
-  included**, only to show it live. Fuat asked for the 49/50 model that is best at rejecting unknown words (31 December): it lets in 14/50 on the test and 25% on the training takes.
-  The page does not reject yet, it always names a word. It never counts for reports. A saved take is guessed by a model that learned all the others. Checked without the glove, not yet tried live.
-- **One recording to its word:** `python tools\predict.py FILE.csv`.
+- **The recorder page does not guess words** (Fuat, 31 December: feature removed). It only records, replays, renames and deletes. Do not add it back unless asked.
+- **One recording to its word:** `python tools\predict.py FILE.csv` (model: `tools/live_model.py`, trained on all takes, test takes included; never counts for reports).
 - **Weak points:** *hot* / *dont_like*, *best* / *better*, untaught words (every model lets in at least 14 of 50), a new person and a new day (extra mix, training takes: 13% and 4.4% mistakes).
 - Short report: `docs/report/index.html` (50 words; before: `31-words.html`, `20-words.html` in the same folder). Details: `docs/model ideas.md`.
 - **Finger speed as input** (Fuat's idea): no gain on 50 words either; kept on the to-do list for when a CNN is trained (not now).
 - **Direction:** the 50 words. CNNs are set aside for now (Fuat, 25 December).
-- **Next** (details: `docs/model ideas.md`, "Next"; read it before recording or testing more): try it live; agree on clearer forms of *best* and
-  *better*; "not one of my words" and a "too close to another word" warning in the recorder; a third person.
+- **Next** (details: `docs/model ideas.md`, "Next"; read it before recording or testing more): agree on clearer forms of *best* and
+  *better*; a third person.
 - **New on 31 December, not yet tried with the glove:** the hand on the recorder page follows faster (fingers about 70 ms behind instead of 118, turning about 18 instead of 54,
-  measured with recordings replayed as Bluetooth sends them). It has its own filter (`HAND` in the page) and moves on between two Bluetooth packets; this is only for the screen, calibration,
-  recordings and guesses still use the 170 ms median. Both pages can count the recordings of Fuat, Furkan or both; the recorder's words can be sorted.
+  measured with recordings replayed as Bluetooth sends them). It has its own filter (`HAND` in the page) and moves on between two Bluetooth packets; this is only for the screen; calibration
+  and recordings still use the 170 ms median. Both pages can count the recordings of Fuat, Furkan or both; the recorder's words can be sorted.
 - **New on 25 December, not yet tried with the glove:** Connect Bluetooth wakes the PC's Bluetooth; the recorder also starts the word browser.
 
 ## Working rules
@@ -74,9 +80,12 @@ firmware/GloveStream/       ESP32 firmware v6: raw stream, USB + Bluetooth, no f
 firmware/flash.bat          build + upload (COM6) + write the first 8 s of output to flash_log.txt
 firmware/DTWFitCheck/       old C++ DTW trial for the ESP32 (memory/speed test); starting point for stage 5
 Start recorder.bat          double-click: starts tools/sign_server.py and the word browser, opens both pages; closing the window stops both
-tools/sign_server.py        opens the recorder page, writes to recordings/, returns the guess
-tools/live_model.py         the recorder's model: fused DTW + convolution average, template per person, trained on all takes of both people, for live use only (needs numpy, scipy, numba; without them the plain DTW)
-tools/predict.py            one recording file -> prints the predicted word (the recorder's model)
+models/                     nine models, one folder each, and run.py: split, train, test and log, N times. Guide: models/README.md
+models/cleaned/             the four clean-ups and the cleaned recordings (saved.npz, made by themselves, not in git)
+models/results/             the log: summary.md, answers.csv, one folder per round, test_history.csv (which takes were a test already; do not edit)
+tools/sign_server.py        opens the recorder page, writes to recordings/, keeps the cleaned recordings of models/ up to date
+tools/live_model.py         the model behind predict.py: Astra Fuse-R from models/, trained on all takes of both people, never for reports (needs numpy and g++)
+tools/predict.py            one recording file -> prints the predicted word (live_model.py)
 tools/dtw_core.py           DTW model: features, trimming, DTW, templates; pure Python
 tools/dtw_sign.py           DTW tests: eval, test, templates, split, compare, search, classify
 tools/model_lab.py          DTW / convolution / style translator comparison (needs numpy + scikit-learn)
@@ -92,7 +101,8 @@ words/                      ASL word browser with 200 videos (http://127.0.0.1:8
 web/sign_recorder.html      recorder page: connect, calibrate, record, replay, delete (uses three.min.js)
 recordings/<word>/          MODEL DATA: <word>_<person>_YYYYMMDD_HHMMSS.csv + .json
 old_recordings/             archive: the first 40 takes, not used anywhere
-work done by fable/         a separate word classifier, made by Fable from the recordings alone, with its own report, tools and notes (its AGENTS.md). Reads recordings/
+fable_work/                 a separate word classifier, made by Fable from the recordings alone, with its own report, tools and notes (its AGENTS.md). Reads recordings/
+astra_work/                 Astra's models and tests, with its own notes (its AGENTS.md). Its frozen files must not change; the copies in models/ are used for the rounds
 data/diagnostics/           flex_diag and old stress test recordings (see FINDINGS.md)
 docs/                       plan, hardware, sensor findings, model results
 docs/report/                model report: 50 words (index.html); 31-words.html and 20-words.html = the ones before, the last explains the models
@@ -108,6 +118,8 @@ python tools\dtw_sign.py templates --holdout person --who-default furkan   # new
 python tools\dtw_sign.py split --templates "who!=fuat" --queries "who=fuat"   # pick template and test takes by hand
 python tools\model_lab.py                      # all candidate models, ~30 s
 python tools\predict.py recordings\milk\milk_fuat_20261229_113933.csv     # prints: milk
+python models\run.py 4                         # 4 new rounds: split, train and test all nine models, log every answer (about 5 s per round)
+python models\run.py                           # finishes interrupted rounds, runs new models on the old rounds, shows the results
 python tools\word_lab\pick_test.py             # the split: one test take per word, checked against the recordings
 python tools\word_lab\check.py                 # are all 50 words there and healthy?
 python tools\word_lab\exam.py                  # prints all models on the 50 tests (the * and "main result" mark the extra mix; that is no choice)

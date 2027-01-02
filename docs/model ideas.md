@@ -9,6 +9,8 @@ Research and brainstorm, 22 December 2026, then tested on our own takes from 23 
 
 Labels: **[paper]** = shown to work somewhere else, **[ours]** = our own idea, no outside proof.
 
+**Since 31 December** nine models (six from here, Fable's, two of Astra's) are trained and tested again and again on new splits: [models/README.md](../models/README.md).
+
 ## 50 words, two people, 30 December 2026
 
 513 takes: Fuat 313, Furkan 200. **Test:** each word's last take before midnight at the end of 30 December, whoever signed it (50: 30 Fuat, 20 Furkan).
@@ -472,13 +474,11 @@ correct it. The open/fist calibration could become a backup.
 
 **Direction:** the 50 words of Fuat and Furkan. CNNs are set aside for now (Fuat, 25 December).
 
-1. **Try it live.** The recorder uses the fused DTW + convolution average with a template per person since 31 December (`tools/live_model.py`), trained on all takes of Fuat
-   and Furkan, only for showing it live: of the models with 49/50, Fuat wanted the one that is best at rejecting unknown words. It never counts
-   for reports or decisions. Still missing: show the closest existing word when a new word is recorded and warn below 2.5×, and "not one of my
-   words" (the model can do it, the page does not show it; one limit for both people rejects 8% of Furkan's taught signs but 2% of Fuat's).
-2. **Test set (Fuat, 30 December):** one take per word, the last one recorded before midnight at the end of 30 December 2026, whoever signed it; all other takes are
-   training. All models are trained on the same training takes and tested on the same 50. Settings are never changed because of a test result. Later models
-   (a CNN, say) are added with `exam.py --later "NAME"`.
+1. **No guessing in the recorder (Fuat, 31 December).** The recorder page only records; the live guess was removed. One recording can still be named with `tools/predict.py`.
+2. **Repeated tests (Fuat, 31 December):** `python models\run.py N`. In every round each word has one test take that was never a test before, all other takes are training,
+   and all nine models get the same lists. Round 1 is the split of 30 December (each word's last take before midnight). Settings are never changed because of a test
+   result. A later model (a CNN, say) is a new folder in `models/`; it then also runs on the old rounds. Still to discuss: the settings were tuned on takes that are
+   now test takes.
 3. **More takes, and clearer words.** Furkan has 1–7 training takes per word, Fuat 5–7; the extra mix misreads 2.9% of Furkan's signs in normal use and 0.7% of Fuat's.
    Agree on forms of *best* and *better* that differ more. For new words keep the 2.5× rule: the distance to the nearest word (`closest_words` in `compare.py`),
    divided by the usual distance between two takes of one word. 142 pairs of the 50 words are closer than that.

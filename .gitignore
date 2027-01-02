@@ -5,3 +5,8 @@ firmware/flash_log.txt
 astra_work/build/
 # the ASL word browser: its own git repository (github.com/FuatKarakaya/ASL-Sign-Browser)
 /words/
+# models/: working files that are made again by themselves
+/models/cleaned/*/saved.npz*
+/models/*/build/
+/models/results/.running
+/models/results/**/*.tmp
